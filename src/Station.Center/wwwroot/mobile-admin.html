@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+  <script src="/compat.js?v=612"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>站点1147 · 移动管理</title>
+<link rel="stylesheet" href="/station-ui.css?v=3">
+<body class="station compact">
+<header class="topbar"><a class="brand" href="/mobile-admin.html"><span class="brand-mark" aria-hidden="true">S</span><span>站点 1147<small>移动运维</small></span></a><a class="top-link" href="/?scope=platform">中心控制台 <span aria-hidden="true">↗</span></a></header>
+<main>
+<p id="hint" class="status" role="status"></p>
+<div id="login" class="entry">
+  <div class="entry-intro"><div class="entry-emblem" aria-hidden="true"><div></div></div><h1>移动运维</h1><p>选择获授权的逻辑服，处理警告、封禁和近期记录。</p></div>
+  <section class="entry-form"><h2>服主管理登录</h2><label class="field-wide">管理凭据<input id="token" type="password" autocomplete="off" maxlength="64"></label><button id="enter" class="primary">登录</button></section>
+</div>
+<div id="panel" hidden>
+<section><h2>当前逻辑服</h2><label>选择逻辑服<select id="server"></select></label><p id="health"></p><button id="refresh">刷新</button><button id="logout">退出登录</button></section>
+<nav class="section-nav" aria-label="移动运维功能">
+  <button type="button" data-section-target="mobilePenalty">登记处罚</button><button type="button" data-section-target="mobileHistory">处罚记录</button><button type="button" data-section-target="mobileAudit">审计</button>
+</nav>
+<section id="mobilePenalty" data-compact-section><h2>登记警告或封禁</h2>
+<label>在线玩家<select id="online"><option value="">从在线名单选择</option></select></label>
+<label>玩家 UID 或游戏账号<input id="target" maxlength="128"></label>
+<label>处罚类型<select id="kind"><option value="warning">警告</option><option value="ban">本服封禁</option></select></label>
+<label>理由模板<select id="template"></select></label>
+<label class="field-wide">处罚理由<textarea id="reason" maxlength="1000"></textarea></label>
+<div id="mobileDuration"></div>
+<button id="submit" class="primary">提交处罚</button></section>
+<section id="mobileHistory" data-compact-section data-inactive><h2>近期处罚</h2><div id="penalties"></div></section>
+<section id="mobileAudit" data-compact-section data-inactive><h2>近期审计</h2><div id="audit"></div></section>
+</div>
+</main>
+<link rel="stylesheet" href="/duration.css?v=617">
+<script src="/duration.js?v=617" defer></script>
+<script src="/player-identity.js?v=513" defer></script><script src="/mobile-admin.js?v=617" defer></script><script src="/compact-ui.js?v=3" defer></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>站点 1147 · 玩家服务</title>
+<link rel="stylesheet" href="/station-ui.css?v=3">
+</head>
+<body class="station compact">
+<header class="topbar"><a class="brand" href="/player.html"><span class="brand-mark" aria-hidden="true">S</span><span>站点 1147<small>玩家服务</small></span></a><a class="top-link" href="/">管理入口 <span aria-hidden="true">↗</span></a></header>
+<main>
+<p id="notice" class="status" role="status"></p>
+<div id="sign-in" class="entry">
+  <div class="entry-intro"><div class="entry-emblem" aria-hidden="true"><div></div></div><h1>玩家服务</h1><p>查看站点公告、个人处罚和申诉进度。</p></div>
+  <section class="entry-form"><h2>玩家登录</h2><p>使用站点为你的游戏账号签发的玩家凭据。</p>
+  <label class="field-wide">玩家凭据<input id="token" type="password" autocomplete="off" maxlength="64"></label><button id="login" class="primary">登录</button></section>
+</div>
+<div id="workspace" hidden>
+  <div class="workspace-heading"><div><p>玩家服务</p><h1 id="who"></h1><small id="last-sync"></small></div><div><button id="refresh">刷新</button><button id="logout">退出</button></div></div>
+  <nav class="section-nav" aria-label="玩家功能">
+    <button type="button" data-section-target="playerNotices">公告与服务器</button><button type="button" data-section-target="playerHistory">我的处罚</button><button type="button" data-section-target="playerAppeals">申诉</button>
+  </nav>
+  <div id="playerNotices" data-compact-section>
+    <section><h2>站点公告</h2><div id="announcements"></div></section><section><h2>服务器</h2><div id="servers"></div></section>
+  </div>
+  <section id="playerHistory" data-compact-section data-inactive><h2>我的警告与处罚</h2><div id="history"></div></section>
+  <section id="playerAppeals" data-compact-section data-inactive><h2>申诉工单</h2><p id="appeal-group"></p>
+    <label class="field-wide">选择处罚记录<select id="penalty"></select></label>
+    <label class="field-wide">申诉说明<textarea id="reason" maxlength="2000"></textarea></label>
+    <button id="send" class="primary">提交申诉</button><div id="appeals"></div>
+  </section>
+</div></main>
+<script src="/player.js" defer></script><script src="/compact-ui.js?v=3" defer></script>
+</body></html>

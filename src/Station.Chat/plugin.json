@@ -1,0 +1,29 @@
+{
+    "plugin_id": "station_chat",
+    "name": "站点 1147 群助手",
+    "version": "2.0.0",
+    "description": "查看游戏服在线玩家、回合状态与管理时长，支持多群多服。",
+    "author": "Station",
+    "dependencies": [],
+    "settings": [
+        {
+            "key": "endpoint",
+            "type": "text",
+            "name": "服主 API 地址",
+            "default": "https://station.example.org/bot/v1/query"
+        },
+        {
+            "key": "api_key",
+            "type": "password",
+            "name": "服主 API Key",
+            "default": "",
+            "description": "一把 Key 对应服主名下所有可查询的服。请在 QQBot 设置机器人主人。"
+        },
+        {
+            "key": "cards",
+            "type": "switch",
+            "name": "优先发送图片（需要 Pillow 和中文字体）",
+            "default": true
+        }
+    ]
+}

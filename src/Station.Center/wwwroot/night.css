@@ -1,0 +1,73 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Restrict the preference to signed-in interfaces. Preset swatches and title previews keep their own colours. */
+html[data-theme=night] :is(#console,.station-module){
+  color-scheme:dark;--canvas:#0b1221;--panel:#121e32;--ink:#e8effd;--border:#293a55;--line:#293a55;
+  --muted:#a1b3d2;--brand:#78cfff;--active-bg:#123450;--active-line:#21618e;--active-ink:#82dcff;
+  --row-hover:#162944;background:var(--canvas);color:var(--ink)
+}
+html[data-theme=night] .station-module{--ink:#8bd6ff;color:#e8effd}
+html[data-theme=night] body:has(.station-module),html[data-theme=night]:has(.station-module){background:#0b1221}
+html[data-theme=night] :is(#console,.station-module) :is(.surface,.shell-top,.fbox,.home-actions button,.stats>div,.card,.scope,.audit-page section,main>header,dialog,.finder,.sheet,.drawer,.archive,.actions-panel,.filters,.sheet-title,.archive-header,.archive-content,.entry-share,.profile,.ftabs button[aria-pressed=true]){
+  background:var(--panel);color:#ecf2ff;border-color:var(--border)
+}
+html[data-theme=night] :is(#console,.station-module) :is(h1,h2,h3,h4,legend,dt,dd,.nick,.scope strong,.fstats strong,.shell-top strong,.stats strong){color:#e8effd}
+html[data-theme=night] :is(#console,.station-module) :is(p,small,label,.context-help,.sync,.dim,.fstats){color:var(--muted)}
+html[data-theme=night] :is(#console,.station-module) :is(.surface a,td a,.fbox a,.back,.home-actions strong,.player-link,.link-button){color:var(--active-ink)}
+html[data-theme=night] :is(#console,.station-module) :is(input:not([type=color]):not([type=checkbox]),textarea,select,pre){color:#ebf3ff;background:#0c1629;border-color:#364b6b}
+html[data-theme=night] :is(#console,.station-module) button:not(.primary,.danger,.red,[aria-pressed=true],[aria-current],.head-colors button,.quick-dock button,.side button,.module-side button){
+  background:#1b2c48;color:#d9e7fd;border-color:#34486a
+}
+html[data-theme=night] :is(#console,.station-module) :is(.fbox button.danger,.danger,.red){background:#371e30;color:#ff98ac;border-color:#773149}
+html[data-theme=night] :is(#console,.station-module) :is(th,.fstats,.ftabs,.operation-editor,.settings-grid label:has(input:checked),.setup-step button,.scope-bar,.context-help code,.edition,.tag:not(.online),.fstate:not(.good):not(.warn),.protected){
+  background:#1a2a45;color:#bdd2fa;border-color:var(--border)
+}
+html[data-theme=night] :is(#console,.station-module) :is(td,tr,fieldset,.fdetail h3,header,.filters,.card,.scope div){border-color:var(--border)}
+html[data-theme=night] :is(#console,.station-module) tbody tr:hover{background:var(--row-hover)}
+html[data-theme=night] :is(#console,.station-module) .settings-tabs [aria-current]{background:#15436d;color:#95e2ff}
+html[data-theme=night] :is(#console,.station-module) :is(.online,.good,.badge:not(.protected),.attention-badge.online,.alert.success){background:#103e38;color:#7deac4}
+html[data-theme=night] :is(#console,.station-module) :is(.notice,.alert:not(.success),.warning,.warn,.attention-badge:not(.online)){background:#382c21;color:#ffd2a0}
+html[data-theme=night] :is(#console,.station-module) :is(button,.btn).primary{background:#2675df;color:#fff;border-color:#3586ee}
+html[data-theme=night] .station-module :is(.fitems button[aria-pressed=true],.fleet-areas button[aria-pressed=true]){background:var(--active-bg);border-color:var(--active-line);color:var(--active-ink)}
+html[data-theme=night] #console #headForm .head-grid>div:has(#headColors){background:var(--canvas)}
+html[data-theme=night] #console .head-grid button[aria-pressed=true]:not(.head-colors button){background:var(--active-bg);color:var(--active-ink)}
+html[data-theme=night] #console .head-colors button{border-color:#8491ab}
+html[data-theme=night] #console .head-colors button[aria-pressed=true]{outline-color:#93ddff;box-shadow:inset 0 0 0 2px #0b1221}
+html[data-theme=night] #console #nativeBody details{border-color:var(--border)}
+html[data-theme=night] #console #nativeBody summary{color:var(--active-ink)}
+html[data-theme=night] #console .native-counts div{background:#1a2a45;color:#b9cbe5}
+html[data-theme=night] #console .native-counts strong{color:#f0f6ff}
+/* Keep the pinned colour selector below the preview, including on small phones. */
+.shell #headForm .head-custom button{padding-right:44px}
+@media(max-width:620px){
+  .shell #headForm .head-preview{box-sizing:border-box;height:55px;min-height:55px;padding:14px 10px}
+  .shell #headForm .head-custom{top:55px}
+  .shell #headForm .head-custom button{padding:6px 39px 6px 7px}
+  .shell #headForm .head-custom input{right:5px}
+}
+@media(max-width:380px){
+  .shell #headForm .head-custom button{padding:5px 2px;text-align:center}
+  .shell #headForm .head-custom input{display:block;position:static;transform:none;width:100%;margin-top:3px;height:32px}
+}
+html[data-theme=night] :is(#console,.station-module) button:hover:not(:disabled){filter:brightness(1.18)}
+/* These panels are also used in dialogs and mobile cards. Keep both colours together. */
+html[data-theme=night] .station-module #app :is(.releaseRow,.fscroll label,.audit-bar,.connection,.subject){
+  background:#1a2a45;color:#e8effd;border-color:var(--border)
+}
+html[data-theme=night] .station-module #app :is(.releaseFlag,.fleet p.releaseRow[role=status]){
+  color:#ffd59b
+}
+html[data-theme=night] .station-module #app .fleet p[role=status]:not(.releaseRow){
+  background:#103e38;color:#86f0cf
+}
+html[data-theme=night] .station-module #app .fleet [role=alert],
+html[data-theme=night] #console .account-disabled{background:#3b2030;color:#ffb4c0}
+html[data-theme=night] .station-module #app :is(.tabs button[aria-pressed=true],.directory td:last-child a,.avatar){
+  background:var(--active-bg);color:var(--active-ink);border-color:var(--active-line)
+}
+html[data-theme=night] .station-module #app .directory .badge.quiet{background:#253652;color:#c0d1ea}
+html[data-theme=night] :is(#console,.station-module) button:disabled:not([data-color]){
+  opacity:1;color:#aabbd7;background:#202e44;border-color:#384c6a;cursor:not-allowed
+}
+html[data-theme=night] #console #shortcuts a{background:var(--active-bg);color:var(--active-ink);border-color:var(--active-line)}
+html[data-theme=night] #console #openFinder kbd{color:var(--muted)}

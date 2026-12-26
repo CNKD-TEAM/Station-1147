@@ -1,0 +1,87 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+#toolRows{container-type:inline-size;margin-top:18px}
+#toolRows .table{font-size:14px;line-height:1.55}
+#toolRows .penalty-original{white-space:pre-wrap;overflow-wrap:anywhere}
+#toolRows .penalty-clock{font-variant-numeric:tabular-nums}
+#toolRows .penalty-clock span{white-space:nowrap}
+#toolRows .table td small{line-height:1.55;margin-top:4px}
+#toolRows .penalty-english span,#toolRows .penalty-ended>span{display:block}
+#toolRows .penalty-english span{font-size:12px;margin-bottom:2px}
+#toolRows .penalty-failed{color:#a34c09}
+html[data-theme=night] #toolRows .penalty-failed{color:#f3bc82}
+#toolRows .table td:last-child button{margin:3px 4px 3px 0}
+#penaltyForm>button.primary{margin-top:12px}
+#historyFilters{margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+#historyFilters>div{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+#historyFilters h2{font-size:17px;margin:0}
+#historyFilters input{flex:1;min-width:0}
+#historyFilters select{width:34%;max-width:160px;min-width:0}
+#historyFilters button{min-height:34px}
+#historyPages:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:18px 0}
+#historyFilters{scroll-margin-top:90px}
+#toolRows .penalty-ended b{font-weight:500;overflow-wrap:anywhere}
+#toolRows .table[hidden],#toolRows .table tr[hidden]{display:none}
+
+/* Desktop column widths must never apply to the mobile card layout. */
+@container (width > 960px){
+    #toolRows .table{table-layout:fixed}
+    #toolRows th:nth-child(1){width:14%}
+    #toolRows th:nth-child(2){width:9%}
+    #toolRows th:nth-child(4){width:10%}
+    #toolRows th:nth-child(5),#toolRows th:nth-child(6),#toolRows th:nth-child(7){width:12%}
+    #toolRows th:last-child{width:107px}
+}
+@container (max-width:960px){
+    #toolRows .table{display:block}
+    #toolRows .table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    #toolRows .table tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:14px}
+    #toolRows .table tr{
+        display:grid;grid-template-columns:minmax(0,1fr) auto;
+        grid-template-areas:'player player' 'type status' 'reason reason' 'actor actor'
+                            'issued issued' 'expiry expiry' 'ended ended' 'actions actions';
+        grid-template-rows:auto auto 1fr auto auto auto auto auto;
+        border:1px solid var(--border);border-radius:14px;padding:14px;margin:0;min-width:0;
+        background:var(--panel);align-items:baseline;
+    }
+    #toolRows .table tr td{
+        display:block;min-width:0;overflow-wrap:anywhere;width:auto;line-height:1.55;
+        padding:0;border:0;background:transparent;text-align:left;
+    }
+    #toolRows .table tr td::before{content:none}
+    #toolRows .table td:first-child{grid-area:player;font-size:16px;font-weight:700;line-height:1.4}
+    #toolRows .table tr td:nth-child(2){grid-area:type;color:var(--muted);font-size:13px;padding-top:6px}
+    #toolRows .table tr td:nth-child(3){
+        grid-area:reason;align-self:start;margin:11px 0 10px;
+        padding:11px 0;border-block:1px solid var(--border);
+    }
+    #toolRows .table .penalty-original{font-size:15px;line-height:1.6}
+    #toolRows .table .penalty-english{margin-top:8px;font-size:13px;overflow-wrap:anywhere}
+    #toolRows .table td:nth-child(4){grid-area:actor}
+    #toolRows .table td:nth-child(5){grid-area:issued}
+    #toolRows .table td:nth-child(6){grid-area:expiry}
+    #toolRows .table tr td:nth-child(7){display:contents}
+    #toolRows .table .tag{grid-area:status;justify-self:end;margin-top:5px;white-space:normal;font-size:12px;max-width:135px}
+    #toolRows .table tr .penalty-ended{grid-area:ended;font-size:14px;color:var(--ink);margin:0}
+    #toolRows .table tr :is(td:nth-child(4),td:nth-child(5),td:nth-child(6),.penalty-ended){
+        display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:0 8px;padding:3px 0;
+    }
+    #toolRows .table tr td:is(:nth-child(4),:nth-child(5),:nth-child(6))::before,
+    #toolRows .table tr .penalty-ended>span{content:attr(data-label);min-width:0;margin:0;color:var(--muted);font-size:13px}
+    #toolRows .table tr td:nth-child(6) small{grid-column:2;margin:1px 0 0}
+    #toolRows .table tr td:last-child{
+        grid-area:actions;display:flex;align-items:center;gap:8px;flex-wrap:wrap;align-self:end;
+        margin-top:10px;padding-top:12px;border-top:1px solid var(--border)
+    }
+    #toolRows .table tr td:last-child button{flex:1 0 auto;margin:0;min-height:40px}
+    #toolRows .table tr td:last-child button:first-child{color:var(--active-ink,#174acf);background:var(--active-bg,#eaf1ff);border-color:var(--active-line,#bfd2ff)}
+}
+@container (max-width:290px){
+    #toolRows .table tr{padding:11px}
+    #toolRows .table tr .penalty-clock{font-size:13px}
+    #toolRows .table tr :is(td:nth-child(4),td:nth-child(5),td:nth-child(6),.penalty-ended){grid-template-columns:54px minmax(0,1fr);gap:4px}
+}
+@media(max-width:760px){
+    #penaltyForm>button.primary{width:100%}
+    #historyFilters :is(input,select){padding-inline:8px;font-size:14px}
+}

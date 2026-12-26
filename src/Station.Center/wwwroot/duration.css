@@ -1,0 +1,9 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.station-duration{display:grid;gap:6px;min-width:0;grid-column:1/-1}
+.station-duration small,.station-duration output{display:block;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.station-duration output{font-weight:600}
+.station-duration .duration-picks{display:flex;gap:6px;flex-wrap:wrap}
+.station-duration .duration-picks button{width:auto;min-width:48px;min-height:36px;padding:5px 12px;font-size:14px}
+.station-duration input[type=range]{width:100%;min-height:32px;cursor:pointer;padding:0}
+.station-duration [hidden],.station-duration :empty:is(div,small,output){display:none!important}

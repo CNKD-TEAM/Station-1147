@@ -1,0 +1,49 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Decision, status and long-task surfaces shared by the console and operations pages. */
+html:root body #console dialog.station-reviewing > [inert],html:root body #app dialog.station-reviewing > [inert]{opacity:.52;position:static}
+html:root body :is(#console,#app) dialog.station-reviewing > .station-choice{display:block;position:relative;z-index:5;background:var(--desk-tint);border-radius:14px;margin:0 0 20px;padding:18px}
+html:root body :is(#console,#app) dialog.station-reviewing .station-choice .choice-actions button.choice-go{color:white;background:#bc2926}
+html:root body :is(#console,#app) dialog.station-reviewing .station-choice.normal .choice-actions button.choice-go{background:#0066d6}
+html:root body .station-choice.station-choice{
+ box-sizing:border-box;background:var(--desk-panel,#fff);color:var(--desk-fg,#202023);
+ overflow:auto;overscroll-behavior:contain;padding:24px;border:1px solid var(--desk-line,#ddd);border-radius:19px;
+ width:min(440px,calc(100vw - 28px));max-width:none;max-height:90vh;max-height:90dvh;
+ margin:auto;box-shadow:0 18px 70px #0002;overflow-wrap:anywhere;font:inherit
+}
+html:root body dialog.station-choice[open]{display:block;inset:0;position:fixed}
+html:root body dialog.station-choice::backdrop{background:#07071370}
+html:root body dialog.station-choice.anchored{inset:auto;margin:0;padding:16px;width:min(328px,calc(100vw - 20px));animation:none;border-radius:15px}
+html:root body dialog.station-choice.anchored::backdrop{background:transparent}
+html:root body dialog.station-reviewing .station-choice{box-shadow:none;width:100%;border:0;padding:6px}
+html:root body .station-choice .choice-title{margin:0;font-size:20px;line-height:1.4;letter-spacing:0}
+html:root body .station-choice .choice-desc{white-space:pre-line;color:var(--desk-muted,#45454b);margin:10px 0 20px;line-height:1.6;font-size:15px}
+html:root body .station-choice .choice-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:inherit;padding-top:4px}
+html:root body .station-choice .choice-field{display:block;box-sizing:border-box;width:100%;resize:vertical;font:inherit;margin:6px 0 16px;padding:10px;color:inherit;background:var(--desk-tint,#f5f5f7);border:1px solid var(--desk-line,#ccc);border-radius:10px}
+html:root body .station-choice .choice-actions button{font:inherit;font-size:15px;min-height:42px;padding:8px 16px;border:0;width:auto;margin:0;border-radius:11px;background:var(--desk-tint,#eee);color:inherit}
+html:root body .station-choice .choice-actions button.choice-go{background:#0066d6;color:white;font-weight:600}
+html:root body .station-choice:is(.danger,.reason,.discard) .choice-actions button.choice-go{background:#bc2926;color:white}
+html:root body .station-choice button:disabled{opacity:.5}
+html:root body .station-choice :focus-visible{outline:3px solid var(--accent,#007aff);outline-offset:2px}
+html:root body .station-toast{position:fixed;inset:auto 12px calc(92px + env(safe-area-inset-bottom)) 12px;margin:auto;max-width:min(400px,90vw);width:fit-content;z-index:9999;pointer-events:none;border-radius:14px;background:var(--desk-fg,#222);color:var(--desk-panel,#fff);box-shadow:0 8px 26px #0002;padding:12px 18px;font-size:15px}
+html:root body #console .evidence-undo{display:flex;align-items:center;gap:10px;color:var(--desk-muted);font-size:14px;flex-wrap:wrap}
+html:root body #console .evidence-undo:empty{display:none}
+html:root body #console .evidence-undo button{min-height:40px;color:var(--desk-accent);background:transparent;padding:4px 10px}
+html:root body #console dialog:is(.ban-dialog:not(.compact-task),#appealDialog),html:root body #app dialog[aria-labelledby=audit-title]{
+ position:fixed;inset:0 0 0 auto;margin:0;width:min(640px,100vw);max-width:100vw;
+ height:100vh;height:100dvh;max-height:100dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+ padding:20px clamp(16px,3vw,28px) max(24px,env(safe-area-inset-bottom));border:0;border-radius:0;
+ box-shadow:-12px 0 54px #0002;background:var(--desk-panel)
+}
+html:root body #console .ban-dialog:not(.compact-task)>header{position:sticky;top:-20px;padding:14px 0;background:var(--desk-panel);z-index:3;border-bottom:1px solid var(--desk-line)}
+html:root body #console dialog:is(.ban-dialog,#appealDialog) [role=alert]:not(:empty){position:sticky;bottom:0;background:var(--desk-panel);padding:10px;overflow-wrap:anywhere;border-left:3px solid var(--desk-red)}
+@media(prefers-reduced-motion:no-preference){
+ html:root body #console dialog[open]:is(.ban-dialog:not(.compact-task),#appealDialog),html:root body #app dialog[open][aria-labelledby=audit-title]{animation:station-side .2s ease-out}
+ @keyframes station-side{from{transform:translateX(36px);opacity:.35}}
+}
+
+.resolution-error:not(:empty){grid-column:1/-1;color:var(--desk-red);padding-block:6px}.resolution-error:empty{display:none}
+html:root body.station-module dialog.station-choice:is(.danger,.reason,.discard) .choice-actions button.choice-go.primary{background:#bc2926!important;color:white!important}
+html:root body :is(#console,#app) dialog.station-reviewing .station-choice:is(.danger,.reason,.discard) .choice-actions button.choice-go.primary{background:#bc2926;color:white}
+html:root body :is(#console,#app) dialog.station-reviewing .station-choice .choice-actions button.choice-cancel{background:var(--desk-panel);color:var(--desk-fg);border:1px solid var(--desk-line)}
+@media(pointer:coarse){html:root body #console .evidence-item button.evidence-remove{min-height:40px;min-width:40px}}

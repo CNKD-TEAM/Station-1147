@@ -1,0 +1,55 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.appeal-bar, #appealLookup { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px }
+#appealLookup:not([hidden]) { align-items:end; margin:16px 0 }
+#appealLookup label { flex:1 1 220px; min-width:0 }
+#appealDialog { width:min(560px,94vw); overflow:auto; max-height:90dvh }
+#appealDialog form[hidden] { display:none }
+#appealIntake { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); margin-top:16px }
+#appealDialog :is(input,select,textarea) { min-width:0; width:100% }
+#appealDialog :empty:is(#intakeNotice,#intakePreview) { display:none }
+#appealRows summary, #contactSummary { cursor:pointer; font-weight:600 }
+#appealRows .record, #intakePreview, #contactPreview { overflow-wrap:anywhere; white-space:pre-wrap }
+#appealContacts { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); margin:16px 0 }
+#appealContacts label { min-width:0 }
+html:root #console #appeals>.surface{padding:0;background:none;border:none;box-shadow:none}
+#appeals .appeal-bar .actions{display:flex;gap:3px;border-radius:12px;background:var(--desk-line);padding:3px}
+html:root body #console #appeals .actions button{border:0;background:none;color:var(--desk-muted);border-radius:10px;min-height:38px;white-space:nowrap}
+html:root body #console #appeals .actions button[aria-pressed=true]{background:var(--desk-panel);color:var(--desk-fg)}
+#ticketSearch{flex:1;min-width:180px;max-width:440px;margin-left:auto}
+#appeals .appeal-bar+p{margin:15px 0;color:var(--desk-muted);font-size:.875rem}
+#appealRows{background:var(--desk-panel);border-radius:16px;padding:0 clamp(12px,2vw,24px)}
+#appealRows>p{padding:32px 0;text-align:center;color:var(--desk-muted)}
+html:root body .ticket{background:var(--desk-panel);color:var(--desk-fg);padding:0;margin:0;border:none;overflow-wrap:anywhere}
+.ticket+.ticket{border-top:1px solid var(--desk-line)}
+.ticket>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:17px 0}
+.ticket>summary::-webkit-details-marker{display:none}
+.ticket>summary:after{content:"";height:7px;width:7px;flex:none;border:solid var(--desk-muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:6px}
+.ticket[open]>summary:after{transform:rotate(45deg)}
+.ticket-person{flex:1;display:grid;gap:4px;min-width:0}
+.ticket small{font-size:.875rem;font-weight:400;color:var(--desk-muted)}
+.ticket-state{font-size:.875rem;color:var(--desk-accent);font-weight:500}
+.ticket-line{display:grid;grid-template-columns:6em minmax(0,1fr);padding:8px 0;white-space:pre-wrap;line-height:1.55}
+.ticket[open]{padding-bottom:18px!important}
+.ticket[open]>summary{margin-bottom:8px;border-bottom:1px solid var(--desk-line)}
+.ticket h3{font-size:.9375rem;margin:16px 0 10px}
+html:root body .ticket .ticket-images{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(82px,100%),1fr));gap:9px;padding:0;margin-bottom:8px}
+html:root body .ticket .ticket-images button{height:auto;min-height:0;padding:0;width:100%;aspect-ratio:1;overflow:hidden;background:var(--desk-tint);border-radius:10px;display:block}
+html:root body .ticket .ticket-images img{background:var(--desk-tint);width:100%;height:100%;object-fit:contain;display:block}
+.ticket .recusal,.ticket-resolution{padding:16px;margin:18px 0 0;background:var(--desk-tint);border-radius:12px}
+.ticket-resolution{display:grid;gap:12px;grid-template-columns:1fr auto}
+.ticket-resolution label{grid-column:1/-1;grid-row:1}
+.ticket-resolution textarea{width:100%;min-height:88px}
+html:root body #credentialDialog{padding:24px;max-width:min(94vw,520px);color:var(--desk-fg);background:var(--desk-panel);border:1px solid var(--desk-line);border-radius:18px}
+#credentialDialog code{display:block;padding:14px;background:var(--desk-tint);overflow-wrap:anywhere}
+#credentialDialog .row-actions{justify-content:flex-end}
+#credentialError{color:var(--desk-red)}
+#credentialDialog p:empty,#credentialFeedback:empty{display:none}
+@media(max-width:680px){
+ #ticketSearch{order:3;flex-basis:100%;max-width:none}
+ #appeals .appeal-bar{gap:8px}
+ .ticket .image-count{display:none}
+ .ticket-line{grid-template-columns:1fr;gap:4px}
+ .ticket-resolution{grid-template-columns:minmax(0,1fr)}
+ html:root body .ticket .ticket-images{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

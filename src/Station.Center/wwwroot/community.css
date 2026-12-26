@@ -1,0 +1,67 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.community-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));align-items:end;gap:12px;margin-block:14px}
+.branch-options{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+.branch-options label{display:flex;gap:10px;align-items:flex-start;margin:0;border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;overflow-wrap:anywhere}
+.branch-options label:has(input:checked){border-color:#4387eb;background:rgba(65,131,234,.09)}
+.branch-options label:has(input:disabled){opacity:.62;cursor:default}
+.branch-options input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;margin:3px 0 0;accent-color:#2563eb}
+.branch-options small,#branchList small{display:block;color:var(--muted);margin-top:4px;line-height:1.55}
+#branchForm fieldset{min-width:0;margin-top:20px}
+#branchForm legend{margin-bottom:10px}
+#branchReview{margin-top:22px;padding-top:10px;border-top:1px solid var(--border)}
+#branchNotice:empty{display:none}
+#branchDiff td,#branchList td{max-width:28rem}
+#branchList .row-actions{display:flex;flex-wrap:wrap;gap:6px}
+#branchList .row-actions button{white-space:nowrap}
+#branchSummary,#branchForm>p{line-height:1.7;overflow-wrap:anywhere}
+.community-fields[hidden]{display:none}
+.community-fields label,#staffInvite label{display:grid;gap:6px;margin:0;min-width:0}
+#staffInvite{display:grid;gap:14px}
+#titleFilter{width:100%}
+.community-list{margin-block:16px;overflow-x:auto}
+.community-list td{overflow-wrap:anywhere;vertical-align:middle}
+.community-list td small{display:block}
+#titleRemoved[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+#titleScope{margin-top:12px;display:grid;gap:8px;overflow-wrap:anywhere}
+#titleScope p{margin:0}
+#titleRows .title-sample{max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+#titleList .section-toolbar{flex-wrap:wrap}
+@media(min-width:961px){
+#titleRows table{table-layout:fixed;width:100%}
+#titleRows th:first-child{width:20%}
+#titleRows th:nth-child(3){width:29%}
+#titleRows th:last-child{width:12em}
+#titleRows .title-sample{box-sizing:border-box}
+}
+#titleRows .row-actions,#quickForm .row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#titleRows button{padding-inline:10px}
+#titleRows td small{margin-top:4px}
+#quickTitle{width:min(30rem,94vw);box-sizing:border-box}
+#quickForm{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
+#quickForm>*{margin:0;min-width:0}
+#quickFields:not([hidden]){display:grid;gap:10px}
+#quickForm label{margin:0;display:grid;gap:4px;min-width:0}
+#quickForm input[type=color]{width:3.5rem;padding:3px}
+#quickForm .row-actions{align-items:end}
+#quickError:empty{display:none}
+#quickPreview{white-space:pre-wrap;max-width:100%;box-sizing:border-box}
+#quickForm>.row-actions{justify-content:flex-end}
+.title-sample{display:inline-block;background:#13223a;border-radius:7px;padding:6px 12px;color:#fff;font-weight:700}
+#banPanel summary{cursor:pointer;font-weight:bold}
+#banRows table{min-width:920px}
+#keySecret{font-family:monospace}
+#myDuties .section-toolbar{padding:10px 0}
+@media(max-width:760px){
+.community-fields{grid-template-columns:minmax(0,1fr)}
+#banRows table{min-width:0}
+.community-list .table td:not(:first-child){display:grid;grid-template-columns:5.25em minmax(0,1fr);gap:6px;width:auto;max-width:none}
+.community-list .table td>small{grid-column:2}
+.community-list .table td>button{justify-self:start}
+}
+.owner-api-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 18px}
+.owner-api-line input{min-width:0;flex:1 1 255px;font:14px/1.5 Consolas,monospace}
+#botKeys .surface{max-width:900px}
+#botKeys #keyRows{margin-bottom:14px;line-height:1.6}
+#botKeys #keyResult{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
+#botKeys #keyMessage{display:block;margin-top:12px}

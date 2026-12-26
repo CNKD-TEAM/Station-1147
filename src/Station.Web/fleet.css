@@ -1,0 +1,58 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.fleet {overflow-wrap:anywhere}
+.fteams {margin:14px 0}
+.fscroll {max-height:150px;overflow:auto;display:grid;gap:5px}
+.fscroll label {padding:5px;background:#f3f7f8;border-radius:6px}
+.fbar,.fline,.fbar a,.fsearch,.ftabs {display:flex;align-items:center;gap:10px}
+.fbar {background:#102e33;color:#fff;min-height:64px;padding:12px 4%;gap:24px}
+.fbar a {color:#baefe0}
+.fbar span {margin-left:auto}
+.fbody {max-width:1380px;margin:auto;padding:30px 4%}
+.fbody h1 {font-size:26px}
+.fline {flex-wrap:wrap}
+.fexpand {flex:1;min-width:0}
+.flayout {margin-top:24px;display:grid;grid-template-columns:minmax(265px,30%) minmax(0,1fr);gap:20px;align-items:start}
+.fbox {background:white;border:1px solid var(--line);border-radius:16px;padding:24px}
+.fside {padding:14px}
+.ftabs {gap:3px;background:#f1f5f5;padding:4px;border-radius:10px}
+.ftabs button {flex:1;white-space:nowrap;border:0;background:transparent;padding:8px}
+.ftabs button[aria-pressed=true] {background:white;color:var(--ink);box-shadow:0 1px 4px #182c3022}
+.fsearch {margin:16px 0;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.fsearch input {flex:1;border:0;padding:0}
+.fselect {width:100%;margin-bottom:8px}
+.fitems {overflow:auto;max-height:60vh}
+.fitems button {width:100%;text-align:left;padding:14px 10px;border:1px solid transparent}
+.fitems button[aria-pressed=true] {background:#e8f6f2;color:#105e54;border-color:#a3d4c6}
+.fitems small {font-weight:400}
+.fstate {font-size:12px;background:#edf1f1;color:#526469;border-radius:6px;padding:3px 6px}
+.fstate.good {background:#d4f1df;color:#196340}
+.fstate.warn {background:#fce6dd;color:#912d20}
+.fdetail h3 {border-top:1px solid var(--line);margin:22px 0 12px;padding-top:18px;font-size:16px}
+.fstats {display:grid;grid-template-columns:repeat(4,1fr);padding:16px;gap:12px;margin:20px 0 10px;border-radius:12px;background:#f3f7f8;color:var(--muted)}
+.fstats strong {display:block;color:#203f44;font-size:16px;margin-top:4px}
+.fleet p {margin:10px 0;color:var(--muted)}
+.fleet p[role] {padding:12px 16px;background:#e1f5ec;color:#135d4e;border-radius:8px}
+.fleet p[role=alert] {color:#98293b;background:#fff0ec}
+.fleet dialog form {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.fleet dialog label input:not([type=checkbox]),.fleet dialog select,.fleet textarea {width:100%;display:block;margin-top:4px}
+.fleet textarea {min-height:120px;border-radius:8px;padding:10px;border:1px solid var(--line);font:inherit}
+.fleet input[type=checkbox] {height:auto}
+@media(max-width:940px){.fstats {grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+  .flayout {display:block;margin-top:14px}
+  .fbar {gap:12px;font-size:13px}
+  .fbar span {display:none}
+  .fbody {padding:16px 12px}
+  .fbody h1 {font-size:20px}
+  .fbody>.fline>.fexpand {flex-basis:100%}
+  .fbox {padding:14px;margin-top:12px}
+  .fitems {max-height:160px}
+  .fdetail .fline {gap:8px}
+  .fdetail .fline button {flex:auto}
+}
+.segment.fleet-areas{display:flex;flex-wrap:wrap;gap:6px}
+.segment.fleet-areas button{flex:1 1 100px;min-height:42px;white-space:normal}
+.process-facts{display:flex;gap:12px;flex-wrap:wrap;margin-block:12px}
+.process-facts span{flex:1 1 120px;padding:12px;background:var(--canvas);color:var(--muted);border-radius:10px}
+.process-facts b{display:block;color:var(--ink);margin-top:5px;overflow-wrap:anywhere}

@@ -1,0 +1,17 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+#nativeMigration{scroll-margin-top:1.2rem}
+#nativeBody{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+#nativeBody button{justify-self:start}
+#nativeBody p{margin:0;line-height:1.7;overflow-wrap:anywhere}
+#nativeBody details{border-top:1px solid #d5dfd9;padding:.8rem 0;overflow:auto;max-height:25rem}
+#nativeBody summary{cursor:pointer;font-weight:650;color:#155c50;padding:.25rem 0}
+#nativeBody details[open] summary{margin-bottom:.65rem}
+#nativeBody details p+ p,#nativeBody details label+label{margin-top:.5rem}
+#nativeBody input[type=checkbox]{width:auto;display:inline}
+#nativeBody td{overflow-wrap:anywhere}
+#nativeBody .native-color{display:inline-block;padding:.35rem .6rem;color:white;background:#152e36;border-radius:5px}
+.native-counts{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem}
+.native-counts div{background:#eef3ed;border-radius:.55rem;padding:.9rem;color:#40584f}
+.native-counts strong{display:block;font-size:1.6rem;color:#12362e}
+@media(max-width:680px){.native-counts{grid-template-columns:repeat(2,1fr)}}

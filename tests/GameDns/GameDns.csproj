@@ -1,0 +1,13 @@
+<!-- SPDX-FileCopyrightText: 2026 CNKD -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Station.Center/GameDns.cs" Link="GameDns.cs" />
+    <Compile Include="../../src/Station.Local/GameHosts.cs" Link="GameHosts.cs" />
+  </ItemGroup>
+</Project>

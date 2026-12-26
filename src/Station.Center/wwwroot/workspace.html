@@ -1,0 +1,881 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="/appearance.js?v=630"></script>
+  <script src="/compat.js?v=612"></script>
+  <script src="/duration.js?v=617" defer></script>
+  <link rel="stylesheet" href="/duration.css?v=617">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>站点 1147 · 管理平台</title>
+  <link rel="stylesheet" href="/workspace.css?v=610">
+  <script defer src="/portal.js?v=630"></script>
+  <script src="/title-palette.js?v=514" defer></script>
+  <script src="/cap-widget-config.js" defer></script>
+  <script src="/vendor/cap/cap.min.js" defer></script>
+  <script src="/player-identity.js?v=513" defer></script>
+  <script src="/workspace.js?v=6321" defer></script>
+  <script src="/native-migration.js?v=6321" defer></script>
+  <link rel="stylesheet" href="/native-migration.css?v=610">
+  <script src="/workspace-operations.js?v=6321" defer></script>
+  <script defer src="/features/dashboard.js?v=6321"></script>
+  <script defer src="/features/instances.js?v=6321"></script>
+  <script defer src="/features/platform.js?v=6321"></script>
+  <script defer src="/features/settings.js?v=6321"></script>
+  <script defer src="/features/accounts.js?v=6321"></script>
+  <script defer src="/features/teams.js?v=6321"></script>
+  <script defer src="/features/titles.js?v=6321"></script>
+  <script defer src="/features/live.js?v=6321"></script>
+  <script defer src="/features/cases.js?v=6321"></script>
+  <script defer src="/features/appeals.js?v=6321"></script>
+  <link rel="stylesheet" href="/features/appeals.css?v=6311">
+  <script defer src="/features/governance.js?v=6321"></script>
+  <script defer src="/features/archive.js?v=6321"></script>
+  <script defer src="/features/timeline.js?v=6321"></script>
+  <script defer src="/features/audit.js?v=6321"></script>
+  <link rel="stylesheet" href="/community.css?v=635">
+  <script defer src="/features/ban-desk.js?v=6321"></script>
+  <script defer src="/features/community.js?v=6321"></script>
+  <script defer src="/features/branches.js?v=6321"></script>
+  <script defer src="/features/startup.js?v=6321"></script>
+  <link rel="stylesheet" href="/portal.css?v=632">
+  <link rel="stylesheet" href="/workbench.css?v=611">
+  <link rel="stylesheet" href="/night.css?v=623">
+  <link rel="stylesheet" href="/translation.css?v=619">
+  <link rel="stylesheet" href="/penalty-history.css?v=622">
+  <script src="/features/translation.js?v=6321" defer></script>
+  <link rel="stylesheet" href="/evidence.css?v=6321">
+  <link rel="stylesheet" href="/station-theme.css?v=6311">
+<link rel="stylesheet" href="/feedback.css?v=6321">
+  <script src="/feedback.js?v=6321"></script>
+  <script src="/evidence.js?v=6321"></script>
+  </head>
+<body>
+  <div id="signIn" class="auth-shell" hidden>
+    <div class="identity-panel">
+      <a class="wordmark" href="/workspace.html"><span class="station-mark">11<span>47</span></span><span data-site-name>站点 1147</span></a>
+      <div class="identity-content">
+        <div class="edition-line">STATION　/　CONSOLE　　D.6.3</div>
+        <h1 id="entryHeading">管理工作台</h1>
+        
+      </div>
+      
+    </div>
+    <main class="auth-main">
+      <div class="auth-card">
+        <p id="siteDescription">管理游戏服、权限组和管理成员。</p>
+        <p id="siteAnnouncement" class="notice" role="status"></p>
+        <p id="siteMaintenance" class="notice" role="status"></p>
+        <details id="publicAppeal"><summary>玩家申诉与联系方式</summary>
+          <p>全局封禁由中心复核。请提供游戏 UID、服务器、处罚时间和证据，也可请所在服服主或获授权的管理成员代交申诉。本服处罚请联系对应服主。</p>
+          <p id="publicChannels"></p>
+        </details>
+        <div class="auth-nav" aria-label="登录身份">
+          <button type="button" id="platformEntry">中心管理与运维</button>
+          <button type="button" id="ownerEntry">服主</button>
+          <button type="button" id="memberEntry">管理成员</button>
+        </div>
+        <form id="accountForm" hidden>
+          <h2 id="authHeading">账号登录</h2>
+          <p id="entryName"></p>
+          <label>邮箱账号<input id="email" type="email" autocomplete="username" maxlength="254" required></label>
+          <label id="signupName" hidden>显示名称<input id="name" autocomplete="nickname" maxlength="64"></label>
+          <div class="password-field"><label id="passwordLabel" for="password">密码</label><div><input id="password" type="password" autocomplete="current-password" maxlength="128" required><button id="togglePassword" type="button" aria-pressed="false">显示</button></div><small id="passwordHint" hidden></small></div>
+          <label id="optionalEntry" hidden>服主邀请码（选填）<input id="entryCode" autocomplete="off" maxlength="24"></label>
+          <div id="signupCode" class="code-row" hidden>
+            <label>邮箱验证码<input id="emailCode" autocomplete="one-time-code" maxlength="12"></label>
+            <button type="button" id="sendCode">发送验证码</button>
+          </div>
+          <div id="recoveryCodePanel" class="code-row" hidden>
+            <label>密码重设验证码<input id="recoveryCode" autocomplete="one-time-code" maxlength="64"></label>
+            <button type="button" id="sendRecovery">发送重设邮件</button>
+          </div>
+          <label id="mfaLoginField" hidden>动态码或备用码<input id="loginOtp" autocomplete="one-time-code" maxlength="40"></label>
+          <div id="capPanel" class="captcha-panel" hidden><div id="capMount"></div><button type="button" id="capRetry" class="link-button">重新加载验证</button><p id="capHint" aria-live="polite"></p></div>
+          <label class="remember-device"><input id="rememberDevice" type="checkbox">在此设备保留登录，直至站点会话到期</label>
+          <button id="submitAccount" class="primary">登录</button>
+          <div class="auth-actions"><button id="switchAccount" class="link-button" type="button">注册账号</button><button id="forgotPassword" class="link-button" type="button">忘记密码</button></div>
+        </form>
+        <p id="authStatus" class="notice" role="status"></p>
+        <div id="roleAlternatives" class="role-alternatives" hidden></div>
+        <div class="site-links" data-download><a href="/downloads/?v=630">下载管理端 · D.6.3</a><span>Windows · Android</span></div>
+        <div id="siteLinks" class="site-links"></div>
+      </div>
+    </main>
+  </div>
+  <div id="console" class="shell" hidden>
+    <aside class="side">
+      <div class="side-top"><a class="wordmark" href="/workspace.html"><span class="station-mark">11<span>47</span></span><span data-site-name>站点 1147</span></a><button type="button" id="mobileMenu" aria-expanded="false" aria-controls="nav">全部功能</button></div>
+      <div class="context"><small id="contextRole"></small><strong id="contextName"></strong></div>
+
+      <label id="contextSelector" hidden>服主管理范围<select id="contextChoice"></select></label>
+      <nav id="nav" aria-label="管理功能"></nav>
+      <button id="securityShortcut" type="button" title="账号安全"><strong id="accountName"></strong></button><button id="logout" class="quiet">退出账号</button>
+    </aside>
+    <main class="main">
+      <span id="currentSection" hidden></span><button id="openFinder" type="button" hidden>查找功能</button>
+      <div class="content">
+        <div class="page-head"><div><h1 id="title" tabindex="-1"></h1><p id="subtitle"></p></div><button type="button" id="refresh">刷新</button></div>
+        <p id="status" class="notice" role="status"></p>
+        <section id="home">
+          <div class="surface" id="myDuties" hidden></div>
+          <div class="status-line">
+            <div><div id="scopeHeading"></div><strong id="attentionSummary"></strong><button type="button" id="jumpStatus">查看状态 ›</button></div>
+            
+          </div>
+          <div id="summary" class="stats"></div>
+          
+          <form id="createSpace" class="surface" hidden>
+            <h2>建立服主管理范围</h2><p>建立后可以接入游戏服、设置权限组并邀请管理成员。</p>
+            <label>管理范围名称<input id="spaceName" maxlength="70" required></label><button class="primary">创建管理范围</button>
+          </form>
+          <div class="status-area">
+          <section id="ownerSetup" class="surface" aria-labelledby="ownerSetupTitle" hidden><h2 id="ownerSetupTitle">接入进度</h2><div id="ownerSteps" class="setup-steps"></div></section>
+          <section id="attention" class="surface" hidden>
+            <div class="section-toolbar"><h2 id="attentionTitle"></h2><button id="allServers">查看全部</button></div>
+            <div id="attentionRows"></div>
+          </section>
+          </div>
+          <div class="quick-panel"><div class="quick-title"><h2>快速访问</h2><button type="button" id="editQuick">自定义</button></div><div id="quickGrid"></div></div>
+          <details class="other-tools"><summary>更多管理工具</summary><div class="mt-head"><h2 class="action-heading">管理工具</h2><button type="button" id="mtOpen">多语言翻译</button></div>
+          <div id="homeActions" class="home-actions"></div></details>
+          <p data-download><a href="/downloads/?v=630">下载 Windows 或安卓管理端 · D.6.3</a></p>
+          <p id="accessHelp" class="notice" role="status"></p>
+          <div id="homeActivity" class="surface" hidden><h2>最近站点操作</h2><div id="homeEvents"></div></div>
+          <div id="entryPanel" class="surface entry-share" hidden>
+            <h2>管理成员快捷入口</h2>
+            <div><label>网页专属链接<input id="shareLink" readonly></label><button id="copyLink">复制链接</button></div>
+            <div><label>可选服主邀请码<input id="shareCode" readonly></label><button id="copyCode">复制邀请码</button></div>
+          </div>
+        </section>
+        <section id="servers" hidden>
+          <div class="surface directory-panel">
+            <div class="section-toolbar"><h2>我的逻辑服 <small id="serverCount"></small></h2>
+              <div class="row-actions"><a class="outline-link" id="fleetLink" href="/v2/fleet.html" hidden>启停与回收站</a><button id="goEnroll" class="primary" hidden>＋ 接入游戏服</button></div>
+            </div>
+            <div class="directory-filters">
+              <input id="serverSearch" aria-label="搜索逻辑服" type="search" placeholder="查找服名、主机名或 ServerId" maxlength="100">
+              <select id="connectionFilter" aria-label="筛选节点状态"><option value="">全部连接状态</option><option value="ready">插件在线</option><option value="plugin">插件未连接</option><option value="offline">节点失联</option><option value="awaiting">待接入</option><option value="stopped">计划停服</option></select>
+              <button id="resetDirectory" type="button">重置</button>
+            </div>
+            <div id="serverRows"></div>
+          </div>
+          <section id="instanceStatus" class="surface" hidden>
+            <div class="section-toolbar"><h2 id="instanceStatusTitle"></h2><div class="row-actions"><a id="instanceFleet" class="outline-link" hidden>控制此服</a><button type="button" id="refreshInstance">检查连接</button><button type="button" id="closeInstance">收起</button></div></div>
+            <div id="nodeUpdatePanel" hidden>
+              <div class="section-toolbar"><strong id="nodeUpdateState"></strong><span id="ownerUpdateDetail"></span><button id="nodeUpdateDownload" type="button">下载更新包</button></div>
+              <p class="context-help" id="nodeUpdateNote" role="status"></p>
+            </div>
+            <dl id="instanceStatusDetails" class="detail-grid"></dl><p id="instanceHelp"></p>
+            <button type="button" id="openInstancePackage" class="primary" hidden>更改部署方式与下载</button>
+            <button type="button" id="rotateCredential" hidden>更换接入凭据</button>
+            <p id="credentialFeedback" role="status"></p>
+            <button type="button" id="openNative" hidden>老服迁移</button>
+            <button type="button" id="openInstanceTools" hidden>打开节点配置</button>
+            <button type="button" id="openInstancePlayers" hidden>查看在线玩家</button>
+            <form id="instanceRename" class="instance-rename" hidden>
+              <label>逻辑服显示名称<input id="instanceName" required maxlength="80"></label><button>保存服名</button>
+            </form>
+          </section>
+          <section id="nativeMigration" class="surface" hidden>
+            <div class="section-toolbar"><h2 id="nativeHeading">老服迁移</h2>
+              <div><button id="nativeRefresh">刷新预览</button> <button id="nativeClose">关闭</button></div>
+            </div>
+            <p id="nativeMessage" role="status"></p>
+            <div id="nativeBody"></div>
+          </section>
+          <form id="enroll" class="surface" hidden><div class="section-toolbar"><h2>接入游戏服</h2><button type="button" id="cancelEnroll">取消</button></div>
+            <p>每个逻辑服只登记一次。已有逻辑服请直接下载对应安装包。</p>
+            <label>服名<input id="serverName" maxlength="80" required></label>
+            <label>游戏<select id="serverGame"><option value="classified">Classified Site</option><option value="scpsl">Secret Laboratory</option></select></label>
+            <button class="primary">创建并签发节点凭据</button>
+          </form>
+          <section id="deployment" class="surface" hidden>
+            <div class="section-toolbar"><h2 id="packageTitle">下载插件和守护程序</h2><button id="clearNode" type="button">关闭</button></div>
+            <p id="packageHint"></p>
+            <form id="deploymentForm">
+              <label>逻辑服编号<input id="serverId" readonly></label>
+              <div id="classifiedDeployment" class="settings-grid" hidden>
+                <input id="packageRoot" type="hidden" value="">
+                <label>游戏服 UDP 端口<input id="packagePort" type="number" min="1" max="65535" placeholder="填写 config.ini 中 port 的值" aria-describedby="packagePortHint">
+                  <small id="packagePortHint">打开游戏根目录的 config.ini。例如看到 port: 5341，这里就填 5341。这里只登记游戏端口，不会修改游戏配置。守护程序主动连接中心，无需另填端口。</small>
+                </label>
+                <label>部署方式<select id="packageMode"><option value="managed">独立服务器 · 守护程序启停游戏</option><option value="platform">云面板启动游戏 · 独立节点同步</option><option value="mcsm">固定启动 · 仅插件直连</option></select></label>
+              </div>
+              <p id="packageModeHelp" class="context-help"></p>
+              <div class="row-actions">
+                <button id="saveDeployment" type="button">仅保存方式和端口</button>
+                <button id="getInstaller" type="button" class="primary">下载一键安装器</button>
+                <button id="downloadNode">下载完整压缩包</button>
+              </div>
+            </form>
+            <p id="packageNotice" role="status"></p>
+            <hr>
+            <button id="downloadFiles" type="button">仅下载更新文件</button>
+            <p class="context-help">已有守护程序升级使用。无启动脚本和绑定配置，不会更改部署方式。</p>
+          </section>
+        </section>
+        <section id="online" hidden>
+          <div class="surface">
+            <div class="online-header">
+              <label>当前逻辑服<select id="onlineServer"></select></label>
+              <label>搜索昵称或 UID<input id="onlineSearch" type="search" maxlength="80" placeholder="输入昵称或数字 UID"></label>
+              <button id="onlineRefresh">刷新名单</button>
+            </div>
+            <form id="onlineBroadcast" class="online-header" hidden><label>游戏广播<input id="onlineBroadcastText" maxlength="180" required></label><button type="submit">发送广播</button></form>
+            <p id="onlineState" role="status"></p>
+            <div id="onlineGameStatePanel" hidden>
+              <p id="onlineGameStateSummary"></p>
+              <div id="onlineGameState" class="metrics"></div>
+              <details id="onlineCapabilities">
+                <summary>插件能力与本服回执</summary>
+                <p id="capabilityVersion"></p>
+                <div id="capabilityRows"></div>
+                <p>只列本次启动以来最近 30 条指令中的各项最新结果。游戏调用成功无法证明客户端已显示提示或玩家已到达落点。部分客户端可能缺少中文字形，原文可在档案查看。</p>
+              </details>
+            </div>
+            <div id="onlineRows"></div>
+          </div>
+          <dialog id="onlinePenalty" class="player-dialog" aria-labelledby="onlinePenaltyTitle">
+            <form id="onlinePenaltyForm">
+              <div class="section-toolbar"><h2 id="onlinePenaltyTitle"></h2><button id="closeOnlinePenalty" type="button" aria-label="关闭">关闭</button></div>
+              <p id="onlinePenaltyTarget"></p>
+              <div id="onlineBanScope" class="checks" hidden></div>
+              <label>本服理由模板<select id="onlinePenaltyTemplate"></select></label>
+              <div id="onlineDuration"></div>
+              <label>处罚理由<textarea id="onlinePenaltyReason" required maxlength="1000"></textarea></label>
+              <p id="onlinePenaltyError" class="dialog-error" role="status" hidden></p>
+              <div class="dialog-actions"><button id="cancelOnlinePenalty" type="button">取消</button><button id="sendOnlinePenalty" class="primary" type="submit">确认</button></div>
+            </form>
+          </dialog>
+          <form id="onlineAction" class="surface" hidden>
+            <h2 id="onlineTarget"></h2>
+            <label>操作<select id="onlineKind">
+              <option value="teleport_point">传送到地图地点</option>
+              <option value="teleport">传送到在线玩家身边</option>
+              <option value="kick">移出服务器</option>
+            </select></label>
+            <label id="mapTargetField">地图地点<select id="mapTarget"></select></label>
+            <label id="referenceTargetField" hidden>参照玩家<select id="referenceTarget"></select></label>
+            <p id="destinationHint"></p>
+            <label id="onlineMessageField" hidden>踢出提示<input id="onlineMessage" maxlength="180"></label>
+            <button class="primary" id="sendOnline">确认执行</button><button type="button" id="cancelOnline">取消</button>
+          </form>
+          <div id="onlineLog" class="surface"><h2>游戏指令回执</h2><div id="onlineCommands"></div></div>
+        </section>
+        <dialog id="onlineArchive" class="archive-drawer" aria-labelledby="archiveTitle">
+          <header class="archive-header">
+            <div><h2 id="archiveTitle"></h2><p id="archiveScope"></p></div>
+            <button id="closeArchive" type="button" autofocus>关闭档案</button>
+          </header>
+          <div class="archive-content">
+            <label id="archiveViewField" hidden>档案内容<select id="archiveView"><option value="penalties">处罚记录</option><option value="important">重要日志</option><option value="events">全部日志</option></select></label>
+            <label id="archiveKindField">记录类型<select id="archiveKind"><option value="">全部记录</option><option value="warning">警告</option><option value="ban">封禁</option></select></label>
+            <p id="archiveStatus" role="status"></p>
+            <div id="archiveRows"></div>
+            <button id="archiveMore" type="button" hidden>加载更早记录</button>
+          </div>
+        </dialog>
+        <section id="team" hidden>
+          <nav class="segment" id="teamTabs" aria-label="人员与授权">
+            <button type="button" data-team="members">管理成员</button><button type="button" data-team="roles">权限组</button>
+          </nav>
+          <div class="team-layout">
+            <form id="groupForm" class="surface">
+              <h2>权限组</h2>
+              <label>选择权限组<select id="group"></select></label>
+              <label>组名<input id="groupName" maxlength="64" required></label>
+              <label>本服管理等级<input id="groupPriority" type="number" min="2" max="9999" value="20" required></label>
+              <p class="context-help">1 为服主保留。可用 10 表示高管、20 表示管理员。等级不能替代具体操作权限。</p>
+              <fieldset><legend>按合作组授权</legend>
+                <div id="groupSyncGroups" class="checks"></div>
+                <small>仅跟随你名下同步中的服。新服加入自动获得所选权限，暂停或退出即收回组内授权。跨服封禁还需勾选「合作组联动」。</small>
+              </fieldset>
+              <fieldset><legend>单独授权</legend><div id="groupServers" class="checks"></div>
+                <small>单独勾选的服在暂停或退出合作组后仍有权限。</small>
+              </fieldset>
+              <fieldset><legend>组内权限</legend><div class="section-toolbar">
+                  <input id="rightsSearch" type="search" aria-label="查找权限" placeholder="查找权限，如传送、警告、审计">
+                  <span id="rightsCount" role="status"></span>
+                </div><div id="groupPermissions"></div></fieldset>
+              <button class="primary">保存权限组</button><button id="deleteGroup" class="danger" type="button">删除组</button>
+            </form>
+            <div id="teamMembers">
+              <form id="memberForm" class="surface">
+                <h2>邀请成员</h2><p>成员使用该邮箱在专属入口注册。登记后按所选权限组登录。</p>
+                <label>成员邮箱<input id="memberEmail" type="email" maxlength="254" required></label>
+                <label>权限组<select id="memberGroup" required></select></label>
+                <p id="memberInviteHelp" class="context-help"></p>
+                <button id="memberSave" class="primary">允许注册或调整组</button>
+              </form>
+              <div id="members" class="surface"><h2>成员名单</h2><label>搜索成员或权限组<input id="memberSearch" type="search" maxlength="120"></label><div id="memberRows"></div></div>
+              <section id="memberDetails" class="surface" hidden><h2 id="memberDetailsTitle"></h2><dl id="memberAccess" class="detail-grid"></dl><button type="button" id="memberEdit">调整权限组</button><button type="button" id="memberCopy">复制成员入口</button></section>
+            </div>
+          </div>
+        </section>
+        <section id="branches" hidden>
+          <div class="surface">
+            <div class="section-toolbar"><h2>我的分服组</h2><button type="button" id="newBranch">新建分服组</button></div>
+            <div id="branchList" class="community-list"></div>
+          </div>
+          <form class="surface" id="branchForm">
+            <div class="section-toolbar"><h2 id="branchHeading">新建分服组</h2><span id="branchCount" class="tag"></span></div>
+            <div class="community-fields">
+              <label>社区或分服组名称<input id="branchName" placeholder="例如 示例组" maxlength="48" required></label>
+              <label>主服<select required id="branchLeader"></select></label>
+            </div>
+            <fieldset><legend>选择分服</legend><div id="branchMembers" class="branch-options"></div></fieldset>
+            <fieldset><legend>同步项目</legend><div id="branchFeatures" class="branch-options"></div></fieldset>
+            <p>游戏端口、启动命令、节点密钥和日志始终独立。保存时会启用本组，原合作组设置继续有效。</p>
+            <button type="submit" id="branchPreview">预览同步范围</button>
+            <div id="branchReview" hidden>
+              <h3>确认同步范围</h3>
+              <div id="branchDiff" class="community-list"></div>
+              <p id="branchSummary"></p>
+              <button type="button" class="primary" id="branchSave">确认并启用同步</button>
+            </div>
+            <p id="branchNotice" role="status"></p>
+          </form>
+        </section>
+        <section id="titleList" hidden>
+          <div class="surface">
+            <div class="section-toolbar"><h2 id="titleCount" aria-live="polite">已有头衔</h2><button type="button" class="primary" id="newTitle">添加头衔</button></div>
+            <div class="community-fields">
+              <label>逻辑服<select id="titleListServer"></select></label>
+              <label>来源<select id="titleOrigin"><option value="">全部来源</option><option value="personal">本服成员</option><option value="group">身份组</option><option value="native">本服 admins.ini</option><option value="inherited">主服继承</option></select></label>
+              <label>搜索头衔<input type="search" id="titleFilter" placeholder="UID、昵称、身份组或头衔"></label>
+            </div>
+            <div class="row-actions"><button type="button" id="titleRemoved" aria-pressed="false">已移除</button></div>
+            <div id="titleScope" aria-live="polite"></div>
+            <div id="titleRows" class="community-list"></div>
+          </div>
+        </section>
+        <dialog class="player-dialog" id="quickTitle" aria-labelledby="quickHeading">
+          <form id="quickForm">
+            <h2 id="quickHeading">修改头衔</h2>
+            <strong id="quickTarget"></strong>
+            <p id="quickImpact"></p>
+            <div class="title-sample" id="quickPreview"></div>
+            <div id="quickFields">
+              <label>头衔文字<input id="quickText" autocomplete="off" maxlength="192"></label>
+              <div class="row-actions">
+                <label>颜色<input type="color" id="quickColor"></label>
+                <label>渐变至<input type="color" id="quickEnd"></label>
+                <button type="button" id="quickSolid">单色</button>
+                <button type="button" id="quickGradient">渐变</button>
+                <button type="button" id="quickRainbow">彩虹</button>
+              </div>
+              <small>选中文字可局部上色，最多 48 个可见字符。</small>
+            </div>
+            <p role="alert" id="quickError"></p>
+            <div class="row-actions"><button type="button" id="quickCancel">取消</button><button id="quickSubmit" class="primary">保存</button></div>
+          </form>
+        </dialog>
+        <section id="titles" hidden>
+          <form id="headForm" class="surface">
+            <div class="online-header">
+              <label>当前逻辑服<select id="headServer"></select></label>
+              <label>编辑对象<select id="headMode"><option value="personal">个人头衔</option><option value="group">身份组与权限</option></select></label>
+            </div>
+            <div class="section-toolbar"><h2 id="titleEdit">添加或编辑头衔</h2><button id="browseTitles" type="button">查看头衔列表</button></div>
+            <div class="head-grid">
+              <div>
+                <div id="headPerson">
+                  <label>游戏 UID<input id="headUid" inputmode="numeric" pattern="[1-9][0-9]{0,18}" placeholder="输入 UID 或选择已有成员" list="knownHeadUids"></label>
+                  <datalist id="knownHeadUids"></datalist>
+                  <label>关联管理成员<select id="headAccount"></select></label>
+                  <small id="headAccountHint" class="context-help"></small>
+                  <label>游戏身份组<select id="headMemberGroup"></select></label>
+                  <p id="headMemberRights" class="context-help"></p>
+                </div>
+                <div id="headGroupField" hidden>
+                  <label>选择身份组<select id="headGroup"></select></label>
+                  <div class="settings-grid">
+                    <label>身份组名称<input id="headGroupName" maxlength="64"></label>
+                    <label>身份组 ID（留空自动分配）<input id="headGroupNumber" type="number" min="1" max="2147483647"></label>
+                  </div>
+                  <fieldset><legend>游戏内原生权限</legend>
+                    <div class="checks"><label><input id="headPanelAccess" type="checkbox"> 原生管理面板</label><label><input id="headReservedSlot" type="checkbox"> 预留入服位</label></div>
+                    <div id="headNativeRights" class="checks"></div>
+                  </fieldset>
+                </div>
+                <label>头衔文字<input id="headText" maxlength="192" placeholder="例如 合作伙伴"></label>
+                <div id="headPreview" class="head-preview" role="status"></div>
+                <div class="head-modes" role="group" aria-label="上色方式">
+                  <button id="headSolid" type="button">单色</button>
+                  <button id="headGradient" type="button">渐变</button>
+                  <button id="headMix" type="button">交替</button>
+                </div>
+                <div class="head-custom" role="group" aria-label="选择色表要修改的颜色">
+                  <div><button type="button" id="headFirst">第一色<small id="headFirstHex"></small></button><input id="headColor" type="color" title="自定义第一色" aria-label="自定义第一色" value="#33ffff"></div>
+                  <div><button type="button" id="headSecond">第二色<small id="headSecondHex"></small></button><input id="headEnd" type="color" title="自定义第二色" aria-label="自定义第二色" value="#ffff00"></div>
+                </div>
+                <small>选中文字可局部上色，未选中时应用于整个头衔。</small>
+              </div>
+              <div>
+                <fieldset><legend>快捷预设</legend><div id="headPresets" class="head-presets"></div></fieldset>
+                <p class="context-help" id="headColorHelp" aria-live="polite"></p>
+                <div id="headColors" class="head-colors" role="group" aria-label="预设色表"></div>
+              </div>
+            </div>
+            <div class="actions"><span id="headDelivery" role="status"></span><button type="button" id="refreshHeadDelivery">检查同步</button></div>
+            <p id="headNativeStatus" role="status"></p>
+            <button id="headSetup" type="button" hidden>下载插件和守护程序</button>
+            <button class="primary" id="headSave">保存头衔</button>
+            <button id="headDelete" type="button" hidden>删除身份组</button>
+          </form>
+        </section>
+        <section id="tools" hidden>
+          <div class="surface">
+            <div class="tool-bar">
+              <label>逻辑服<select id="toolServer"></select></label>
+              <label>管理工具<select id="toolKind"></select></label>
+              <button id="loadTool">查询</button>
+            </div>
+            <form id="penaltyForm" hidden>
+              <label>玩家 UID 或游戏账号<input id="penaltyPlayer" maxlength="128" required></label>
+              <label>处罚类型<select id="penaltyKind"><option value="warning">警告</option><option value="ban">封禁</option></select></label>
+              <div id="toolBanScope" class="checks" hidden></div>
+              <label>理由模板<select id="penaltyTemplate"></select></label>
+              <label>处罚理由<textarea id="penaltyReason" maxlength="1000" required></textarea></label>
+              <div id="toolDuration"></div>
+              <button class="primary">登记处罚</button>
+            </form>
+            <div id="historyFilters" hidden>
+              <div><h2 id="recordHeading">处罚记录</h2><small id="recordCount" role="status"></small></div>
+              <div>
+                <input type="search" id="recordSearch" maxlength="128" aria-label="搜索全部授权历史记录" placeholder="昵称、UID、理由或操作人">
+                <select id="recordStatus" aria-label="筛选处罚状态">
+                  <option value="">全部状态</option>
+                  <option value="active">有效</option>
+                  <option value="expired">已到期</option>
+                  <option value="revoked">已解封或撤销</option>
+                  <option value="cleared">已停止计数</option>
+                  <option value="failed">翻译失败</option>
+                </select>
+              </div>
+              <button id="clearRecordFilters" type="button" hidden>清除筛选</button>
+            </div>
+            <div id="toolRows" aria-label="处罚和警告记录"></div>
+            <div id="historyPages" hidden>
+              <button id="recordPrev" type="button">上一页</button>
+              <span id="recordPage"></span>
+              <button id="recordNext" type="button">下一页</button>
+            </div>
+          </div>
+        </section>
+        <section id="operations" hidden>
+          <div class="surface settings-index"><label>当前逻辑服<select id="operationServer"></select></label><nav class="settings-tabs" id="operationTabs" aria-label="逻辑服管理功能"></nav></div>
+          <div class="surface" id="operationContent" aria-live="polite"></div>
+        </section>
+        <section id="bans" hidden>
+          <div class="surface">
+            <div id="banDesk"></div>
+            <form class="community-fields" id="banLookup"><label>分服组或逻辑服<select id="bansServer"></select></label>
+              <label>封禁状态<select id="bansStatus"><option value="">全部</option><option value="active">有效</option><option value="expired">已到期</option><option value="revoked">已解除</option></select></label>
+              <label>搜索<input id="bansQuery" type="search" maxlength="128" placeholder="UID、昵称、理由或操作人"></label><button>查询</button>
+            </form>
+            <p id="branchBanHint" hidden></p><details id="banPanel"><summary>新增封禁</summary><form id="banAdd" class="community-fields">
+              <label>游戏 UID 或身份<input id="banUid" required maxlength="128"></label>
+              <label>封禁理由<input id="banNote" required maxlength="500"></label>
+              <label>时长<input id="banLength" placeholder="如 1d30h、15m、30s 或永久" required maxlength="64"></label>
+              <button class="danger">确认封禁</button>
+            </form><small>d 天 · h 小时 · m 分钟 · s 秒，1d30h 共 54 小时。只输入数字按分钟计算。</small></details>
+            <div id="banRows" class="community-list"></div><div class="row-actions"><button id="banBack">上一页</button><span id="banPage"></span><button id="banNext">下一页</button></div>
+          </div>
+        </section>
+        <section id="staffRank" hidden>
+          <div class="surface">
+            <div id="rankScope" aria-live="polite"></div>
+            <form id="rankFilter" class="community-fields"><label>统计服务器<select id="staffRankServer"></select></label><label>最近天数<input type="number" min="1" max="365" value="7" id="rankDays" required></label><button>查看排行</button></form>
+            <p>按游戏在线时间排名，重叠时段只算一次。缺少离服记录时，算到最后一次名单确认或本人活动。只有登记过的 UID 才会上榜。成员可提交 UID 等待服主审核，头衔和管理员权限不会自动加入榜单。</p>
+            <div id="rankTitles" class="row-actions"></div>
+            <form id="rankAdd" class="community-fields"><label>游戏 UID<input id="rankUid" inputmode="numeric" pattern="[1-9][0-9]{0,18}" required></label><label>显示名（可选）<input id="rankLabel" maxlength="48"></label><button id="rankSubmit">添加或更新</button></form>
+            <div id="rankRequests" class="community-list"></div><small id="rankClock"></small><div id="rankRows" class="community-list"></div>
+          </div>
+        </section>
+        <section id="botKeys" hidden>
+          <div class="surface">
+            <div class="section-toolbar"><h2>服主 API</h2><span id="keyState" role="status"></span></div>
+            <p>一把只读 Key 可查询名下所有 Classified Site 服务器。群授权和成员权限由 QQBot 插件管理。</p>
+            <label>API 地址</label>
+            <div class="owner-api-line">
+              <input id="keyEndpoint" readonly aria-label="API 地址">
+              <button type="button" id="copyEndpoint">复制地址</button>
+            </div>
+            <div id="keyRows" class="community-list"></div>
+            <div class="row-actions">
+              <button type="button" class="primary" id="keyAdd" disabled>生成 Key</button>
+              <button type="button" id="revokeKey" class="danger" hidden>撤销 Key</button>
+            </div>
+            <div id="keyResult" hidden>
+              <label>API Key · 仅显示一次，请保存到 QQBot 插件的私密配置中</label>
+              <div class="owner-api-line">
+                <input id="keySecret" type="password" readonly autocomplete="off" aria-label="API Key">
+                <button type="button" id="copySecret">复制 Key</button>
+                <button type="button" id="hideSecret">已保存，清除</button>
+              </div>
+            </div>
+            <small id="keyMessage" role="status"></small>
+          </div>
+        </section>
+        <section id="playerHistory" hidden>
+          <div class="surface">
+            <div class="section-toolbar"><h2>有处罚记录的玩家</h2><p id="directoryScope"></p></div>
+            <form id="historyForm" class="tool-bar">
+              <label id="historyServerField">游戏<select id="historyServer"></select></label>
+              <label>玩家 UID 或游戏账号<input id="historyIdentity" type="search" maxlength="128"></label><button>查询</button>
+            </form>
+            <p id="directoryStatus" role="status"></p><div id="historyRows"></div>
+            <button id="directoryMore" type="button" hidden>查看更多玩家</button>
+          </div>
+        </section>
+        <section id="banGroups" hidden>
+          <div class="surface"><label>服务器组<select id="banGroup"></select></label><div id="banGroupContent"></div></div>
+        </section>
+        <section id="sessions" hidden>
+          <div class="surface"><h2>两步验证</h2><div id="mfaControls"></div></div>
+          <div class="surface"><h2>登录会话</h2><div id="sessionRows"></div></div>
+        </section>
+        <section id="platform" hidden>
+          <div id="platformSummary" class="stats"></div>
+          <div class="surface"><h2>全站逻辑服与节点</h2>
+            <div class="account-filters">
+              <label>名称或 ServerId<input id="platformSearch" type="search" maxlength="100"></label>
+              <label>游戏<select id="platformGame"><option value="">全部</option><option value="classified">Classified Site</option><option value="scpsl">Secret Laboratory</option></select></label>
+              <label>连接状态<select id="platformStatus"><option value="">全部</option><option value="offline">节点失联</option><option value="awaiting">等待接入</option><option value="plugin">插件心跳异常</option><option value="starting">游戏未就绪</option><option value="stopped">计划停服</option><option value="online">正常</option></select></label>
+            </div><div id="platformRows"></div></div>
+          <div id="platformDetail" class="surface" hidden><h2 id="platformDetailName"></h2><dl id="platformDiagnostics" class="detail-grid"></dl><button id="copyPlatformId" type="button">复制 ServerId</button></div>
+        </section>
+        <section id="workspaces" hidden>
+          <div class="surface">
+            <form id="workspaceFilters" class="tool-bar">
+              <label>搜索空间或服主<input id="workspaceQuery" type="search" maxlength="254" placeholder="空间名称、邮箱或空间 ID"></label>
+              <label>服主状态<select id="workspaceState"><option value="">全部</option><option value="active">可管理</option><option value="disabled">账号已停用</option><option value="not_authorized">无服主权限</option></select></label>
+              <button>查询</button>
+            </form>
+            <div id="workspaceRows"></div>
+            <div class="account-pagination"><span id="workspacePageLabel"></span><button id="workspacePrevious" type="button" disabled>上一页</button><button id="workspaceNext" type="button" disabled>下一页</button></div>
+          </div>
+          <section id="workspaceDetail" class="surface" hidden>
+            <div class="section-toolbar"><h2 id="workspaceDetailName"></h2><div class="row-actions"><button type="button" id="workspaceInvite">添加成员</button><button id="workspaceAccount" type="button">查看服主账号</button><button id="workspaceAudit" type="button">查看空间审计</button></div></div>
+            <dl id="workspaceFacts" class="detail-grid"></dl>
+            <h3>纳管逻辑服</h3><div id="workspaceServers"></div>
+          </section>
+        </section>
+        <section id="siteAudit" hidden>
+          <div class="surface">
+            <div id="auditWorkspaceFilter" class="scope-bar" hidden><span id="auditWorkspaceName"></span><button type="button" id="clearAuditWorkspace">查看全站</button></div>
+            <form id="auditFilters" class="audit-filters">
+              <label>逻辑服<select id="auditServer"><option value="">全站</option></select></label>
+              <label>操作类型<input id="auditOperation" maxlength="100" list="auditOperations" placeholder="全部操作"></label>
+              <label>操作人 ID<input id="auditActor" maxlength="128"></label>
+              <label>关联目标<input id="auditTarget" maxlength="128"></label>
+              <label>起始时间<input id="auditFrom" type="datetime-local"></label>
+              <label>结束时间<input id="auditTo" type="datetime-local"></label>
+              <button>查询</button><button type="reset">清空筛选</button>
+            </form>
+            <datalist id="auditOperations"><option value="site.settings.update"><option value="account.password.reset"><option value="account.disable"><option value="account.recovery.issue"><option value="workspace.server.enroll"><option value="global.settings"></datalist>
+            <div id="auditRows"></div>
+            <div class="account-pagination"><button id="auditExport" type="button" hidden>下载所选服日志</button><button id="auditFirst" type="button" disabled>返回最新</button><button id="auditNext" type="button" disabled>更早的记录</button></div>
+          </div>
+          <div class="surface" id="auditDetail" hidden><h2 id="auditDetailTitle"></h2><dl id="auditMetadata" class="detail-grid"></dl><details><summary>变更前后快照</summary><pre id="auditSnapshots"></pre></details></div>
+        </section>
+        <section id="gameLogs" hidden>
+          <div class="surface">
+            <div class="section-toolbar"><div><h2>事件时间线</h2><p id="gameLogScope"></p></div><button id="fromGameLogToAudit" type="button" hidden>查看管理审计</button></div>
+            <div class="log-toggle" id="gameLogViews" role="group" aria-label="游戏日志范围">
+              <button type="button" data-mode="important" aria-pressed="true">重要日志</button>
+              <button type="button" data-mode="all" aria-pressed="false">全部日志</button>
+            </div>
+            <p id="gameLogHint" class="log-hint"></p>
+            <form id="gameLogForm">
+              <div class="settings-grid">
+                <label>逻辑服<select id="gameLogServer"></select></label>
+                <label>事件<select id="gameLogKind"></select></label>
+                <label>参与者昵称或 UID<input id="gameLogUid" type="search" maxlength="80" placeholder="输入任一方昵称或 UID"></label>
+                <label>起始时间<input id="gameLogFrom" type="datetime-local"></label>
+                <label>结束时间<input id="gameLogTo" type="datetime-local"></label>
+              </div>
+              <div class="row-actions time-choices"><button class="primary">查询日志</button><button type="button" data-hours="1">最近一小时</button><button type="button" data-hours="24">最近一天</button><button type="button" data-hours="168">最近一周</button><button type="button" id="clearGameLogs">清空筛选</button></div>
+            </form>
+            <p id="gameLogStatus" role="status"></p><div id="gameLogRows"></div>
+            <button id="gameLogMore" type="button" hidden>加载更早事件</button>
+          </div>
+        </section>
+        <section id="alerts" hidden>
+          <div class="surface">
+            <div class="section-toolbar"><h2>当前告警</h2><p id="alertTotals" class="context-help" role="status"></p></div>
+            <div class="settings-grid">
+              <label>处理状态<select id="alertState"><option value="pending">待处理</option><option value="seen">已确认</option><option value="">全部</option></select></label>
+              <label>来源<select id="alertKind"></select></label>
+              <label>搜索告警<input type="search" id="alertSearch" maxlength="100" placeholder="告警名称、逻辑服或来源"></label>
+            </div>
+            <p id="alertHelp" class="context-help"></p><div id="alertRows"></div>
+          </div>
+        </section>
+        <section id="accounts" hidden>
+          <div class="section-toolbar"><p>将邮箱加入服主空间的已有权限组。</p><button id="addStaff" type="button" class="primary">添加成员</button></div>
+          <dialog id="staffDialog" class="player-dialog"><form id="staffInvite">
+            <h2>添加空间成员</h2><label>成员邮箱<input type="email" id="staffEmail" required maxlength="254"></label>
+            <label>服主空间<select id="staffSpace" required></select></label><label>权限组<select id="staffTeam" required></select></label>
+            <small>成员可使用该邮箱登录或注册。已有成员的权限由服主调整。</small>
+            <p id="inviteMessage" role="alert"></p><div class="row-actions"><button type="button" id="closeStaff">取消</button><button id="inviteSubmit" class="primary">确认添加</button></div>
+          </form></dialog>
+          <div class="surface">
+            <form id="accountFilters" class="account-filters">
+              <label>搜索账号<input id="accountSearch" type="search" placeholder="名称、邮箱或账号 ID" maxlength="254"></label>
+              <label>角色<select id="accountRole"><option value="">全部角色</option><option value="platform">中心平台管理员</option><option value="reviewer">站点审核员</option><option value="owner">服主</option><option value="member">管理成员</option><option value="legacy">历史凭据</option></select></label>
+              <label>状态<select id="accountState"><option value="">全部状态</option><option value="active">启用</option><option value="disabled">停用</option></select></label>
+              <button>查询</button>
+            </form>
+            <div id="accountRows"></div>
+            <div class="account-pagination">
+              <span id="accountPageLabel"></span>
+              <button type="button" id="previousAccountPage" disabled>上一页</button>
+              <button type="button" id="nextAccountPage" disabled>下一页</button>
+            </div>
+          </div>
+          <dialog id="accountDrawer" class="sheet" aria-label="管理账号">
+          <div class="sheet-title"><strong>管理账号</strong><button type="button" id="dismissDrawer" aria-label="关闭账号面板">关闭</button></div>
+          <p id="drawerMessage" class="notice" role="status"></p>
+          <form id="accountControl" hidden>
+            <h2 id="accountSelectedName"></h2>
+            <p id="accountSelectedScope"></p>
+            <label hidden>管理操作<select id="accountAction"></select></label>
+            <div class="action-options" id="accountActions" role="group" aria-label="选择账号操作"></div>
+            <p id="accountConsequence"></p>
+            <label id="accountRename" hidden>新显示名称<input id="accountNewName" maxlength="80"></label>
+            <div id="accountResetFields" hidden>
+              <p>签发后可以把一次性链接私下交给账号本人。账号本人设置新密码后，旧密码和登录会话同时失效。</p>
+              <label>当前中心管理员密码<input id="accountResetPassword" type="password" autocomplete="current-password" maxlength="128"></label>
+              <label>动态码或备用码（管理员已启用两步验证时必填）<input id="accountResetOtp" autocomplete="one-time-code" maxlength="40"></label>
+            </div>
+            <button class="primary" id="saveAccountAction">确认变更</button>
+            <button type="button" id="closeAccountControl">关闭</button>
+          </form>
+          <div id="accountResetResult" class="surface" hidden>
+            <h2>一次性密码重置链接</h2><p id="accountResetNotice"></p>
+            <label>链接<input id="accountResetLink" readonly autocomplete="off"></label>
+            <button id="copyAccountReset" type="button" class="primary">复制链接</button>
+            <button id="dismissAccountReset" type="button">清除链接</button>
+          </div>
+          </dialog>
+        </section>
+        <section id="siteSettings" hidden>
+          <nav id="siteTabs" class="settings-tabs" aria-label="站点配置">
+            <button type="button" data-site-tab="general">站点资料</button>
+            <button type="button" data-site-tab="access">账号与会话</button>
+            <button type="button" data-site-tab="checks">验证码、邮件与翻译</button>
+            <button type="button" data-site-tab="governance">全局治理</button>
+            <button type="button" data-site-tab="operations">节点与维护</button>
+          </nav>
+          <form id="siteForm" class="surface">
+            <h2 id="settingHeading"></h2><p id="settingSummary"></p>
+            <div data-site-panel="general">
+              <label>站点名称<input id="settingSiteName" maxlength="70" required></label>
+              <label>登录页简介<textarea id="settingSiteDescription" maxlength="240"></textarea></label>
+              <label>登录页公告<textarea id="settingLoginAnnouncement" maxlength="800"></textarea></label>
+              <div class="settings-grid">
+                <label>联系邮箱<input id="settingSupportEmail" type="email" maxlength="254"></label>
+                <label>社区规则链接<input id="settingRulesUrl" type="url" placeholder="https://" maxlength="400"></label>
+                <label>隐私说明链接<input id="settingPrivacyUrl" type="url" placeholder="https://" maxlength="400"></label>
+              </div>
+            </div>
+            <div data-site-panel="access" hidden>
+              <div class="checks">
+                <label><input id="settingOwnerRegistration" type="checkbox">开放服主邮箱注册</label>
+                <label><input id="settingMemberRegistration" type="checkbox">开放已受邀成员注册</label>
+                <label><input id="settingPlatformMfa" type="checkbox">中心管理员和审核员必须启用两步验证</label>
+              </div>
+              <div class="settings-grid">
+                <label>新密码最少字符（8–64）<input id="settingPasswordMinimum" type="number" min="8" max="64" required></label>
+                <label>新会话有效小时数（1–48）<input id="settingSessionHours" type="number" min="1" max="48" required></label>
+              </div>
+            </div>
+            <div data-site-panel="checks" hidden>
+              <button type="button" id="mtSettings">配置阿里云翻译</button><h2>Cap 人机验证</h2>
+              <p id="capIntegration"></p>
+              <div class="checks">
+                <label><input id="settingCapLogin" type="checkbox">登录时验证</label>
+                <label><input id="settingCapSendCode" type="checkbox">发送邮件前验证</label>
+                <label><input id="settingCapSignup" type="checkbox">完成注册时验证</label>
+              </div>
+              <h2>邮箱验证码</h2>
+              <p id="mailIntegration"></p>
+              <button id="checkMail" type="button">检查发信连接</button>
+              <div class="settings-grid">
+                <label>有效分钟数（3–30）<input id="settingCodeMinutes" type="number" min="3" max="30" required></label>
+                <label>重发间隔秒数（30–600）<input id="settingCodeCooldownSeconds" type="number" min="30" max="600" required></label>
+                <label>每个验证码最多尝试（3–10）<input id="settingCodeAttempts" type="number" min="3" max="10" required></label>
+              </div>
+            </div>
+            <div data-site-panel="operations" hidden>
+              <label class="inline-check"><input id="settingMaintenance" type="checkbox">暂停服主和管理成员的新登录与注册</label>
+              <label>维护提示<textarea id="settingMaintenanceMessage" maxlength="500"></textarea></label>
+              <label>节点无心跳多少秒判定为离线（15–300）<input id="settingNodeOfflineSeconds" type="number" min="15" max="300" required></label>
+              <label>裁决后保留提案截图的天数（0–3650）<input id="settingEvidenceRetentionDays" type="number" min="0" max="3650" required></label>
+              <p>填 0 长期保留。到期自动清理截图，保留校验值和审计记录。待审核或申诉中的截图暂缓清理。</p>
+              <div class="settings-grid">
+                <label>同一来源 15 分钟内登录失败告警次数（3–100）<input id="settingAlertLoginFailures" type="number" min="3" max="100" required></label>
+                <label>同一管理员 15 分钟内封禁告警次数（3–100）<input id="settingAlertBanActions" type="number" min="3" max="100" required></label>
+              </div>
+              <p id="deploymentIntegration"></p>
+            </div>
+            <div class="save-strip"><small id="policyDirty" role="status"></small><button type="button" id="undoPolicy">还原</button><button class="primary">保存站点设置</button></div>
+          </form>
+          <form id="governanceForm" class="surface" hidden>
+            <h2>全局封禁文案与申诉</h2>
+            <p>模板变量可以用 {{Reason}}、{{ExpireTime}}、{{AppealGroup}}。</p>
+            <label>永久封禁提示<textarea id="settingPermanent" maxlength="1000" required></textarea></label>
+            <label>限时封禁提示<textarea id="settingTemporary" maxlength="1000" required></textarea></label>
+            <h3>公开申诉联系方式</h3>
+            <p>只填写愿意公开的渠道。全局封禁会自动附上所有已填项，模板里可用 {{AppealGroup}} 指定位置。在线警告、本服与组封禁也会显示这些渠道。</p>
+            <div id="appealContacts" class="settings-grid"></div>
+            <details><summary id="contactSummary">查看申诉提示</summary><p id="contactPreview"></p></details>
+            <div class="save-strip"><small id="governanceDirty" role="status"></small><button type="button" id="undoGovernance">还原</button><button class="primary">保存治理设置</button></div>
+          </form>
+        </section>
+        <section id="review" hidden>
+          <div class="surface">
+            <div class="section-toolbar">
+              <h2>全局封禁提案</h2>
+              <button type="button" class="primary" id="directBanButton" aria-controls="directBanForm" hidden>新增全局封禁</button>
+            </div>
+            <div id="directBanForm" hidden></div>
+            <div class="tool-bar">
+              <label>审核状态<select id="proposalStatus"><option value="">全部</option><option value="Pending">待审核</option><option value="Approved">已通过</option><option value="Rejected">已驳回</option></select></label>
+              <label>搜索提案或封禁<input id="proposalQuery" placeholder="昵称、UID、提案或封禁编号、来源服、提交人"></label>
+              <button id="queryProposals">查询</button>
+            </div>
+            <div id="proposals"></div>
+          </div>
+          <div id="proposalCase" class="surface" hidden>
+            <div class="section-toolbar">
+              <h2 id="proposalTitle" tabindex="-1">提案材料</h2>
+              <button id="proposalArchive" type="button">查看玩家档案</button>
+            </div>
+            <dl id="proposalDetails" class="detail-grid"></dl>
+            <p id="proposalStatement"></p>
+            <div class="actions">
+              <strong id="proposalResult"></strong>
+              <button id="proposalAppeal" type="button" hidden>登记申诉</button>
+              <button id="revokeProposal" type="button" class="danger" hidden>解除全局封禁</button>
+            </div>
+            <p id="proposalNote"></p>
+            <h3>来源服事件 · 提交前两小时</h3>
+            <p id="proposalLogStatus" role="status"></p>
+            <div id="proposalEvents"></div>
+            <h3>截图证据</h3>
+            <div class="actions">
+              <button type="button" id="prevEvidence" hidden>上一张</button>
+              <span id="proposalImageStatus" role="status"></span>
+              <button type="button" id="nextEvidence" hidden>下一张</button>
+              <button type="button" id="proposalZoom" hidden>放大查看</button>
+            </div>
+            <img id="proposalEvidence" alt="全局封禁证据截图" hidden>
+            <details><summary id="proposalHistoryTitle">提交时的处罚与提案</summary>
+              <div id="proposalHistory"></div><div id="proposalPrior"></div>
+            </details>
+            <details id="proposalAuditPanel"><summary id="proposalAuditTitle">相关审计</summary>
+              <dl id="proposalIdentifiers" class="detail-grid"></dl>
+              <div id="proposalAudit"></div>
+            </details>
+            <div class="actions"><span id="caseHandler"></span><button id="claimCase" type="button" hidden>领取提案</button></div>
+            <div id="proposalDecision">
+            <h3>审核决定</h3>
+            <label>最终处罚理由<textarea id="decisionReason" maxlength="1000"></textarea></label>
+            <div class="settings-grid">
+              <label>封禁时长（留空为永久）<input type="number" id="decisionDays" min="1"></label>
+              <label>单位<select id="decisionUnit"><option value="86400">天</option><option value="3600">小时</option><option value="60">分钟</option><option value="1">秒</option></select></label>
+            </div>
+            <label>本次封禁提示（留空使用全站模板）<textarea id="decisionCustom" maxlength="1000"></textarea></label>
+            <label>审核意见<textarea id="decisionComment" maxlength="1000"></textarea></label>
+            <button id="approveProposal" class="primary">通过提案</button>
+            <button id="rejectProposal" class="danger">驳回提案</button>
+            </div>
+          </div>
+        </section>
+        <section id="appeals" hidden>
+          <div class="surface">
+            <div class="appeal-bar">
+              <div class="actions" aria-label="工单状态">
+                <button id="appealPending" aria-pressed="true">待复核</button>
+                <button id="appealClosed" aria-pressed="false">已处理</button>
+              </div>
+              <input id="ticketSearch" type="search" aria-label="筛选最近 100 条申诉" placeholder="玩家、UID、来源或申诉内容" maxlength="100">
+              <button id="newAppeal" class="primary" hidden>登记申诉</button>
+            </div>
+            <p>最近 100 条工单，待复核优先。处理后请通过原渠道回复玩家。</p>
+            <div id="appealRows"></div><p id="ticketNoMatch" hidden>没有匹配的工单，请尝试其他关键词。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  <dialog class="player-dialog" id="credentialDialog" aria-labelledby="credentialHeading">
+    <h2 id="credentialHeading">更换接入凭据</h2>
+    <p id="credentialTarget"></p>
+    <p id="credentialSteps"></p>
+    <code id="credentialPath"></code>
+    <p>压缩包仅含本服密钥，请勿转发。已有插件和配置无需重新下载。</p>
+    <p id="credentialError" role="alert"></p>
+    <div class="row-actions"><button type="button" id="credentialCancel">取消</button><button type="button" id="credentialConfirm" class="primary">更换并下载凭据</button></div>
+  </dialog>
+  <dialog id="appealDialog" aria-labelledby="appealHeading" class="player-dialog">
+    <div class="appeal-bar"><h2 id="appealHeading">登记申诉</h2><button id="cancelIntake" type="button">取消</button></div>
+    <form id="appealLookup">
+      <label>查找有效的全局封禁<input id="appealSearch" type="search" placeholder="昵称、UID、提案编号或封禁编号" maxlength="100"></label>
+      <button>查询</button>
+    </form>
+    <form id="appealIntake">
+      <label>关联封禁<select id="intakePenalty" required></select></label>
+      <div id="intakePreview"></div>
+      <label>来源渠道<input id="intakeSource" maxlength="80" required placeholder="如维权群、邮件"></label>
+      <label>申诉内容<textarea id="intakeBody" maxlength="2000" required rows="4" placeholder="记录玩家的说明和复核请求"></textarea></label>
+      <div id="intakeAttachments"></div>
+      <div id="intakeNotice" role="status"></div>
+      <button class="primary">提交复核</button>
+    </form>
+  </dialog>
+  <dialog id="mtDialog" aria-labelledby="mtTitle" class="player-dialog">
+    <header class="mt-head"><h2 id="mtTitle">多语言翻译</h2><button id="mtClose" type="button">关闭</button></header>
+    <p id="mtStatus" role="status"></p>
+    <details id="mtAdmin" hidden>
+      <summary>阿里云百炼配置</summary>
+      <form id="mtConfig" autocomplete="off">
+        <p>北京地域 · Qwen-MT Flash。保存前会用「你好」试译，失败时保留旧配置。</p>
+        <label>业务空间 ID（可选）<input id="mtWorkspace" maxlength="63" placeholder="留空使用北京公共接口"></label>
+        <label>百炼 API Key<input id="mtKey" type="password" autocomplete="new-password" required maxlength="256" placeholder="sk- 开头"></label>
+        <button class="primary" id="mtSave">试译并保存</button>
+        <a href="https://help.aliyun.com/zh/model-studio/get-api-key/" target="_blank" rel="noopener noreferrer">获取 API Key</a>
+      </form>
+      <small id="mtManaged" hidden>密钥由中心运行环境提供，请由运维人员更新。</small>
+    </details>
+    <div id="mtNotice" role="status"></div>
+    <form id="mtTranslate">
+      <div class="mt-langs">
+        <label>原文<select id="mtFrom"></select></label>
+        <button id="mtSwap" type="button" title="指定原文语言后可交换">互换</button>
+        <label>译文<select id="mtTo"></select></label>
+      </div>
+      <label>待翻译的文字<textarea id="mtText" rows="4" maxlength="1000" required placeholder="输入文字，最多 1000 字"></textarea></label>
+      <div class="mt-head"><small>输入的文字会发送给阿里云，请勿输入密钥或个人信息。</small><button id="mtRun" class="primary">翻译</button></div>
+      <div id="mtResult" hidden>
+        <div class="mt-head"><strong>机器翻译，仅供参考</strong><button type="button" id="mtCopy">复制译文</button></div>
+        <p id="mtOutput" aria-live="polite" dir="auto"></p>
+      </div>
+    </form>
+    <details id="mtRetry" hidden>
+      <summary>补译本服失败的处罚理由</summary>
+      <p>每次最多补译 20 条，优先处理有效记录，也包括已过期、已解封和已撤销的记录。仅限已开启自动翻译的逻辑服，补译不会重新处罚。</p>
+      <label>逻辑服<select id="mtServer"></select></label>
+      <button type="button" id="mtQueue">补译失败记录</button>
+    </details>
+  </dialog>
+  </div>
+</body>
+</html>
+

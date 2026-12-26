@@ -1,0 +1,20 @@
+<!-- SPDX-FileCopyrightText: 2026 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" fill="none">
+<defs>
+ <linearGradient id="side"><stop stop-color="#153677"/><stop offset="1" stop-color="#101f49"/></linearGradient>
+ <linearGradient id="lid" x2="1" y2="1"><stop stop-color="#377aff"/><stop offset="1" stop-color="#223889"/></linearGradient>
+ <pattern id="grid" patternUnits="userSpaceOnUse" width="80" height="40"><path d="M0 20 40 0l40 20-40 20Z" stroke="#3462ac" stroke-opacity=".31"/></pattern>
+ <g id="unit" stroke="#658ff5" stroke-width="1.2" stroke-linejoin="round">
+  <path d="M-68 0v22L0 56l68-34V0" fill="url(#side)"/>
+  <path d="M0 34v22M-68 0 0-34 68 0 0 34Z" fill="url(#lid)"/>
+  <path d="M-55 16l5 2.5m6 3 5 2.5" stroke="#62f7e4" stroke-width="4" stroke-linecap="round"/>
+  <path d="M14 39l42-21m-42 26 42-21" stroke="#4063be" stroke-width="2"/>
+ </g>
+ <g id="node"><use href="#unit"/><use href="#unit" y="-29"/><use href="#unit" y="-58"/><path d="m0-72 28 14-28 14-28-14Z" fill="#85d9ff"/><path d="m0-66 16 8-16 8-16-8Z" fill="#2661da"/></g>
+</defs>
+<path fill="url(#grid)" d="M0 160 280 20l280 140-280 140Z"/>
+<path stroke="#5bbdff" stroke-width="2" d="m120 190 160 80 160-80M280 270V120m0 110 200-100m-200 100L80 130"/>
+<g fill="#6cf6dd"><circle cx="280" cy="270" r="5"/><circle cx="280" cy="230" r="5"/><circle cx="480" cy="130" r="4"/><circle cx="80" cy="130" r="4"/></g>
+<use href="#node" x="280" y="109"/><use href="#node" transform="translate(120 158) scale(.74)"/><use href="#node" transform="translate(440 158) scale(.74)"/>
+</svg>

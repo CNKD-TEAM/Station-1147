@@ -1,0 +1,19 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.mt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mt-head button{flex-shrink:0}
+#mtDialog{width:min(580px,calc(100% - 24px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+#mtDialog h2{font-size:21px;margin:0}
+#mtDialog p,#mtDialog small,#mtDialog label{font-size:14px;line-height:1.6}
+#mtDialog p{margin:8px 0 14px;overflow-wrap:anywhere}
+#mtDialog details,#mtResult{border-top:1px solid var(--border);padding-top:14px;margin:16px 0}
+#mtDialog summary{font-weight:600;cursor:pointer}
+#mtDialog input,#mtDialog select,#mtDialog textarea{width:100%;min-width:0;font-size:16px;box-sizing:border-box}
+#mtDialog textarea{resize:vertical}
+#mtDialog .mt-langs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px;margin:16px 0}
+#mtDialog .mt-langs label{margin:0;min-width:0}
+#mtDialog .mt-langs select{min-width:0}
+#mtDialog #mtOutput{white-space:pre-wrap;color:var(--ink);font-size:16px}
+#mtDialog #mtNotice:not(:empty){padding:10px;border-left:3px solid var(--active-ink,#2563eb);font-size:14px}
+#mtDialog #mtConfig a{margin-left:10px;font-size:14px}
+@media(max-width:520px){#mtDialog{padding:14px}#mtDialog .mt-langs button{padding:5px 8px}}

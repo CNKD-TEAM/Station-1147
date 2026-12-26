@@ -1,0 +1,18 @@
+<!-- SPDX-FileCopyrightText: 2026 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <Compile Include="../Station.Local/ReleaseManifest.cs" Link="ReleaseManifest.cs" />
+    <Compile Include="../Station.Local/GameHosts.cs" Link="GameHosts.cs" />
+    <EmbeddedResource Include="ServiceSetup.ps1" LogicalName="Station.ServiceSetup" />
+    <Content Include="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Content Remove="wwwroot/player.html;wwwroot/player.js;wwwroot/station-chat.zip;wwwroot/**/*.pfx;wwwroot/**/*.p12;wwwroot/**/*.key;wwwroot/**/*.token" />
+  </ItemGroup>
+</Project>
+
+

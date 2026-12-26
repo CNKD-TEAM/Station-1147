@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 CNKD
+# SPDX-License-Identifier: Apache-2.0
+* text=auto
+*.wasm binary
+*.sh text eol=lf
+*.ps1 text eol=crlf

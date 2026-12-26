@@ -1,0 +1,332 @@
+/* SPDX-FileCopyrightText: 2026 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Station · shared semantic colors */
+:root{
+ --label:#1d1d1f;--bg-grouped:#f5f5f7;--separator:#dfdfe3;--accent:#007aff;--accent-fill:#0066d6;--accent-text:#005ebd;
+ --desk-bg:var(--bg-grouped);--desk-panel:#fff;--desk-tint:#f2f2f6;--desk-fg:var(--label);--desk-muted:#606066;
+ --desk-line:var(--separator);--desk-accent:var(--accent-text);--desk-mark:#e7f1ff;--desk-cta:var(--accent-fill);--desk-button:#fff;
+ --desk-red:#bc2020;--desk-violet:var(--accent-text);--desk-vbg:var(--desk-mark);--flame:var(--accent);--edge:var(--label);
+ --soft-shadow:none;--glass:#ffffffdb;--paper:var(--desk-panel);--focus:var(--accent);--sky:var(--desk-bg)
+}
+:root[data-theme=night]{
+ --label:#f5f5f7;--bg-grouped:#101011;--separator:#38383c;--accent:#0a84ff;--accent-fill:#0066d6;--accent-text:#76baff;
+ --desk-panel:#1c1c1e;--desk-tint:#2c2c2e;--desk-muted:#b4b4bb;--desk-mark:#173557;--desk-red:#ff8981;--glass:#202023ed
+}
+
+:root body,html:root :is(#console,.station-module,#signIn){
+ --canvas:var(--desk-bg);--panel:var(--desk-panel);--line:var(--desk-line);--ink:var(--desk-fg);
+ --brand:var(--desk-accent);--muted:var(--desk-muted);--border:var(--desk-line);--row-hover:var(--desk-tint);
+ --active-bg:var(--desk-mark);--active-ink:var(--desk-accent);--active-line:var(--desk-accent);
+ background:var(--desk-bg);color:var(--desk-fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;accent-color:var(--desk-accent)
+}
+html:root :is(body #console,body.station-module,#signIn):not([hidden]) :is(.side,.module-side,.shell-top,.surface,.fbox,dialog,.card,.finder,.sheet,.drawer,.action-panel,.profile,.ftabs button,.quick-dock,.sheet-title,.entry-share,.archive,.archive-header,.archive-content,.filters,.audit-page section,main>header){
+ background:var(--desk-panel);color:var(--desk-fg);border-color:var(--desk-line);box-shadow:none
+}
+html:root :is(body #console,body.station-module) :is(.surface,.fbox,dialog,.card){border:1px solid var(--desk-line);border-radius:22px;box-shadow:var(--soft-shadow)}
+html:root :is(body #console,body.station-module) :is(.surface,.fbox){padding:clamp(15px,1.6vw,28px)}
+html:root :is(body #console,body.station-module,#signIn) :is(h1,h2,h3,h4,strong,legend,dd,.nick,.scope strong,.fstats strong,.shell-top strong,.stats strong,.wordmark){color:var(--desk-fg);letter-spacing:0}
+html:root :is(body #console,body.station-module,#signIn) :is(label,p,.nav-label,small,.dim,.context-help,dt,.sync,.fstats){color:var(--desk-muted)}
+html:root :is(body #console,body.station-module,#signIn):not([hidden]) :is(th,.context,.operation-editor,.fstats,.ftabs,.edition,.scope-bar,.tag:not(.online),.setup-step,.fstate:not(.good,.warn),.protected,.badge.protected,.context-help code,pre){
+ color:var(--label);background:var(--desk-tint);border-color:var(--desk-line)
+}
+html:root :is(body #console,body.station-module,#signIn):not([hidden]) :is(.surface a,td a,.fbox a,.back,.player-link,.link-button,.site-links a,.home-actions strong){
+ color:var(--desk-accent)
+}
+html:root :is(body #console,body.station-module,#signIn):not([hidden]) :is(button:not(.primary,.danger,.red,[aria-pressed=true],[aria-current],.head-colors button,.quick-dock button,.nav-group button,.link-button),input:not([type=color],[type=checkbox],[type=radio]),select,textarea){
+ border-color:var(--desk-line);color:var(--desk-fg);background:var(--paper);border-radius:13px
+}
+html:root :is(body #console,body.station-module,#signIn):not([hidden]) :is(button,.btn).primary,.client-download a.download{
+ color:var(--desk-button);background:var(--desk-cta);border-color:transparent;border-radius:13px;box-shadow:none
+}
+html:root :is(body #console,body.station-module,#signIn) :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+:root :is(#console,.station-module,#signIn) button{transition:background-color .16s,color .16s,transform .14s,box-shadow .16s}
+:root :is(#console,.station-module,#signIn) button:active:not(:disabled){transform:translateY(2px) scale(.975);box-shadow:none}
+html:root :is(body #console,body.station-module,#signIn) button:disabled{opacity:.58;cursor:not-allowed}
+html:root :is(body #console,body.station-module,#signIn) :is(input,textarea)::placeholder{color:var(--desk-muted)}
+html:root :is(body #console,body.station-module) :is(.settings-tabs,.segment,.ftabs) :is([aria-current],[aria-pressed=true]){
+ background:transparent;color:var(--desk-fg);box-shadow:inset 0 -3px var(--flame);border-color:transparent;border-radius:0
+}
+.quick-panel{margin:24px 0}
+.quick-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.quick-title h2{font-size:17px;margin:0}
+#console #editQuick{font-size:13px;min-height:32px;padding:5px 12px}
+#quickGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:12px}
+#console #quickGrid .quick-link{display:grid;grid-template-columns:1fr auto;gap:15px;text-align:left;padding:17px;border:1px solid var(--desk-line);border-radius:20px;background:var(--desk-panel);color:var(--desk-fg)}
+#console #quickGrid .quick-link strong{grid-column:1/-1;font-size:14px}
+#console #quickGrid .quick-link svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px;color:var(--desk-accent)}
+#console #quickGrid .quick-link small{grid-row:1;grid-column:2;font:12px Consolas,monospace}
+.pin-dialog{width:min(94vw,580px);padding:24px;max-height:86dvh}
+.pin-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;overflow:auto;max-height:50dvh;margin:16px 0}
+.pin-items button{text-align:left}.pin-items span{display:inline-block;width:24px}
+#console .pin-dialog .pin-items [aria-pressed=true]{background:var(--desk-mark);border-color:var(--flame);color:var(--desk-fg)}
+.pin-dialog>.primary{margin-left:10px}
+html:root body #console .home-actions button{border:1px solid var(--desk-line);text-align:left}
+html:root body #console .home-actions button:after{color:var(--desk-accent)}
+html:root :is(body #console,body.station-module) :is(td,th,tr,fieldset,header,.scope div){border-color:var(--desk-line);line-height:1.55}
+html:root :is(body #console,body.station-module) tbody tr:hover{background:var(--desk-tint)}
+#console .table th{font-size:12px;font-weight:650}
+html:root :is(body #console,body.station-module) .finder .find-results button:focus{background:var(--desk-mark);color:var(--desk-accent);box-shadow:inset 4px 0 var(--flame)}
+html:root :is(body #console,body.station-module) :is(.finder .find-results button,.pin-items button){border-color:transparent}
+@media(hover:hover){
+ html:root :is(body #console,body.station-module) :is(#nav,#module-nav) [data-keywords]:not([aria-current]):hover{background:var(--desk-tint)}
+ html:root body #console :is(#quickGrid,.home-actions) button:not(:disabled):hover{transform:translate(-2px,-3px);box-shadow:0 12px 28px #4976e52b;border-color:var(--edge)}
+ html:root :is(body #console,body.station-module,#signIn) button.primary:not(:disabled):hover{box-shadow:0 3px 0 var(--flame);transform:translateY(-2px)}
+}
+/* Signed-out surfaces use the same palette, even during a session restore. */
+html:root #signIn.auth-shell{padding:clamp(12px,2vw,32px);background:var(--sky);color:var(--desk-fg)}
+#signIn .identity-panel,.client-download .cover{color:#fff;padding:clamp(30px,5vw,88px);isolation:isolate;overflow:hidden;position:relative}
+html:root body #signIn .identity-panel :is(.wordmark,h1),.client-download .cover h1{color:white}
+html:root body #signIn .identity-panel p,.client-download .cover p{color:#d1d0c8}
+#signIn .identity-panel .edition-line,.client-download .cover .label{color:#c3dcff;font:600 13px/1.6 Consolas,monospace;letter-spacing:.12em}
+#signIn #entryHeading{font-size:clamp(38px,4.2vw,70px);font-weight:800;letter-spacing:-.05em;line-height:1.16;margin:16px 0}
+#signIn .auth-card{border:0;background:none;box-shadow:none;max-width:470px;margin:auto}
+html:root body #signIn .auth-nav{background:none;border-bottom:1px solid var(--desk-line);border-radius:0;padding:0;margin-bottom:24px}
+html:root body #signIn .auth-card .auth-nav button{border-radius:0;background:none;border:0;color:var(--desk-muted);box-shadow:none;position:relative;min-height:48px}
+html:root body #signIn .auth-nav button[aria-current]{color:var(--desk-fg);font-weight:750}
+#signIn .auth-nav [aria-current]:after{content:"";position:absolute;left:6px;right:6px;bottom:-1px;height:3px;background:var(--flame)}
+#signIn #publicAppeal{padding:10px 13px;border-left:3px solid var(--flame);margin:0 0 18px;background:var(--desk-tint);color:var(--desk-fg)}
+#publicAppeal summary{cursor:pointer;font-weight:650}
+#publicAppeal p{margin:12px 0;font-size:13px}
+#publicChannels,.ban-dialog p{white-space:pre-line;overflow-wrap:anywhere}
+html:root body #signIn :is(.auth-main,.auth-card,.site-links,.remember-device){background:transparent;color:var(--desk-muted);border-color:var(--desk-line)}
+#signIn #submitAccount{min-height:46px;font-weight:700}
+html:root body.client-download :is(header,section,.server-kit,details,code){background:var(--desk-panel);color:var(--desk-fg);border-color:var(--desk-line);border-radius:8px}
+.client-download .cover{border-radius:12px;padding:30px}
+
+html:root body.client-download :is(small,a:not(.download),h2,svg,.note,.wordmark){color:var(--desk-fg)}
+html:root body.client-download .platforms p{color:var(--desk-muted)}
+@media(max-width:900px){
+ #console .content{padding:16px 13px 100px}
+ #console #quickGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #console #quickGrid .quick-link{padding:11px;gap:10px}
+ #console #quickGrid .quick-link strong{font-size:13px;overflow-wrap:anywhere}
+
+ #signIn .identity-panel{padding:22px}
+ #signIn #entryHeading{font-size:30px}
+ #console .overview-banner:after{opacity:.4}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes tab-arrival{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+ @keyframes panel-arrival{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+ #signIn .auth-nav [aria-current]:after{animation:tab-arrival .24s ease-out}
+
+ #console .content>section:not([hidden]),dialog[open]{animation:panel-arrival .19s ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#console,.station-module,#signIn) :is(button,.quick-dock button,.quick-dock button span){transition:none!important;transform:none!important}
+}
+#banDesk,.ban-dialog>header,.record-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#banDesk{margin-bottom:20px}
+#console #banPanel{margin:16px 0}
+#console #banPanel summary{font-weight:650;cursor:pointer;color:var(--desk-accent)}
+#console #bans .row-actions{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:14px}
+html:root :is(body #console,body.station-module) :is(.side,.module-side) .context{background:var(--desk-tint);border-color:var(--desk-line)}
+html:root :is(body #console,body.station-module) :is(.side,.module-side) .context strong{color:var(--desk-fg)}
+html:root :is(body #console,body.station-module) .side .wordmark{color:var(--desk-fg)}
+#console .ban-dialog .appeal-search{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+#console .ban-dialog .appeal-search label{flex:1;min-width:160px}
+#console .ban-dialog article strong{display:block;overflow-wrap:anywhere}
+#console .ban-dialog article button{margin-top:6px}
+
+#banDesk h2,.ban-dialog h2{margin:0 auto 0 0;font-size:19px}
+#console #banLookup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1.35fr) auto;align-items:end;margin:0;gap:12px}
+#bans #branchBanHint{font-size:13px;margin:14px 0}
+#bans #banRows{margin-top:16px;overflow-x:auto}
+#bans #banRows small{display:block;line-height:1.55;margin-top:4px;font-size:12px}
+#bans #banRows .table{font-size:14px;width:100%;table-layout:auto}
+#bans #banRows :is(td,th){padding:14px 10px;vertical-align:middle}
+#bans #banRows th{white-space:nowrap}
+#bans :is(.scope-chip,.ban-state){display:inline-block;white-space:nowrap;font-size:12px;font-weight:650;line-height:1.6;border-radius:13px;padding:3px 9px;color:var(--desk-muted);background:var(--desk-tint)}
+#bans .scope-chip.global{background:var(--desk-vbg);color:var(--desk-violet)}
+#bans .ban-state.active{background:var(--desk-mark);color:var(--desk-accent)}
+#console #banRows .record-actions button{white-space:nowrap;min-height:34px;font-size:13px;padding:6px 10px;color:var(--desk-accent)}
+html:root body #console :is(#banRows,.archive-entry,.surface) button.remove-entry:not(.primary){color:var(--desk-red)}
+#console dialog.ban-dialog{width:min(720px,94vw);padding:22px;max-height:86dvh;overflow:auto}
+.ban-dialog h3:empty,.ban-dialog p:empty{display:none}
+.ban-dialog>header{margin-bottom:20px}
+.ban-dialog article{padding:14px 0;border-top:1px solid var(--desk-line)}
+.ban-dialog small{display:block}
+.ban-dialog::backdrop{background:rgb(3 13 19/.58)}
+#console dialog.ban-dialog [role=alert]{color:var(--desk-red)}
+#console .ban-dialog .operation-editor{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px;border-radius:12px;padding:16px}
+.ban-dialog :is(input,textarea,select,label){display:block;width:100%;min-width:0}
+.ban-dialog textarea{min-height:105px}
+@media(min-width:1001px){
+  #banRows td:first-child{min-width:115px}
+  #banRows td:nth-child(3){min-width:138px;overflow-wrap:anywhere}
+  #banRows td:last-child{min-width:104px}
+}
+@media(max-width:1000px){
+  #console #banLookup{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bans #banRows :is(table,tbody,tr){display:block;min-width:0}
+  #bans #banRows thead{display:none}
+  #bans #banRows tr{padding:12px 0;border-top:1px solid var(--desk-line)}
+  #bans #banRows td{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:start;gap:4px;padding:6px 0;border:0;overflow-wrap:anywhere}
+  #bans #banRows td:before{content:attr(data-label);color:var(--desk-muted);font-size:13px}
+  #bans #banRows td>*{grid-column:2;justify-self:start}
+  #bans #banRows td small{margin:0}
+  #banDesk h2{width:100%;margin-bottom:5px}
+  #console dialog.ban-dialog{padding:16px}
+}
+
+html:root body:has(#console:not([hidden])),html:root body.station-module,html:root body.client-download{background:var(--sky) fixed}
+html:root body #console.shell:not([hidden]),html:root body.station-module{display:block;margin:0;padding:0 0 106px;background-color:transparent}
+html:root body #console.shell:not([hidden]){background:none}
+html:root body.station-module #app{margin-left:0;padding-left:0;max-width:1600px;margin-inline:auto}
+html:root :is(body #console,body.station-module),html:root body.station-module{--bar-height:74px}
+html:root :is(body #console,body.station-module):not([hidden]) :is(.side,.module-side){
+ display:flex;flex-flow:row wrap;position:sticky;inset:0 0 auto;box-sizing:border-box;min-height:var(--bar-height);
+ height:auto;max-height:86dvh;width:100%;padding:13px max(3.5%,(100% - 1460px)/2);z-index:20;gap:15px;align-items:center;
+ background:var(--glass);backdrop-filter:blur(28px) saturate(165%);border:0;border-bottom:1px solid var(--desk-line);box-shadow:none;overflow:auto
+}
+html:root :is(body #console,body.station-module) :is(.side-top,.module-top){display:flex;gap:24px;align-items:center;justify-content:space-between;flex:none}
+html:root :is(body #console,body.station-module) :is(.side-top,.module-top) a{color:var(--desk-fg);font-size:17px}
+html:root :is(body #console,body.station-module) :is(.side-top,.module-top) button{display:flex;align-items:center;gap:8px;font-weight:650;border-radius:24px;padding:9px 16px}
+:is(.side-top,.module-top) button svg{stroke:currentColor;fill:none;stroke-width:1.8;width:18px;height:18px}
+html:root :is(body #console,body.station-module) :is(.side,.module-side) :is(.context,strong:not(.nav-group *)){background:none;border:0;display:flex;align-items:center;gap:10px;padding:0;color:var(--desk-fg);max-width:24vw;overflow-wrap:anywhere}
+html:root :is(body #console,body.station-module) :is(.side,.module-side) .nav-tools{display:flex;margin-left:auto;gap:8px}
+html:root :is(body #console,body.station-module) :is(.side,.module-side) :is(.nav-tools button,#logout,.module-back){font-size:13px;color:var(--label);background:transparent;border:0;min-height:38px;padding:7px 12px;width:auto;margin:0}
+html:root :is(body #console,body.station-module) :is(.side,.module-side) .nav-tools button:first-child:before{content:"◐";margin-right:6px}
+html:root body #console #contextSelector:not([hidden]){display:flex;align-items:center;gap:10px;max-width:290px;font-size:12px}
+#contextSelector select{max-width:158px}
+html:root :is(body #console,body.station-module) :is(#nav,#module-nav){display:none;order:8;flex:1 0 100%;position:static;max-height:none;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));align-items:start;gap:14px;overflow:visible;padding:15px 0 8px;border-top:1px solid var(--desk-line);background:transparent}
+html:root body #console.menu-open .side #nav,html:root :is(body #console,body.station-module) .module-side.expanded #module-nav{display:grid;animation:panel-arrival .24s ease-out}
+:is(#nav,#module-nav) .menu-search{grid-column:1/-1}
+html:root :is(body #console,body.station-module) :is(#nav,#module-nav) .nav-group:not([hidden]){display:grid;gap:3px}
+html:root :is(body #console,body.station-module) :is(#nav,#module-nav) [data-keywords]{color:var(--label);background:none;min-height:38px;border-radius:12px}
+html:root :is(body #console,body.station-module) :is(#nav,#module-nav) [data-keywords][aria-current]{background:var(--desk-mark);color:var(--desk-accent)}
+html:root :is(body #console,body.station-module) :is(#nav,#module-nav) .nav-label{color:var(--desk-muted);font-size:12px}
+html:root body #console .main{margin:0;min-width:0}
+
+html:root body #console .content{padding:32px 3.5%;box-sizing:border-box;max-width:1570px;margin:auto}
+#console .page-head{align-items:center;margin:0 0 24px}
+#console #title{font-size:clamp(25px,2.5vw,36px);letter-spacing:-.04em;line-height:1.2}
+#console #subtitle{margin-top:7px;font-size:14px}
+html:root body :is(.station-mark,.module-top b){color:var(--desk-fg);font:750 1.25rem/1 system-ui;letter-spacing:-.055em;background:none;box-shadow:none;padding:0 12px 0 0;border-radius:0;border-right:1px solid var(--desk-line)}
+html:root body :is(.station-mark,.module-top b) span{color:inherit}
+#console #home:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,30%);gap:24px;align-items:start}
+#home>*{grid-column:1/-1;min-width:0;margin:0}
+#console .content:has(#home:not([hidden])){max-width:1280px}
+#console .content:has(#home:not([hidden])) #subtitle{display:none}
+#console .content:has(#home:not([hidden])) .page-head{margin-bottom:8px}
+#console #home .status-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--desk-muted)}
+#console #attentionSummary,#console #scopeHeading{font-size:.9375rem;font-weight:450;line-height:1.45;color:var(--desk-muted)}
+#console #scopeHeading{display:none}
+html:root body #console #home #jumpStatus{background:none;border:none;color:var(--desk-accent);min-height:36px;font-size:.9375rem;padding:4px}
+html:root body #console #summary:not(:empty){display:flex;align-items:center;gap:0;padding:14px 0;background:none;border-block:1px solid var(--desk-line);border-radius:0}
+html:root body #console #summary>div{flex:1;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:3px 24px;border:0;border-left:1px solid var(--desk-line);background:none;border-radius:0;box-shadow:none;color:var(--desk-muted);font-size:.9375rem}
+html:root body #console #summary>div:first-child{padding-left:0;border:0}
+html:root body #console #summary strong{font:640 2rem/1.15 system-ui;color:var(--desk-fg);letter-spacing:-.04em}
+#console #home .status-area{grid-column:1;display:grid;gap:18px}
+#console #home .status-area>*{margin:0;min-width:0}
+#console #home .quick-panel{grid-column:2;align-self:start;margin:0}
+#console #home .quick-title{margin:0 0 8px}
+#console #home .quick-title h2{font-size:1.125rem}
+html:root body #console #home #editQuick{color:var(--desk-accent);background:none;border:none;padding-right:0}
+html:root body #console #home #quickGrid{display:block;padding:0 16px;background:var(--desk-panel);border-radius:16px}
+html:root body #console #home #quickGrid .quick-link{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--desk-line);background:none;box-shadow:none;border-radius:0;transform:none}
+html:root body #console #home #quickGrid .quick-link:last-child{border:none}
+#console #home #quickGrid .quick-link strong{font-size:.96875rem;font-weight:500}
+#console #home #quickGrid .quick-link small{font:1.25rem/1 system-ui;margin-left:auto;color:var(--desk-muted)}
+#console #home #quickGrid .quick-link svg{width:21px;height:21px;color:var(--desk-accent)}
+html:root body #console #home #quickGrid .quick-link:hover strong{color:var(--desk-accent)}
+#console #home .other-tools{border-top:1px solid var(--desk-line);padding:18px 0}
+#console #home .other-tools>summary{cursor:pointer;font-size:1rem;font-weight:600}
+#console #home .other-tools .home-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(242px,100%),1fr));gap:0 24px}
+html:root body #console #home .other-tools .home-actions button{padding:14px 0;background:none;border:0;border-bottom:1px solid var(--desk-line);transform:none;box-shadow:none;border-radius:0}
+#console #home .other-tools .mt-head{margin-block:8px}
+#console #home #ownerSetup h2,#console #home #attentionTitle{font-size:1.125rem;margin:0}
+html:root body #console #home #ownerSetup{padding:0;background:none;border:none}
+#console #ownerSteps{display:block;border-radius:14px;background:var(--desk-panel);padding:0 16px;margin-top:14px}
+html:root body #console #home #ownerSteps .setup-step{background:none;border-radius:0;padding:0;border:0;border-bottom:1px solid var(--desk-line)}
+html:root body #console #home #ownerSteps .setup-step:last-child{border:none}
+html:root body #console #home #ownerSteps .setup-step button{border:0;background:none;display:block;width:100%;padding:12px 0;opacity:1}
+#console #home #ownerSteps button span{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#console #home #ownerSteps button span strong{color:var(--desk-fg);font-size:.95rem;font-weight:500}
+#console #home #ownerSteps button:enabled span small{color:var(--desk-accent)}
+#console #home #ownerSteps button span small{font-size:.875rem;font-weight:400;color:var(--desk-muted);margin:0}
+html:root body #signIn.auth-shell:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;min-height:100dvh;padding:36px 20px;background:var(--desk-bg)}
+html:root body #signIn .identity-panel{display:flex;align-items:center;gap:10px;padding:0;background:none;box-shadow:none}
+html:root body #signIn .identity-panel .wordmark{color:var(--desk-fg);font-size:1.25rem;margin:0}
+#signIn .identity-content{display:none}
+html:root body #signIn .auth-main{padding:0;width:min(100%,464px);flex:none}
+html:root body #signIn .auth-card{width:100%;border-radius:20px;background:var(--desk-panel);padding:clamp(18px,3vw,32px)}
+html:root body.client-download .cover{padding:24px 0 10px;color:var(--desk-fg);background:none;box-shadow:none}
+html:root body.client-download .cover h1{color:var(--desk-fg)}
+html:root body.client-download .cover :is(.label,p){color:var(--desk-muted)}
+@media(min-width:971px){
+ html:root :is(body #console,body.station-module) .quick-dock{width:fit-content}
+ html:root :is(body #console,body.station-module) .quick-dock button span{max-width:80px;opacity:1;margin-left:7px}
+}
+@media(max-width:970px){
+ #console #home:not([hidden]){display:flex;flex-direction:column;gap:18px;align-items:stretch}
+ #console #home .quick-panel{align-self:stretch}
+ html:root body #console #summary>div{padding:0 10px;font-size:.8125rem}
+ html:root body #console #summary strong{font-size:1.5rem}
+ #console #home .status-area:empty{display:none}
+ #console #home #ownerSteps button span{flex-wrap:wrap}
+ html:root body #console #home #quickGrid .quick-link{padding:13px 0}
+}
+
+html:root :is(body #console,body.station-module) .quick-dock{
+ position:fixed;display:flex;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);z-index:16;
+ padding:7px;gap:5px;align-items:center;width:max-content;max-width:calc(100vw - 22px);border-radius:48px;
+ border:1px solid #fff6;background:var(--glass);backdrop-filter:blur(25px) saturate(170%);box-shadow:inset 0 1px 1px #fff5,0 13px 42px #12245630,0 2px 6px #18255812
+}
+html:root :is(body #console,body.station-module) .quick-dock button{display:flex;flex:0 1 auto;flex-direction:row;justify-content:center;align-items:center;min-width:40px;height:50px;padding:0 17px;gap:0;border:0;border-radius:32px;background:none;color:var(--label);font-size:14px;transition:background .24s,transform .2s}
+.quick-dock button span{white-space:nowrap;max-width:0;opacity:0;overflow:hidden;transition:max-width .33s cubic-bezier(.25,.9,.25,1),opacity .27s,margin .28s}
+html:root :is(body #console,body.station-module) .quick-dock button[aria-current]{background:var(--desk-mark);color:var(--desk-accent);box-shadow:none}
+.quick-dock button[aria-current] span{max-width:72px;opacity:1;margin-left:7px}
+.quick-dock button svg{width:22px;height:22px;flex:none}
+@media(hover:hover){
+ html:root :is(body #console,body.station-module) .quick-dock button:hover:not([aria-current]){background:var(--desk-tint);transform:translateY(-3px)}
+}
+@media(max-width:970px){
+
+ html:root body #console .content{padding:18px 14px}
+ html:root :is(body #console,body.station-module):not([hidden]) :is(.side,.module-side){gap:10px;padding:10px 16px;min-height:62px}
+ html:root :is(body #console,body.station-module) :is(.side-top,.module-top){width:100%}
+ html:root body #console:not(.menu-open) .side>:not(.side-top),html:root body.station-module .module-side:not(.expanded)>:not(.module-top){display:none}
+ html:root body #console.menu-open #nav,html:root :is(body #console,body.station-module) .module-side.expanded #module-nav{grid-template-columns:repeat(auto-fit,minmax(min(149px,100%),1fr))}
+ html:root :is(body #console,body.station-module) .quick-dock button{height:46px;padding-inline:clamp(8px,3vw,14px)}
+ html:root :is(body #console,body.station-module) :is(.side,.module-side) .context{max-width:none}
+}
+
+html:root #console .side #securityShortcut{border-radius:24px}
+html:root body #console .side #securityShortcut strong{max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+html:root body #console #home #attention{scroll-margin-top:90px}
+html:root body .quick-dock button svg{stroke:currentColor;fill:none}
+html:root body #signIn .identity-panel p{color:#e4edff}
+html:root body #signIn #publicAppeal{border:0;border-radius:16px;background:var(--desk-mark);color:var(--desk-accent)}
+html:root body #signIn .auth-card .auth-nav{gap:6px;border:0;padding:5px;background:var(--desk-tint);border-radius:20px}
+html:root body #signIn .auth-card .auth-nav button[aria-current]{color:var(--desk-accent);background:var(--paper);box-shadow:var(--soft-shadow);border-radius:16px}
+html:root body #signIn .auth-card .auth-nav button[aria-current]:after{display:none}
+html:root body #signIn .auth-card .auth-nav button:not([aria-current]){background:none;color:var(--desk-muted);border:0}
+html:root body :is(#console,.station-module) :is(#nav,#module-nav) [hidden]{display:none}
+html:root body #console .side nav .nav-group[hidden]{display:none}
+html:root body.station-module .module-side #module-nav [hidden]{display:none}
+html:root body.station-module #app :is(.fhead,.fbox,.fstats){border-radius:20px}
+@media(min-width:971px){html:root body.station-module .module-side:not(.expanded)>strong{display:block}}
+@media(max-width:970px){
+ html:root body #console .side #securityShortcut strong{max-width:100px}
+ html:root body #console.menu-open .side .nav-tools{margin-left:0}
+ html:root body #console .side .nav-tools button{padding:4px 7px}
+}
+@media(prefers-reduced-motion:reduce){.quick-dock button,.quick-dock button span{transition:none!important}}
+
+@media(max-width:670px){
+ html:root body #console.menu-open .side #nav,html:root :is(body #console,body.station-module) .module-side.expanded #module-nav{display:block;columns:2 144px;column-gap:12px}
+ :is(#nav,#module-nav) .menu-search{display:block;column-span:all;margin-bottom:10px}
+ :is(#nav,#module-nav) .nav-group{break-inside:avoid;margin-bottom:14px}
+}
+html:root body #console.menu-open .quick-dock,html:root body.station-module:has(.module-side.expanded) .quick-dock{display:none}
+@media(max-width:760px){
+ html:root body :is(#console,#signIn) input:not([type=checkbox],[type=radio]),html:root body :is(#console,#signIn) select{font-size:16px}
+}
+
+#console .ban-dialog .operation-editor .evidence-block,#intakeAttachments{grid-column:1/-1;min-width:0;width:100%}
+html:root body #console :is(.ban-dialog,#appealDialog) .evidence-block input[hidden]{display:none}
+html:root body #console :is(.ban-dialog,#appealDialog) .evidence-item{background:var(--desk-tint);border-radius:14px;overflow:hidden}
+html:root body #console :is(.ban-dialog,#appealDialog) .evidence-bar{gap:8px;align-items:center}
