@@ -10,6 +10,7 @@ Copyright 2026 CNKD
 | --- | --- |
 | `src/Station.Center/` 中的自有文件，包括 `wwwroot` 下的网页 | [FSL-1.1-MIT](LICENSES/FSL-1.1-MIT.md) |
 | `src/Station.Web/` 中的自有文件 | [FSL-1.1-MIT](LICENSES/FSL-1.1-MIT.md) |
+| `docs/screenshots/` 中的管理网页演示截图 | [FSL-1.1-MIT](LICENSES/FSL-1.1-MIT.md) |
 | 其余自有代码，包括插件、节点守护、群助手、客户端、安装器、共享库、测试和根目录工具 | [Apache-2.0](LICENSES/Apache-2.0.txt) |
 | 第三方组件、依赖及其声明 | 保留各自许可，详见 [第三方说明](THIRD_PARTY_NOTICES.md) |
 
