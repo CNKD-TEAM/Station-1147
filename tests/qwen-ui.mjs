@@ -64,6 +64,12 @@ window.addEventListener("load",()=>setTimeout(async()=>{
       el(id).hidden=false
       await loadCommunity(id)
       if(!el(id).textContent.includes(label))throw Error(id)
+      if(small && (id==='bans'||id==='staffRank')){
+        const row=el(id==='bans'?'banRows':'rankRows').querySelector('tbody tr')
+        const style=getComputedStyle(row)
+        if(parseFloat(style.paddingLeft)<12||style.paddingLeft!==style.paddingRight||row.scrollWidth>row.clientWidth+1)
+          throw Error(id+' mobile card insets')
+      }
       el(id).hidden=true
     }
     const branches=[{id:'first',name:'示例组 1 服',game_kind:'classified'},{id:'second',name:'示例组 2 服',game_kind:'classified'}]
@@ -357,7 +363,7 @@ try{
     for(const selector of ['#roster .actions button','dialog .coop-choice input']){
       for(let i=0;i<50&&!await evaluate('!!document.querySelector("'+selector+'")');i++)await wait(100)
       assert.equal(await evaluate('!!document.querySelector("'+selector+'")'),true,selector)
-      if(selector.startsWith('#'))assert.equal(await evaluate("document.querySelector('#roster').textContent.includes('57 ms')"),true)
+      if(selector.startsWith('#'))assert.equal(await evaluate("document.querySelector('#roster tr[data-uid=\"891021\"]')?.textContent.includes('测试玩家') && !document.querySelector('#roster').textContent.includes('57 ms')"),true)
       if(selector.startsWith('#'))await evaluate('document.querySelector("'+selector+'").click()')
     }
     assert.equal(await evaluate(`(()=>{

@@ -135,7 +135,7 @@ html:root :is(body #console,body.station-module) .side .wordmark{color:var(--des
 #bans #branchBanHint{font-size:13px;margin:14px 0}
 #bans #banRows{margin-top:16px;overflow-x:auto}
 #bans #banRows small{display:block;line-height:1.55;margin-top:4px;font-size:12px}
-#bans #banRows .table{font-size:14px;width:100%;table-layout:auto}
+#bans #banRows .table{font-size:14px;width:100%;min-width:0;table-layout:auto}
 #bans #banRows :is(td,th){padding:14px 10px;vertical-align:middle}
 #bans #banRows th{white-space:nowrap}
 #bans :is(.scope-chip,.ban-state){display:inline-block;white-space:nowrap;font-size:12px;font-weight:650;line-height:1.6;border-radius:13px;padding:3px 9px;color:var(--desk-muted);background:var(--desk-tint)}
@@ -162,9 +162,10 @@ html:root body #console :is(#banRows,.archive-entry,.surface) button.remove-entr
   #console #banLookup{grid-template-columns:repeat(2,minmax(0,1fr))}
   #bans #banRows :is(table,tbody,tr){display:block;min-width:0}
   #bans #banRows thead{display:none}
-  #bans #banRows tr{padding:12px 0;border-top:1px solid var(--desk-line)}
-  #bans #banRows td{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:start;gap:4px;padding:6px 0;border:0;overflow-wrap:anywhere}
-  #bans #banRows td:before{content:attr(data-label);color:var(--desk-muted);font-size:13px}
+  #bans #banRows tr{padding:12px;border-top:1px solid var(--desk-line)}
+  #bans #banRows td{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:4px 8px;padding:6px 0;border:0;overflow-wrap:anywhere}
+  #bans #banRows td:first-child{text-wrap:balance}
+  #bans #banRows td:before{content:attr(data-label);min-width:0;margin-inline-end:0;color:var(--desk-muted);font-size:13px}
   #bans #banRows td>*{grid-column:2;justify-self:start}
   #bans #banRows td small{margin:0}
   #banDesk h2{width:100%;margin-bottom:5px}
@@ -287,7 +288,8 @@ html:root :is(body #console,body.station-module) .quick-dock button[aria-current
 
  html:root body #console .content{padding:18px 14px}
  html:root :is(body #console,body.station-module):not([hidden]) :is(.side,.module-side){gap:10px;padding:10px 16px;min-height:62px}
- html:root :is(body #console,body.station-module) :is(.side-top,.module-top){width:100%}
+ html:root :is(body #console,body.station-module) :is(.side-top,.module-top){width:100%;gap:10px}
+ html:root :is(body #console,body.station-module) :is(.side-top,.module-top) button{flex:none;white-space:nowrap;padding-inline:12px}
  html:root body #console:not(.menu-open) .side>:not(.side-top),html:root body.station-module .module-side:not(.expanded)>:not(.module-top){display:none}
  html:root body #console.menu-open #nav,html:root :is(body #console,body.station-module) .module-side.expanded #module-nav{grid-template-columns:repeat(auto-fit,minmax(min(149px,100%),1fr))}
  html:root :is(body #console,body.station-module) .quick-dock button{height:46px;padding-inline:clamp(8px,3vw,14px)}
