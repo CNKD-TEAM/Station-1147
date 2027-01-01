@@ -135,8 +135,20 @@ public final class LocalActivity extends Activity {
                     try{
                         Map<String,String> headers=new HashMap<>();
                         headers.put("Cache-Control","no-store");
-                        headers.put("Content-Security-Policy","default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob: "+CAP_ORIGIN+"; frame-src 'none'; object-src 'none'; base-uri 'none'");
-                        return new WebResourceResponse(mime(path),"UTF-8",200,"OK",headers,getAssets().open(path.substring(1)));
+                        String policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob: "+CAP_ORIGIN+"; frame-src 'none'; object-src 'none'; base-uri 'none'";
+                        InputStream body;
+                        if(r.isForMainFrame()&&"/workspace.html".equals(path)){
+                            // Cap's srcdoc inherits the document CSP. Authorize its script for this load only.
+                            byte[] random=new byte[18];
+                            new java.security.SecureRandom().nextBytes(random);
+                            String nonce=android.util.Base64.encodeToString(random,android.util.Base64.NO_WRAP);
+                            String tag="src=\"/cap-widget-config.js\"";
+                            String html=read("workspace.html").replace(tag,"nonce=\""+nonce+"\" "+tag);
+                            policy=policy.replace("'wasm-unsafe-eval'","'wasm-unsafe-eval' 'nonce-"+nonce+"'");
+                            body=new ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }else body=getAssets().open(path.substring(1));
+                        headers.put("Content-Security-Policy",policy);
+                        return new WebResourceResponse(mime(path),"UTF-8",200,"OK",headers,body);
                     }catch(IOException ignored){}
                 }
                 if(!r.isForMainFrame()&&(path.startsWith("/workspace/")||path.startsWith("/api/")||path.startsWith("/cap/")||path.startsWith("/downloads/Station-1147-D.")||path.equals("/downloads/client-update/android")))return null;

@@ -64,7 +64,7 @@ try{
     assert.deepEqual(await readFile(await result.path()),data)
     assert.equal(downloads,1)
     assert.ok(result.suggestedFilename().endsWith(platform==='Windows'?'.exe':'.apk'))
-    for(const candidate of ['6.4.2','6.4.0','6.3.99']){
+    for(const candidate of ['6.4.3','6.4.0','6.3.99']){
       version=candidate;await page.reload()
       await page.waitForSelector('text=当前已是最新版本')
       assert.equal(await page.locator('[data-download-update]').count(),0)

@@ -254,6 +254,7 @@
     "tests/Test-StationRecovery.ps1": "Apache-2.0",
     "tests/UpgradeCycle.cs": "Apache-2.0",
     "tests/audit-archive.ps1": "Apache-2.0",
+    "tests/cap-policy.mjs": "Apache-2.0",
     "tests/chat-test.py": "Apache-2.0",
     "tests/classified-runtime.ps1": "Apache-2.0",
     "tests/client-assets.mjs": "Apache-2.0",

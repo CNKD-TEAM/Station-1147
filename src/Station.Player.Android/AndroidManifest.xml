@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 CNKD -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.station1147.player" android:versionCode="14" android:versionName="D.6.4.2">
+    package="com.station1147.player" android:versionCode="15" android:versionName="D.6.4.3">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

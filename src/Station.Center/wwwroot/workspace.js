@@ -120,13 +120,24 @@ function mountCaptcha(){
     widget.setAttribute('data-cap-i18n-verifying-label','正在验证');
     widget.setAttribute('data-cap-i18n-solved-label','已通过人机验证');
     widget.setAttribute('data-cap-i18n-error-label','验证失败，点击重试');
+    widget.setAttribute('data-cap-i18n-csp-error-label','页面阻止了验证组件');
     widget.addEventListener('solve',event=>{
         if(widget.isConnected){capToken=event.detail?.token||null;set('capHint','');}
     });
     widget.addEventListener('reset',()=>{if(widget.isConnected)capToken=null;});
-    widget.addEventListener('error',()=>{
+    widget.addEventListener('error',event=>{
         if(!widget.isConnected)return;
         capToken=null;
+        if(event.detail?.code==='instr_csp_blocked'){
+            set('capHint',window.StationLocal
+                ?'客户端阻止了验证组件。请点下方“检查客户端更新”，或暂用系统浏览器登录。'
+                :'页面阻止了验证组件。请刷新页面，若仍失败请联系站点管理员。');
+            return;
+        }
+        if(event.detail?.code==='instr_timeout'){
+            set('capHint','验证超时。请重新加载验证，并在验证完成前保持本页面打开。');
+            return;
+        }
         set('capHint','验证未完成。请点“重新加载验证”后再次勾选，已填写的内容会保留。');
     });
     el('capMount').append(widget);

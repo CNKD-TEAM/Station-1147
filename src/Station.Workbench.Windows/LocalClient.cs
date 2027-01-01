@@ -61,7 +61,7 @@ sealed class LocalClient:Window {
         return b;
     }
     public LocalClient(){
-        Title="站点 1147  ·  管理中心  D.6.4.2";Width=1200;Height=810;MinWidth=650;MinHeight=480;
+        Title="站点 1147  ·  管理中心  D.6.4.3";Width=1200;Height=810;MinWidth=650;MinHeight=480;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
         FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=13;
         var panel=new DockPanel();
@@ -145,8 +145,21 @@ sealed class LocalClient:Window {
         var source=Owned(uri)&&args.Request.Method=="GET"?Self.GetManifestResourceStream("web"+path):null;
         var ext=Path.GetExtension(path);
         string type=ext==".js"?"text/javascript":ext==".css"?"text/css":ext==".html"?"text/html":ext==".svg"?"image/svg+xml":ext==".png"?"image/png":ext==".wasm"?"application/wasm":"application/octet-stream";
+        var policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: "+CapOrigin+"; frame-src 'none'; object-src 'none'; base-uri 'none'";
+        if(source!=null&&args.ResourceContext==CoreWebView2WebResourceContext.Document&&path=="/workspace.html"){
+            // Cap's srcdoc inherits the document CSP. Authorize its script for this load only.
+            var bytes=new byte[18];
+            using(var random=System.Security.Cryptography.RandomNumberGenerator.Create())random.GetBytes(bytes);
+            var nonce=Convert.ToBase64String(bytes);
+            const string tag="src=\"/cap-widget-config.js\"";
+            string html;
+            using(var reader=new StreamReader(source,System.Text.Encoding.UTF8))
+                html=reader.ReadToEnd().Replace(tag,"nonce=\""+nonce+"\" "+tag);
+            policy=policy.Replace("'wasm-unsafe-eval'","'wasm-unsafe-eval' 'nonce-"+nonce+"'");
+            source=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(html));
+        }
         args.Response=core.Environment.CreateWebResourceResponse(source,source==null?404:200,source==null?"Missing":"OK",
-            "Content-Type: "+type+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: "+CapOrigin+"; frame-src 'none'; object-src 'none'; base-uri 'none'");
+            "Content-Type: "+type+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: "+policy);
     }
     string Bind(int id,uint key,string name,int fallback){
         if(RegisterHotKey(hwnd,id,0x4003,key))return "Ctrl + Alt + "+name;

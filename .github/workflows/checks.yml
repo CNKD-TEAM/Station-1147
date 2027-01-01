@@ -38,7 +38,7 @@ jobs:
       - name: Check screens with synthetic data
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright-core@1.66.1
-          for file in public-portal client-update review-ui; do
+          for file in public-portal client-update review-ui cap-policy; do
             mkdir -p "$RUNNER_TEMP/screens"
             if [ "$file" = public-portal ]; then
               node tests/public-portal.mjs "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/screens"
