@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 CNKD
 // SPDX-License-Identifier: FSL-1.1-MIT
 'use strict';
-const gameEventNames={join:'加入',leave:'离开',kill:'玩家击杀',death:'死亡',role:'游戏角色',team:'阵营',zone:'进入区域',
+const gameEventNames={native_ban:'游戏内封禁',join:'加入',leave:'离开',kill:'玩家击杀',death:'死亡',role:'游戏角色',team:'阵营',zone:'进入区域',
     admin:'管理员保护',invulnerable:'无敌状态',round:'回合',warhead:'阿尔法核弹头',decontamination:'轻收容净化',power:'已激活发电机'};
 const gameStateLabels={round:{waiting:'未开始',started:'已开始'},warhead:{sync:'同步中',enabled:'可启动',disabled:'已停用',restarting:'重启中',active:'倒计时中',detonated:'已引爆'},
     decontamination:{sync:'同步中',preparing:'准备中',started:'净化开始',evacuating:'疏散中',closed:'已关闭',locked:'已锁定',disabled:'已停用'}};
@@ -53,7 +53,7 @@ function logFilters(){
     options('gameLogKind',[[ '',important?'所有重要事件':'全部事件'],...entries]);
     for(const btn of el('gameLogViews').querySelectorAll('button'))
         btn.setAttribute('aria-pressed',String(btn.dataset.mode===gameLogs.mode));
-    set('gameLogHint',important?'只看玩家进出、击杀、死亡、管理员保护、无敌状态、回合、核弹头、轻收容净化和发电机变化。':'包含重要事件，以及角色、阵营和区域变化。');
+    set('gameLogHint',important?'只看游戏内封禁、玩家进出、击杀、死亡、管理员保护、无敌状态、回合、核弹头、轻收容净化和发电机变化。':'包含重要事件，以及角色、阵营和区域变化。');
 }
 el('gameLogViews').onclick=event=>{
     const btn=event.target.closest('button[data-mode]');

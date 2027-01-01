@@ -114,6 +114,7 @@ static partial class WorkspaceAdmin
                 await using var tx=await c.BeginTransactionAsync();
                 var row=(await Query(c,"""
                     SELECT s.credential_revision,n.version,n.stamp,n.mode,n.authorized_by,
+                      (SELECT plugin_version FROM station_live WHERE server_id=s.id) AS plugin_version,
                       n.credential_revision=s.credential_revision AS valid
                     FROM station_server s JOIN station_node_credential k ON k.server_id=s.id
                     LEFT JOIN station_native_scan n ON n.server_id=s.id
@@ -140,6 +141,11 @@ static partial class WorkspaceAdmin
                         WHERE ws.server_id=@p0 AND w.owner_id=@p1 AND l.owner_enabled AND a.disabled_at IS NULL
                         """,server,actor)).Count==1){
                     var plan=await Preview(c,server,inventory);
+                    // The live plugin owns new bans in this mode. A second local import
+                    // would remain active after the owner revoked the branch batch.
+                    if(plan.Bans.Count>0 && Version.TryParse(row["plugin_version"] as string,out var version) &&
+                        version>=new Version(0,9,18) && await NativeBanSync.Scope(c,server)!="-")
+                        plan=plan with { Bans=[] };
                     await Import(c,server,actor,stamp,plan,new("import",stamp,0,"watch",null,null,null),true,h.Connection.RemoteIpAddress?.ToString());
                 }
                 await tx.CommitAsync();return Results.Text("ok");

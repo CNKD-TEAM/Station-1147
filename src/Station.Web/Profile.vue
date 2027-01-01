@@ -47,7 +47,7 @@ const outcomes:Record<string,string>={
   registered:'已登记',unknown:'未收到结果',expired:'已过期',player_unavailable:'玩家不可用',unsupported:'当前游戏版本不支持'
 }
 const words:Record<string,string>={
-  join:'进入游戏',leave:'离开游戏',role:'角色变更',team:'阵营变更',admin:'管理状态',zone:'所在区域',
+  native_ban:'游戏内封禁',join:'进入游戏',leave:'离开游戏',role:'角色变更',team:'阵营变更',admin:'管理状态',zone:'所在区域',
   invulnerable:'无敌状态',kill:'击杀',death:'死亡',on:'开启',off:'关闭',light:'轻收容区',heavy:'重收容区',entrance:'入口区',
   'warning.create':'下发警告','warning.revoke':'撤销警告','ban.create':'登记封禁','ban.revoke':'解除封禁',
   'game.kick.request':'发起踢出','game.warning.request':'发起警告提示','game.teleport.request':'发起玩家传送',

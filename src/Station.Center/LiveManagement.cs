@@ -153,6 +153,8 @@ static class LiveManagement
     public static async Task Append(NpgsqlConnection connection, Guid server, StringBuilder payload, string appeal)
     {
         payload.Append("Q\tstation-map-v1\t-\t-\n");
+        payload.Append("Q\tstation-native-bans-v1\t").Append(await NativeBanSync.Scope(connection,server)).Append("\trelease-v1\n");
+        await NativeBanSync.AppendRelease(connection,server,payload);
         await Announcements.QueueGame(connection,server);
         var rows = await Query(connection, """
             WITH eligible AS (
@@ -227,7 +229,7 @@ static class LiveManagement
     {
         if (telemetry.Length>64000) throw new Problem(400,"游戏平台回执过大");
         string[] lines=telemetry.Split('\n',StringSplitOptions.RemoveEmptyEntries);
-        if(lines.Length is <1 or >485)throw new Problem(400,"无效的游戏回执");
+        if(lines.Length is <1 or >486)throw new Problem(400,"无效的游戏回执");
         string[] header=lines[0].Split('\t');
         long dropped=0;
         if((header.Length<3||header.Length>5)||(header.Length>=4&&(!long.TryParse(header[3],out dropped)||dropped<0))||header[0]!="station-live-v1"||!long.TryParse(header[1],out var tick)||tick<1||
@@ -236,6 +238,7 @@ static class LiveManagement
         string? plugin=header.Length==5?header[4]:null;
         if(plugin!=null&&(plugin.Length>32||!Version.TryParse(plugin,out _)))throw new Problem(400,"插件上报版本无效");
         var players=new List<RosterPlayer>();var receipts=new List<(Guid Id,string Status)>();
+        (Guid Id,string Status)? nativeRelease=null;
         var sessions=new HashSet<Guid>();var events=new List<EventIngest.GameEvent>();
         var gameState=new Dictionary<string,string>();
         var locations=new List<MapPoint>();var points=new HashSet<Guid>();
@@ -254,6 +257,9 @@ static class LiveManagement
                 locations.Add(new(point,Label(p[2],80)));
             else if(p.Length==3&&p[0]=="S"&&EventIngest.StateValid(p[1],p[2])&&gameState.TryAdd(p[1],p[2])){}
             else if(events.Count<64&&EventIngest.Parse(p,at-7200,at) is {} gameEvent)events.Add(gameEvent);
+            else if(p.Length==3&&p[0]=="U"&&nativeRelease==null&&Guid.TryParse(p[1],out var origin)&&
+                    p[2] is ("removed" or "absent" or "conflict" or "failed"))
+                nativeRelease=(origin,p[2]);
             else if(p.Length==3&&p[0]=="D"&&receipts.Count<64&&Guid.TryParse(p[1],out var id)&&
                     p[2] is ("invoked" or "target_left" or "protected" or "panel_unavailable" or "location_unavailable" or "failed"))
                 receipts.Add((id,p[2]));
@@ -311,6 +317,7 @@ static class LiveManagement
             ON CONFLICT(server_id,player,nickname) DO UPDATE SET last_seen=greatest(a.last_seen,excluded.last_seen)
             """,server,at);
         if(events.Count>0)await EventIngest.Save(connection,server,boot,events);
+        if(nativeRelease is {} release)await NativeBanSync.ConfirmRelease(connection,server,release.Id,release.Status);
         foreach(var receipt in receipts)
         {
             var completed=(await Query(connection,"""

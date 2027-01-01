@@ -6,7 +6,7 @@ using static Store;
 
 static partial class WorkspaceAdmin
 {
-    static readonly string[] BranchFeatures=["admins","titles","native","web","bans","warnings","rules","templates","hours"];
+    static readonly string[] BranchFeatures=["admins","titles","native","web","bans","native_bans","warnings","rules","templates","hours"];
 
     static async Task<IResult> BranchOverview(HttpContext h,CancellationToken _)
     {
@@ -67,6 +67,8 @@ static partial class WorkspaceAdmin
         var leader=Input.Id(body,"leader");
         var servers=JsonArray(body,"servers",100).Select(v=>Guid.TryParse(v,out var g)?g:throw new Problem(400,"无效逻辑服")).Distinct().Order().ToArray();
         var features=JsonArray(body,"features",BranchFeatures.Length).Order().ToArray();
+        if(features.Contains("native_bans")&&!features.Contains("bans"))
+            throw new Problem(400,"同步游戏内封禁需同时开启封禁与解封。");
         if(servers.Length<2||!servers.Contains(leader))throw new Problem(400,"请选择主服和至少一个分服");
         if(features.Length==0||features.Except(BranchFeatures).Any()||features.Contains("native")&&!features.Contains("admins"))
             throw new Problem(400,"请选择有效同步项目。同步原生文件需同时开启管理员同步。");
@@ -77,7 +79,7 @@ static partial class WorkspaceAdmin
             """,workspace,servers);
         if(targets.Count!=servers.Length)throw new Problem(403,"仅可选择本人空间的在用逻辑服");
         if(targets.Select(t=>t["game_kind"]).Distinct().Count()!=1)throw new Problem(400,"同组逻辑服需要使用相同游戏");
-        if(targets[0]["game_kind"] is not "classified"&&features.Intersect(new[]{"admins","native","titles","hours"}).Any())
+        if(targets[0]["game_kind"] is not "classified"&&features.Intersect(new[]{"admins","native","titles","hours","native_bans"}).Any())
             throw new Problem(400,"游戏身份及在线时长仅支持 Classified Site");
         if(targets.Any(t=>t["branch_id"] is Guid group&&group!=id))throw new Problem(409,"有逻辑服已加入其他分服组");
         if((await Query(c,"SELECT id FROM station_branch WHERE workspace_id=@p0 AND name=@p1 AND id<>@p2",workspace,name,id)).Count!=0)

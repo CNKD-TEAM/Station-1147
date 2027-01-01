@@ -206,12 +206,23 @@ static partial class WorkspaceAdmin
             var rows=await Query(c,$"""
                 WITH visible AS (
                     SELECT p.id,p.player,n.nickname,p.original,p.at,p.expires,p.revoked,a.name AS actor_name,p.actor,
+                      a.token_hash=@p5 AS native_ban,
+                      CASE WHEN a.token_hash<>@p5 THEN NULL
+                           WHEN origin.penalty_id IS NULL THEN 'legacy'
+                           WHEN origin.outcome IS NOT NULL THEN origin.outcome
+                           WHEN src.expires<=now() THEN 'expired'
+                           WHEN ow.server_id IS NULL THEN 'detached'
+                           WHEN src.revoked IS NULL THEN 'active'
+                           ELSE 'pending' END AS native_release,
                       {PlayerHistory.Revoker} AS revoker_name,p.coop_batch,p.coop_group,p.branch_batch,p.branch_id,p.proposal_id,p.ban_group_id,
                       dest.name AS server_name,dest.id AS server_id,coalesce(p.branch_batch,p.id) AS batch,
                       CASE WHEN p.revoked IS NOT NULL THEN 'revoked' WHEN p.expires<=now() THEN 'expired' ELSE 'active' END AS state
                     FROM station_server dest JOIN station_server s ON s.game_kind=dest.game_kind
                     JOIN station_visible_penalty p ON p.server_id=s.id AND p.kind='ban'
                     JOIN station_account a ON a.id=p.actor
+                    LEFT JOIN station_native_ban_origin origin ON origin.penalty_id=p.branch_batch
+                    LEFT JOIN station_penalty src ON src.id=origin.penalty_id
+                    LEFT JOIN station_workspace_server ow ON ow.server_id=origin.server_id AND ow.workspace_id=origin.workspace_id
                     LEFT JOIN station_player_name n ON n.server_id=dest.id AND n.player=p.player
                     WHERE dest.id=ANY(@p0) AND station_operable(dest.id) AND (NOT @p4 OR p.proposal_id IS NOT NULL) AND
                        ((p.server_id=dest.id AND p.ban_group_id IS NULL) OR p.proposal_id IS NOT NULL
@@ -232,9 +243,9 @@ static partial class WorkspaceAdmin
                        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
                 )
                 SELECT id,player,display_name AS nickname,original,at,expires,revoked,actor_name,revoker_name,
-                  coop_batch,coop_group,branch_batch,branch_id,proposal_id,ban_group_id,affected,records,server_id
+                  coop_batch,coop_group,branch_batch,branch_id,proposal_id,ban_group_id,affected,records,server_id,native_ban,native_release
                 FROM grouped WHERE pos=1 ORDER BY at DESC,id LIMIT 31 OFFSET @p3
-                """,scope,search,appealsOnly?"active":q["status"].ToString(),page*30,appealsOnly||q["global"]=="1");
+                """,scope,search,appealsOnly?"active":q["status"].ToString(),page*30,appealsOnly||q["global"]=="1",NativeBanSync.ActorMarker);
             foreach(var row in rows)row["records"]=JsonSerializer.Deserialize<JsonElement>((string)row["records"]!);
             return Results.Ok(new{rows=rows.Take(30),more=rows.Count>30,
                 branchStamp=groupServers==null?await BranchStamp(c,id):"",

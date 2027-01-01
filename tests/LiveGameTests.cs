@@ -3,10 +3,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Text.Json;
 using Plugin.Station1147;
 
 namespace UnityEngine
 {
+    public static class JsonUtility
+    {
+        public static readonly JsonSerializerOptions Options=new JsonSerializerOptions{IncludeFields=true};
+        public static T FromJson<T>(string value){return JsonSerializer.Deserialize<T>(value,Options);}
+    }
     public struct Vector3 {
         public float x,y,z;
         public Vector3(float x,float y,float z) {this.x=x;this.y=y;this.z=z;}
@@ -88,6 +95,17 @@ sealed class TestRole
 }
 static class Config
 {
+    public struct BanData { public long uid,unbanTime; public string reason,ip; public string[] did; }
+    public static List<BanData> banData=new List<BanData>();
+    public static string BanPath;
+    public static bool FailWrite;
+    public static int Writes;
+    public static void UpdateBans()
+    {
+        if(FailWrite)throw new IOException();
+        File.WriteAllText(BanPath,JsonSerializer.Serialize(banData,UnityEngine.JsonUtility.Options));
+        Writes++;
+    }
     public struct AdminData {public bool APAccess,useReservedSlot;public string tag;public List<string> rights;}
     public static readonly Dictionary<long,AdminData> adminsData=new Dictionary<long,AdminData>();
 }
@@ -120,6 +138,49 @@ static class TestLiveGame
         return Guid.Parse(output.Split('\n')[1].Split('\t')[2]);
     }
 
+    static void TestNativeRelease(Guid boot,long until)
+    {
+        var first=new Config.BanData{uid=125,unbanTime=until,reason=new string('a',300)+"\told",ip="192.0.2.1",did=new[]{"device-test"}};
+        var second=first;
+        second.unbanTime++;
+        var altered=first;
+        altered.reason=new string('a',300)+"\tnew";
+        var batch=Guid.NewGuid();
+        NativeRelease Request()=>NativeRelease.Parse(batch.ToString(),boot+":125:"+until+":"+PanelAdmins.Digest(first.reason));
+        Config.BanPath=Path.GetTempFileName();
+        try{
+            Config.banData.Add(first);
+            Config.banData.Add(second);
+            Config.UpdateBans();
+            int before=Config.Writes;
+            var live=new LiveGame(boot);
+            var now=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            live.ObserveNative(new List<Config.BanData>(),"-",now,true);
+            live.ObserveNative(new List<Config.BanData>{first},"-",now,true);
+            var sent=live.Collect(new Player[0],null,now);
+            Ensure(sent.Contains(":"+PanelAdmins.Digest(first.reason))&&!sent.Contains(first.ip)&&!sent.Contains(first.did[0]),"full reason hash without addresses");
+            Config.banData[0]=altered;
+            Ensure(Request().Apply(Config.BanPath).EndsWith("\tconflict\n"),"full reason mismatch");
+            Config.banData[0]=first;
+            Config.banData.Add(first);
+            Ensure(Request().Apply(Config.BanPath).EndsWith("\tconflict\n"),"ambiguous native rows");
+            Config.banData.RemoveAt(2);
+            var original=File.ReadAllText(Config.BanPath);
+            File.WriteAllText(Config.BanPath,"[]");
+            Ensure(Request().Apply(Config.BanPath).EndsWith("\tconflict\n") && File.ReadAllText(Config.BanPath)=="[]","external edit preserved");
+            File.WriteAllText(Config.BanPath,original);
+            Config.FailWrite=true;
+            Ensure(Request().Apply(Config.BanPath).EndsWith("\tfailed\n") && Config.banData[0].unbanTime==until && Config.Writes==before,"restore on save failure");
+            Config.FailWrite=false;
+            var request=Request();
+            var receipt=request.Apply(Config.BanPath);
+            Ensure(receipt=="U\t"+batch+"\tremoved\n" && request.Apply(Config.BanPath)==receipt,"release acknowledgment replay");
+            Ensure(Request().Apply(Config.BanPath).EndsWith("\tabsent\n") && Config.Writes==before+1,"already absent after restart");
+            Ensure(Config.banData.Count==1 && Config.banData[0].unbanTime==until+1,"same UID, distinct FILETIME");
+            Console.WriteLine("PASS: native release exact matching, conflict detection, persistence and idempotent replay.");
+        }finally{File.Delete(Config.BanPath);}
+    }
+
     static void Main()
     {
         var boot = Guid.NewGuid();
@@ -127,6 +188,33 @@ static class TestLiveGame
         var player = new Player { accountUID = 123, LocalId = 1 };
         var roster = new[]{player};
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var native=new LiveGame(boot);
+        var until=DateTimeOffset.FromUnixTimeSeconds(now+300).UtcDateTime.ToFileTimeUtc();
+        TestNativeRelease(boot,until);
+        var rows=new List<Config.BanData>{new Config.BanData{uid=11,unbanTime=until,reason="old"}};
+        native.ObserveNative(rows,"-",now);
+        rows.Add(new Config.BanData{uid=22,unbanTime=until,reason="测试\n封禁"});
+        rows.Add(rows[1]);
+        rows.Add(new Config.BanData{uid=33,unbanTime=until-3000000000L,reason="expired"});
+        native.ObserveNative(rows,"-",now);
+        native.ObserveNative(rows,"-",now);
+        long sent;
+        string frame=native.Collect(new Player[0],null,now,out sent);
+        Ensure(sent==1 && frame.Contains("\tnative_ban\t22\t-\t-:"+until+":"+LiveGame.Encode("测试 封禁")), "new bans only");
+        native.Confirm(sent);
+        native.ObserveNative(rows,"-",now+1);
+        Ensure(!native.Collect(new Player[0],null,now+1).Contains("native_ban"), "unchanged list");
+        for(int i=0;i<60;i++)rows.Add(new Config.BanData{uid=1000+i,unbanTime=until,reason=new string('测',300)});
+        native.ObserveNative(rows,"-",now+2);
+        int total=0;
+        while(true){
+            var packet=native.Collect(new Player[0],null,now+2,out sent);
+            if(sent==0)break;
+            Ensure(packet.Substring(packet.IndexOf('\n')+1).Length<=12000,"event spool size");
+            total+=packet.Split('\n').Count(x=>x.StartsWith("E\t"));
+            native.Confirm(sent);
+        }
+        Ensure(total==60,"split packets retain all bans");
         var worlds=new LiveGame(boot);
         var firstSession=Session(worlds.Collect(roster,null,now));
         var oldKick=Command(boot,"kick",firstSession,now+20);

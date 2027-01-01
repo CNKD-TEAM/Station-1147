@@ -15,7 +15,7 @@ $refs=@('mscorlib','System','System.Core','System.Web.Extensions','System.Servic
 $src=Get-ChildItem "$PSScriptRoot/src/Station.Node/*.cs","$PSScriptRoot/src/Station.Local/*.cs" | ForEach-Object {$_.FullName}
 & $dotnet $csc /nologo /nostdlib /target:exe /optimize+ /codepage:65001 /deterministic+ $refs "/out:$dest/Station.Node.exe" $src
 if($LASTEXITCODE){throw 'node build failed'}
-$refs=@('Assembly-CSharp','UnityEngine.CoreModule','UnityEngine.PhysicsModule','UnityEngine.UnityWebRequestModule','Mirror','SILEX.PluginAPI')|ForEach-Object {"/reference:$work/api/$_.dll"}
+$refs=@('Assembly-CSharp','UnityEngine.CoreModule','UnityEngine.JSONSerializeModule','UnityEngine.PhysicsModule','UnityEngine.UnityWebRequestModule','Mirror','SILEX.PluginAPI')|ForEach-Object {"/reference:$work/api/$_.dll"}
 $src=Get-ChildItem "$PSScriptRoot/src/Station.Game.Classified/*.cs" | ForEach-Object {$_.FullName}
 & $dotnet $csc /nologo /nostdlib /target:library /optimize+ /codepage:65001 /deterministic+ @(Get-ChildItem work/d510-netstandard/ref/netstandard2.1/*.dll | ForEach-Object {"/reference:"+$_.FullName}) $refs "/out:$dest/Station.Game.Classified.dll" $src
 if($LASTEXITCODE){throw 'plugin build failed'}

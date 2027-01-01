@@ -257,6 +257,11 @@ action('staffInvite',async()=>{
     set('status','已将成员加入所选空间。');
 },true);
 let communityRun=0, banPageIndex=0;
+const nativeReleaseLabels={
+    pending:'等待来源服确认',removed:'来源服已移除该条封禁',absent:'来源服已确认该条不存在',
+    active:'来源服仍有该批封禁',expired:'来源服封禁已到期',legacy:'旧记录，请在来源服核对',
+    detached:'来源服归属已变，请人工核对',conflict:'原生名单不匹配，未移除',failed:'来源服保存失败，请人工核对'
+};
 function clearBotKey(){el('keySecret').value='';el('keyResult').hidden=true;}
 action('hideSecret',clearBotKey);
 window.addEventListener('pagehide',clearBotKey);
@@ -315,7 +320,11 @@ async function communityRows(){
             const canRevoke=status==='有效'&&!row.proposal_id&&!row.ban_group_id&&(platform||has('ban.revoke'));
             const records=row.records||[{id:row.id,server,at:row.at}];
             const actionFor=entry=>operationButton('解封',async()=>{
-                const promptText=row.branch_batch?'将解除当前可同步分服的同批封禁':'将解除本服的这条封禁';
+                const promptText=row.native_ban
+                    ? row.native_release==='active'
+                        ? '将解除当前可同步分服的同批封禁。来源服收到解封后只移除匹配的原生记录'
+                        : '将解除当前可同步分服的同批封禁。'+(nativeReleaseLabels[row.native_release]||'请在来源服核对原生记录')
+                    :row.branch_batch?'将解除当前可同步分服的同批封禁':'将解除本服的这条封禁';
                 const reason=await StationFeedback.decide('解除封禁',promptText+'（'+timeLabel(entry.at)+'）'+(records.length>1?'，其余批次仍然生效':'')+'。','reason');
                 if(!reason?.trim())return;
                 const body={penaltyId:entry.id,player:row.player,reason:reason.trim()};
@@ -336,8 +345,13 @@ async function communityRows(){
             }
             const chip=textNode('span',scope,'scope-chip');if(row.proposal_id)chip.classList.add('global');
             const range=grouped?[chip,textNode('small',row.affected.join('、'))]:chip;
+            const states=[textNode('span',row.revoked&&row.native_ban?'中心已解除':status,'ban-state'+(status==='有效'?' active':''))];
+            if(row.revoked){
+                if(row.native_ban)states.push(textNode('small',nativeReleaseLabels[row.native_release]||'请在来源服核对'));
+                states.push(textNode('small',(row.revoker_name||'')+' '+timeLabel(row.revoked)));
+            }
             return [playerLabel(row.player.replace(/@classified$/,''),row.nickname),range,row.original,row.actor_name,
-                timeLabel(row.at),row.expires?timeLabel(row.expires):'永久',[textNode('span',status,'ban-state'+(status==='有效'?' active':'')),...(row.revoked?[textNode('small',(row.revoker_name||'')+' '+timeLabel(row.revoked))]:[])],actions];
+                timeLabel(row.at),row.expires?timeLabel(row.expires):'永久',states,actions];
         }),'没有符合条件的封禁。');
         el('banBack').disabled=!banPageIndex;el('banNext').disabled=!data.more;
         set('banPage','第 '+(banPageIndex+1)+' 页');

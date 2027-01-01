@@ -156,11 +156,14 @@ namespace Plugin.Station1147
                 foreach (var item in events)
                 {
                     if (++eventCount > 64 || item.At > now) break;
+                    int before = eventsText.Length;
                     eventsText.Append("E\t").Append(item.Id.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(item.At.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(item.Kind)
                         .Append('\t').Append(item.Player > 0 ? item.Player.ToString(CultureInfo.InvariantCulture) : "-").Append('\t')
                         .Append(item.Other > 0 ? item.Other.ToString(CultureInfo.InvariantCulture) : "-");
                     if (item.State != null) eventsText.Append('\t').Append(item.State);
                     eventsText.Append('\n');
+                    // The supervisor spools complete event lines in batches of at most 12000 characters.
+                    if (eventsText.Length > 12000) { eventsText.Length = before; break; }
                     last = item.Id;
                 }
             }
@@ -248,6 +251,43 @@ namespace Plugin.Station1147
             if(observed.TryGetValue(kind,out previous)&&previous==state)return;
             observed[kind]=state;
             Remember(kind,0,0,now,state);
+        }
+
+        // Poll only the public game list on the existing round coroutine. Do not retain
+        // BanData objects (they also carry device and address information).
+        Dictionary<long,long> nativeBans;
+        Dictionary<long,long> nextBans = new Dictionary<long,long>();
+        public void ObserveNative(List<Config.BanData> rows, string scope, long now, bool releaseSupported=false)
+        {
+            if (rows == null) return;
+            nextBans.Clear();
+            foreach (var row in rows)
+            {
+                if (row.uid <= 0 || row.unbanTime < 125911584000000000L || row.unbanTime > 2650467743999999999L) continue;
+                if ((row.unbanTime - 116444736000000000L) / 10000000L <= now) continue;
+                long until;
+                if (!nextBans.TryGetValue(row.uid,out until) || row.unbanTime > until)
+                    nextBans[row.uid]=row.unbanTime;
+            }
+            if (nativeBans != null)
+            {
+                foreach (var row in rows)
+                {
+                    long until, prior;
+                    if (!nextBans.TryGetValue(row.uid,out until) || until != row.unbanTime ||
+                        (nativeBans.TryGetValue(row.uid,out prior) && prior >= until)) continue;
+                    var reason = new StringBuilder();
+                    foreach (char ch in Clip(row.reason, 300, 900))
+                        reason.Append(char.IsControl(ch) ? ' ' : ch);
+                    // Display text is clipped and normalized. Match releases on the original reason.
+                    var fingerprint=releaseSupported ? ":"+PanelAdmins.Digest(row.reason ?? "") : "";
+                    Remember("native_ban",row.uid,0,now,scope+":"+until.ToString(CultureInfo.InvariantCulture)+":"+Encode(reason.ToString().Trim())+fingerprint);
+                    nativeBans[row.uid]=until;
+                }
+            }
+            var scratch=nativeBans;
+            nativeBans=nextBans;
+            nextBans=scratch ?? new Dictionary<long,long>();
         }
 
         public void Confirm(long through)

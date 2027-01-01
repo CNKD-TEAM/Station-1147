@@ -264,8 +264,14 @@ try{
     const eTime=Math.floor(Date.now()/1000);
     const join='E\t1\t'+eTime+'\tjoin\t12345\t-';
     const death='E\t2\t'+eTime+'\tdeath\t12345\t98765';
-    await liveAck(liveBoot,5,[death,join]);
-    await liveAck(liveBoot,6,[death,join]);
+    const fileTime=BigInt(eTime+300)*10000000n+116444736000000000n;
+    const nativeBan=['E',3,eTime,'native_ban',814713,'-','-:'+fileTime+':'+Buffer.from('游戏内测试').toString('base64')].join('\t');
+    await liveAck(liveBoot,5,[death,join,nativeBan]);
+    await liveAck(liveBoot,6,[death,join,nativeBan]);
+    const nativeRows=(await req(classifiedOwner,classified,'events?kind=native_ban&view=important')).rows;
+    assert.equal(nativeRows.length,1);
+    assert.match(nativeRows[0].state,/游戏内测试.*仅记录/);
+    assert.ok(!(await (await policy(classified,classifiedNode)).text()).includes(Buffer.from('814713@classified').toString('base64')));
     const events=await req(classifiedOwner,classified,'events?player=98765%40classified');
     assert.equal(events.rows.length,1);assert.equal(events.rows[0].kind,'death');
     assert.equal((await req(classifiedOwner,classified,'events?kind=join')).rows.length,1);

@@ -9,7 +9,7 @@ using static Store;
 static class LogQueries
 {
     // Use the same definition for site logs and per-player history. Old clients default to all.
-    static readonly string[] ImportantKinds=["join","leave","kill","death","admin","invulnerable","round","warhead","decontamination","power"];
+    static readonly string[] ImportantKinds=["join","leave","kill","death","admin","invulnerable","round","warhead","decontamination","power","native_ban"];
     internal static string[] SelectedKinds(IQueryCollection query)=>Text(query,"view",16) switch {
         "" or "all"=>[],
         "important"=>ImportantKinds,

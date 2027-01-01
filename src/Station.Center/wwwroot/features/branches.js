@@ -7,6 +7,7 @@ const branchOptions=[
     ['titles','游戏头衔','同步主服的个人头衔和身份组头衔。分服已有同 UID 配置优先。'],
     ['web','管理台成员权限','主服已授权的权限组自动获得各分服相同权限。独立授权保留。'],
     ['bans','封禁与解封（双向）','主服、分服新增的手动封禁互相同步。任一服可解除组内的同批封禁。'],
+    ['native_bans','游戏内封禁同步','信任组内各服上报的新原生封禁，全组执行。插件 0.9.19 起支持同步解封。单次踢出不联动。'],
     ['warnings','玩家警告','各服收到新警告并按自己的自动处置设置计数。'],
     ['rules','警告规则','合并各服规则，同一规则采用最新版本。自动处置开关各自保留。'],
     ['templates','处罚模板与常用时长','合并模板，初始常用时长采用主服设置，之后各服的修改互相同步。'],
@@ -29,7 +30,7 @@ function branchChoices(selected){
     if(!peers.length)set('branchMembers','没有可加入的同游戏分服。已加入其他组的服请先移出原组。');
     const game=leader?.game_kind==='classified';
     for(const input of el('branchFeatures').querySelectorAll('input')){
-        const disabled=!game&&['admins','native','titles','hours'].includes(input.value);
+        const disabled=!game&&['admins','native','titles','hours','native_bans'].includes(input.value);
         input.disabled=disabled;
         if(disabled)input.checked=false;
     }
@@ -86,6 +87,8 @@ el('branchLeader').onchange=()=>{
 };
 el('branchForm').oninput=event=>{
     const boxes=el('branchFeatures');
+    if(event.target.value==='native_bans'&&event.target.checked)boxes.querySelector('[value="bans"]').checked=true;
+    if(event.target.value==='bans'&&!event.target.checked)boxes.querySelector('[value="native_bans"]').checked=false;
     if(event.target.value==='native'&&event.target.checked)boxes.querySelector('[value="admins"]').checked=true;
     if(event.target.value==='admins'&&!event.target.checked)boxes.querySelector('[value="native"]').checked=false;
     invalidateBranch();
@@ -107,7 +110,8 @@ action('branchForm',async()=>{
         const src=branchDesk.servers.find(s=>s.id===leader);
         const notices=['同 UID、重复绑定或缺少分服授权的身份会跳过。保存后生效，游戏内以插件收到策略为准。'];
         if(draft.features.includes('native'))notices.push(src.native_seen?'主服原生扫描时间 '+timeLabel(src.native_seen):'主服尚无原生扫描。直连面板请先在主服「身份头衔」录入，或接入守护。');
-        if(draft.features.includes('bans'))notices.push('只联动新登记的手动封禁，不补发历史封禁。');
+        if(draft.features.includes('native_bans'))notices.push('同步新增或延长的有效原生封禁，不补发历史。受保护玩家只记日志。中心解封后，来源服将移除匹配的原生记录。旧记录和冲突需人工核对。');
+        else if(draft.features.includes('bans'))notices.push('只联动新登记的手动封禁，不补发历史封禁。');
         if(g)notices.push('移出的服将收回继承权限，已登记的处罚、模板和规则保留。');
         set('branchSummary',notices.join(' '));
         el('branchReview').hidden=false;

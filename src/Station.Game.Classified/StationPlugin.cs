@@ -9,8 +9,8 @@ using System.Text;
 using UnityEngine;
 using Akequ.Plugins;
 
-[assembly: System.Reflection.AssemblyVersion("0.9.17.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.9.17.0")]
+[assembly: System.Reflection.AssemblyVersion("0.9.19.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.19.0")]
 
 namespace Plugin.Station1147
 {
@@ -19,7 +19,7 @@ namespace Plugin.Station1147
         public override string Name { get { return "Station Governance"; } }
         internal const string PluginId = "com.cnkd.station";
         public override string Id { get { return PluginId; } }
-        internal const string Build = "0.9.17";
+        internal const string Build = "0.9.19";
         public override string Version { get { return Build; } }
         public override ushort BundleVersion { get { return 1; } }
     }
@@ -48,9 +48,13 @@ namespace Plugin.Station1147
             public List<LiveGame.Command> Commands;
             public IdentityPolicy Identity;
             public bool MapLocations;
+            public string NativeScope;
+            public bool ReleaseSupported;
+            public NativeRelease Release;
         }
         Frame frame;
         string bridge;
+        string banPath;
         long latestSent;
         long nextPacket;
         RoundManager host;
@@ -77,6 +81,7 @@ namespace Plugin.Station1147
             if (!File.Exists(Path.Combine(root, "admins.ini")) || !File.Exists(Path.Combine(root, "bans.ini")))
                 Debug.LogWarning("[Station] Native administration files missing at the game root.");
             bridge = Path.Combine(root, "StationBridge");
+            banPath = Path.Combine(root, "bans.ini");
             live = new LiveGame(boot);
             Debug.Log("[Station] Classified plugin " + Info.PluginId + " v" + Info.Build + " initialized. Waiting for node policy and game world.");
             string direct=Path.Combine(root,"Station","direct.txt");
@@ -132,6 +137,8 @@ namespace Plugin.Station1147
 
             yield return null;
             bool hooked=false;
+            bool nativeFailed=false;
+            NativeRelease previousRelease=null;
             while (Active)
             {
                 if(!cloud)ReadBridge();
@@ -153,6 +160,22 @@ namespace Plugin.Station1147
                     {
                         hooked=true;
                         HookManager.AddAfterHook(host.gameObject, "onPlayerDeath", OnDeath);
+                    }
+                    string releaseReceipt=null;
+                    if (worldReady && current.ReleaseSupported && current.Release!=null && current.Release.Boot==boot)
+                    {
+                        if (previousRelease==null || previousRelease.Id!=current.Release.Id)
+                            previousRelease=current.Release;
+                        releaseReceipt=previousRelease.Apply(banPath);
+                    }
+                    if (worldReady && current.NativeScope != null)
+                    {
+                        try { live.ObserveNative(Config.banData, current.NativeScope, now, current.ReleaseSupported); nativeFailed=false; }
+                        catch (Exception e)
+                        {
+                            if (!nativeFailed) Debug.LogWarning("[Station] Native ban observation unavailable: "+e.GetType().Name);
+                            nativeFailed=true;
+                        }
                     }
                     var policy = current.Identity ?? IdentityPolicy.Empty;
                     var withdrawn = worldReady ? policy.ApplyNative(managed,now) : null;
@@ -184,6 +207,7 @@ namespace Plugin.Station1147
                         if (!present.Contains(uid)) notified.Remove(uid);
                     long through;
                     string telemetry = live.Collect(players,worldReady ? current.Commands : null,now,out through,worldReady && current.MapLocations);
+                    if (releaseReceipt!=null) telemetry+=releaseReceipt;
                     if(cloud){
                         pendingDigest=current.Digest;
                         pendingData=telemetry;
@@ -319,6 +343,9 @@ namespace Plugin.Station1147
             var overrides = new Dictionary<Guid,Guid>();
             IdentityPolicy identities=null;
             bool mapLocations=false;
+            string nativeScope=null;
+            bool releaseSupported=false;
+            NativeRelease release=null;
             for (int i = 1; i < lines.Length; i++)
             {
                 if (lines[i].Length == 0) continue;
@@ -329,6 +356,8 @@ namespace Plugin.Station1147
                     if(fields[1]=="station-identity-v1")identities=IdentityPolicy.Decode(fields[2],fields[3]);
                     if(fields[1]=="station-identity-v2")identities=IdentityPolicy.Decode(fields[2],fields[3]);
                     if(fields[1]=="station-map-v1")mapLocations=true;
+                    if(fields[1]=="station-native-bans-v1"){nativeScope=fields[2];releaseSupported=fields[3]=="release-v1";}
+                    if(fields[1]=="station-native-release-v1")release=NativeRelease.Parse(fields[2],fields[3]);
                     if(fields[1]=="station-admin-action-v1")overrides.Add(Guid.Parse(fields[2]),Guid.Parse(fields[3]));
                     continue;
                 }
@@ -351,7 +380,8 @@ namespace Plugin.Station1147
                 });
             }
             foreach(var command in commands)command.ApplyGrant(overrides);
-            return new Frame { Bans=result, Commands=commands,Identity=identities,MapLocations=mapLocations };
+            return new Frame { Bans=result, Commands=commands,Identity=identities,MapLocations=mapLocations,
+                NativeScope=nativeScope,ReleaseSupported=releaseSupported,Release=release };
         }
     }
 }

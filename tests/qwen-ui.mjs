@@ -81,11 +81,14 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     el('branchName').value='示例组'
     el('branchMembers').querySelector('input').click()
     el('branchFeatures').querySelector('[value=native]').click()
+    el('branchFeatures').querySelector('[value=native_bans]').click()
+    if(!checked('branchFeatures').includes('bans'))throw Error('native bans require branch bans')
     if(!checked('branchFeatures').includes('admins')||el('branchForm').scrollWidth>el('branchForm').clientWidth+2)throw Error('branch form')
     el('branchForm').requestSubmit()
     await delay()
     if(el('branchReview').hidden||!el('branchDiff').textContent.includes('1147'))throw Error('branch preview')
     el('branchFeatures').querySelector('[value=bans]').click()
+    if(checked('branchFeatures').includes('native_bans'))throw Error('native bans still active')
     if(!el('branchReview').hidden)throw Error('stale preview')
     el('branches').hidden=true
     el('titles').hidden=false

@@ -7,10 +7,10 @@ using static Store;
 
 static class EventIngest
 {
-    internal sealed record GameEvent(long Index,long At,string Kind,string? Player,string? Other,string? State=null);
+    internal sealed record GameEvent(long Index,long At,string Kind,string? Player,string? Other,string? State=null,NativeBanSync.Report? Native=null);
 
     internal static bool EventKind(string kind)=>kind is "join" or "leave" or "death" or "kill" or "role" or "team" or "zone"
-        or "admin" or "invulnerable" or "round" or "warhead" or "decontamination" or "power";
+        or "admin" or "invulnerable" or "round" or "warhead" or "decontamination" or "power" or "native_ban";
 
     internal static bool StateValid(string kind,string state)=>kind switch
     {
@@ -60,6 +60,9 @@ static class EventIngest
             var member=EventPlayer(p[4]);
             if(member!=null && p[5]=="-")
             {
+                if(p[3]=="native_ban")
+                    return NativeBanSync.Parse(p[6],at) is {} report
+                        ?new(index,at,p[3],member,null,report.Description,report):null;
                 if(p[3] is "admin" or "invulnerable" && p[6] is "on" or "off")
                     return new(index,at,p[3],member,null,p[6]);
                 if(p[3]=="zone" && p[6] is "light" or "heavy" or "entrance")
@@ -90,22 +93,33 @@ static class EventIngest
         return p[5]=="-"||other!=null?new(index,at,p[3],player,other):null;
     }
 
-    internal static Task Save(NpgsqlConnection connection,Guid server,Guid boot,List<GameEvent> events)
-        =>Query(connection,"""
+    internal static async Task Save(NpgsqlConnection connection,Guid server,Guid boot,List<GameEvent> events)
+    {
+        var inserted=await Query(connection,"""
             WITH added AS (
             INSERT INTO station_game_event(server_id,boot,ordinal,at,kind,player,other_player,state)
             SELECT @p0,@p1,e.ordinal,to_timestamp(e.at),e.kind,e.player,e.other,e.state
             FROM unnest(@p2::bigint[],@p3::bigint[],@p4::text[],@p5::text[],@p6::text[],@p7::text[]) AS e(ordinal,at,kind,player,other,state)
-            ON CONFLICT(server_id,boot,ordinal) DO NOTHING RETURNING player,other_player,at
-            )
+            ON CONFLICT(server_id,boot,ordinal) DO NOTHING RETURNING ordinal,player,other_player,at,kind
+            ), activity AS (
             INSERT INTO station_player_activity AS a(server_id,player,first_seen,last_seen)
             SELECT @p0,uid,min(at),max(at) FROM added
             CROSS JOIN LATERAL unnest(ARRAY[player,other_player]) AS participant(uid)
-            WHERE uid IS NOT NULL GROUP BY uid ORDER BY uid
+            WHERE uid IS NOT NULL AND kind<>'native_ban' GROUP BY uid ORDER BY uid
             ON CONFLICT(server_id,player) DO UPDATE SET first_seen=least(a.first_seen,excluded.first_seen),
                 last_seen=greatest(a.last_seen,excluded.last_seen)
+            )
+            SELECT ordinal FROM added WHERE kind='native_ban' ORDER BY ordinal
             """,server,boot,events.Select(e=>e.Index).ToArray(),events.Select(e=>e.At).ToArray(),events.Select(e=>e.Kind).ToArray(),
                 events.Select(e=>e.Player).ToArray(),events.Select(e=>e.Other).ToArray(),events.Select(e=>e.State).ToArray());
+        foreach(var row in inserted){
+            var e=events.First(item=>item.Index==(long)row["ordinal"]!);
+            if(e.Native is not {} report)continue;
+            var status=await NativeBanSync.Apply(connection,server,e.Player!,e.At,report);
+            await Query(connection,"UPDATE station_game_event SET state=@p3 WHERE server_id=@p0 AND boot=@p1 AND ordinal=@p2",
+                server,boot,e.Index,report.Description+" · "+status);
+        }
+    }
 
     static string? EventPlayer(string value)=>
         long.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out long uid)&&uid>0

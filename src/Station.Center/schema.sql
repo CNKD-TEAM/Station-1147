@@ -367,7 +367,7 @@ CREATE INDEX IF NOT EXISTS station_event_other_player ON station_game_event(serv
 ALTER TABLE station_game_event ALTER COLUMN player DROP NOT NULL;
 ALTER TABLE station_game_event ADD COLUMN IF NOT EXISTS state text;
 ALTER TABLE station_game_event DROP CONSTRAINT IF EXISTS station_game_event_kind_check;
-ALTER TABLE station_game_event ADD CONSTRAINT station_game_event_kind_check CHECK(kind IN ('join','leave','death','kill','role','team','zone','admin','invulnerable','round','warhead','decontamination','power'));
+ALTER TABLE station_game_event ADD CONSTRAINT station_game_event_kind_check CHECK(kind IN ('join','leave','death','kill','role','team','zone','admin','invulnerable','round','warhead','decontamination','power','native_ban'));
 ALTER TABLE station_live ADD COLUMN IF NOT EXISTS game_state jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE station_disposition ADD COLUMN IF NOT EXISTS penalty_id uuid REFERENCES station_penalty;
 ALTER TABLE station_live_command ADD COLUMN IF NOT EXISTS disposition_id uuid REFERENCES station_disposition;
@@ -611,6 +611,19 @@ CREATE INDEX IF NOT EXISTS station_branch_members ON station_branch_member(branc
 ALTER TABLE station_penalty ADD COLUMN IF NOT EXISTS branch_batch uuid;
 ALTER TABLE station_penalty ADD COLUMN IF NOT EXISTS branch_id uuid;
 CREATE UNIQUE INDEX IF NOT EXISTS station_branch_penalty ON station_penalty(branch_batch,server_id) WHERE branch_batch IS NOT NULL;
+
+-- Only the source copy of a live native ban has this binding. PostgreSQL
+-- timestamps round FILETIME to microseconds, so keep the original integer too.
+CREATE TABLE IF NOT EXISTS station_native_ban_origin (
+ penalty_id uuid PRIMARY KEY REFERENCES station_penalty(id) ON DELETE CASCADE,
+ server_id uuid NOT NULL REFERENCES station_server,
+ workspace_id uuid NOT NULL REFERENCES station_workspace,
+ file_time bigint NOT NULL,
+ reason_hash text NOT NULL CHECK(length(reason_hash)=64),
+ outcome text CHECK(outcome IN ('removed','absent','conflict','failed')),
+ confirmed_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS station_native_ban_pending ON station_native_ban_origin(server_id,penalty_id) WHERE outcome IS NULL;
 
 CREATE OR REPLACE VIEW station_branch_active AS
  SELECT b.id,b.name,b.workspace_id,b.leader,b.features,m.server_id
