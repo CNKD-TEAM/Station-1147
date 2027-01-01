@@ -13,7 +13,8 @@
 #appealContacts { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); margin:16px 0 }
 #appealContacts label { min-width:0 }
 html:root #console #appeals>.surface{padding:0;background:none;border:none;box-shadow:none}
-#appeals .appeal-bar .actions{display:flex;gap:3px;border-radius:12px;background:var(--desk-line);padding:3px}
+#appeals .appeal-bar .actions{display:flex;flex-wrap:wrap;gap:3px;border-radius:12px;background:var(--desk-line);padding:3px}
+#appealRows .ticket[hidden]{display:none!important}
 html:root body #console #appeals .actions button{border:0;background:none;color:var(--desk-muted);border-radius:10px;min-height:38px;white-space:nowrap}
 html:root body #console #appeals .actions button[aria-pressed=true]{background:var(--desk-panel);color:var(--desk-fg)}
 #ticketSearch{flex:1;min-width:180px;max-width:440px;margin-left:auto}

@@ -3,480 +3,61 @@
 <!-- SPDX-License-Identifier: FSL-1.1-MIT -->
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-  <script src="/compat.js?v=612"></script><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>站点 1147 · 统一管理平台</title>
-<link rel="stylesheet" href="/station-ui.css?v=3">
-<link rel="stylesheet" href="/feedback.css?v=6321">
-  <link rel="stylesheet" href="/evidence.css?v=6321">
-  <script src="/feedback.js?v=6321"></script>
-  <script src="/evidence.js?v=6321"></script>
-  </head>
-<body class="station console">
-<header class="topbar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">S</span><span>站点 1147<small>统一管理平台</small></span></a><a class="top-link" href="/workspace.html">账号登录 <span aria-hidden="true">↗</span></a></header>
+  <meta charset="utf-8">
+  <link rel="icon" href="/station-mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="站点 1147 为游戏社区提供服务器监控、玩家管理、分服权限、跨服封禁和申诉复核。查看功能演示、下载客户端或联系管理员申诉。">
+  <title>站点 1147 · 游戏服务器管理中心</title>
+  <script src="/appearance.js?v=630"></script>
+  <link rel="stylesheet" href="/home.css?v=6411">
+
+  <script src="/appeal.js?v=6411" defer></script>
+  <script src="/home.js?v=6411" defer></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="主导航">
+  <a href="/" class="word"><img src="/station-mark.svg" width="36" height="36" alt="">站点 1147</a>
+  <a href="#tour" class="wide">功能预览</a>
+  <a href="/downloads/" class="wide">客户端下载</a>
+  <a href="/appeal.html" data-appeal-link>玩家申诉</a>
+  <a href="/workspace.html" class="nav-login">登录<span> ↗</span></a>
+</nav></header>
 <main>
-<p role="status" id="status" class="status"></p>
-<div id="signIn" class="entry">
-  <div class="entry-intro">
-    <div class="entry-emblem" aria-hidden="true"><div></div></div>
-    <h1>站点 1147<br>管理工作台</h1>
-    <p>管理游戏服、处理玩家申诉，查看各节点的运行状态。</p>
-  </div>
-  <section id="auth" class="entry-form">
-    <nav class="entry-switch" aria-label="登录入口">
-      <a data-scope="platform" href="/?scope=platform">中心控制台</a>
-      <a data-scope="server" href="/?scope=server">服主管理</a>
-    </nav>
-    <h2 id="signTitle">管理员登录</h2>
-    <p id="signDescription">使用分配给你的管理凭据进入工作台。</p>
-    <label class="field-wide">管理凭据<input id="token" type="password" autocomplete="off" maxlength="64" required></label>
-    <button id="enter" class="primary">进入工作台</button>
+  <section class="hero wrap">
+    <div class="intro">
+      <div class="kicker"><span></span>游戏服务器管理中心</div>
+      <h1>多服管理，<br><em>一目了然。</em></h1>
+      <p>在同一个工作台查看各服状态、查找在线玩家，和你的管理团队一起处理封禁与申诉。</p>
+      <div class="buttons">
+        <a href="/workspace.html" class="main-action">进入管理台<span aria-hidden="true">→</span></a>
+        <a href="/downloads/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载客户端</a>
+      </div>
+    </div>
+    <img class="diagram" src="/network.svg" alt="一套管理中心连接多台游戏服务器" width="680" height="510">
   </section>
-</div>
-<div id="consoleNav" class="sidebar" hidden>
-  <p id="accountName" class="account-name"></p>
-  <label id="serverSelector" class="server-selector" hidden>当前逻辑服<select id="servers"></select></label>
-  <nav id="moduleNav" aria-label="工作台功能"></nav>
-  <button id="logoutConsole" class="logout">退出登录</button>
-</div>
-<div id="consoleContent" class="workspace" hidden>
-<div class="workspace-heading"><div><p id="workspaceContext"></p><h1 id="workspaceTitle">工作台</h1></div><button id="reload">刷新数据</button></div>
-<section id="dashboard" data-module="home"><div class="metrics" id="metrics"></div><h2>常用功能</h2><div class="quick-grid" id="quickLinks"></div></section>
-<section id="platformInventory" data-module="fleet" hidden>
-  <h2>逻辑服与节点</h2>
-  <div class="table-wrap"><table><thead><tr><th scope="col">逻辑服</th><th scope="col">节点连接</th><th scope="col">游戏回执</th><th scope="col">插件版本</th><th scope="col">最近心跳</th></tr></thead><tbody id="fleetRows"></tbody></table></div>
-</section>
-<section id="platformOnboarding" data-module="onboarding" hidden>
-  <h2>登记新逻辑服</h2>
-  <p>为新服签发单独的服主管理凭据和节点凭据。</p>
-  <label>服务器名称<input id="registerName" maxlength="80"></label>
-  <label>游戏类型<select id="registerGame"><option value="classified">SCP Classified Site</option><option value="scpsl">SCP: Secret Laboratory</option></select></label>
-  <label>首任服主名称<input id="registerOwner" maxlength="80"></label>
-  <button id="registerServer" class="primary">登记并签发凭据</button>
-  <div id="issuedCredentials" class="issued" hidden>
-    <h3>新服凭据</h3><p>凭据仅在本次操作展示。分别交给服主与节点部署人员。</p>
-    <label class="field-wide">ServerId<input id="issuedServer" readonly></label>
-    <label class="field-wide">服主管理凭据<input id="issuedOwner" readonly></label>
-    <label class="field-wide">节点凭据<input id="issuedNode" readonly></label>
-    <button id="closeCredentials">清除凭据显示</button>
+  <div class="band">
+    <section class="wrap tour" id="tour">
+      <div class="tour-head">
+        <h2>工作台一览</h2>
+        <nav aria-label="切换功能预览">
+          <button data-feature="fleet" aria-pressed="true">服务器</button>
+          <button data-feature="live" aria-pressed="false">在线玩家</button>
+          <button data-feature="bans" aria-pressed="false">封禁记录</button>
+        </nav>
+      </div>
+      <p id="caption" aria-live="polite">切换逻辑服，查看回合状态、在线人数和插件版本。</p>
+      <figure><a id="screenLink" href="/preview/fleet.png" target="_blank" rel="noopener">
+        <img id="screen" src="/preview/fleet.png" alt="服务器控制台演示" width="1600" height="1245" loading="lazy">
+      </a><figcaption>示例数据 · 点击预览图查看大图</figcaption></figure>
+    </section>
   </div>
-</section>
-<div id="app" hidden>
-<section id="livePanel" hidden><h2>游戏内管理</h2>
-<p id="liveState"></p><label>在线玩家<select id="liveTarget"></select></label>
-<label>游戏提示<input id="liveMessage" maxlength="180"></label>
-<button id="liveBroadcast">全服广播</button><button id="liveKick">移出选中玩家</button>
-<label>传送参照玩家<select id="liveDestination"></select></label><button id="liveTeleport">传送选中玩家</button>
-<div id="liveHistory"></div>
-</section><section id="operations" hidden><h2>进程与插件更新</h2>
-<p id="processState"></p><div id="localProcessControls">
-<button id="startGame">启动游戏</button><button id="stopGame">计划停服</button><button id="resetGuard">解除重启挂起</button>
-<p id="rolloutState"></p><label>签名插件 DLL<input type="file" id="releaseFile" accept=".dll"></label>
-<label>版本<input id="releaseVersion" placeholder="0.2.1"></label>
-<label>发布签名（Base64）<textarea id="releaseSignature"></textarea></label>
-<button id="publishRelease">安排更新</button><button id="rollbackRelease">安排回滚</button></div>
-</section><section id="settings"><h2>处罚理由翻译</h2><label><span><input id="translation" type="checkbox"> 自动追加英文</span></label><button id="set">保存</button></section>
-<section id="penaltyEditor"><h2>登记处罚</h2><label>玩家 UID 或游戏账号<input id="player" maxlength="128"></label><label>类型<select id="kind"><option value="warning">警告</option><option value="ban">单服封禁</option></select></label><label>预设理由<select id="choose"></select></label><label class="field-wide">中文理由<textarea id="original"></textarea></label><label>到期时间（可留空）<input id="expires" type="datetime-local"></label><button id="submit" class="primary">登记处罚</button></section>
-<section id="templates"><h2>预设理由模板</h2><label>现有模板<select id="edit"></select></label><label>标签<input id="tag"></label><label>用途<select id="type"><option value="both">警告及单服封禁</option><option value="warning">警告</option><option value="ban">单服封禁</option></select></label><label class="field-wide">预设正文<textarea id="body"></textarea></label><button id="save" class="primary">保存模板</button><button id="del" class="danger">删除模板</button></section>
-<section id="proposals"><h2>全局封禁提案</h2><label>本服有效封禁<select id="localBan"></select></label><label>申请理由<textarea id="proposalReason"></textarea></label><label>建议天数（留空为永久）<input type="number" id="days" min="1"></label><label>截图（PNG/JPEG，最多 2 MiB）<input type="file" accept="image/png,image/jpeg" id="shot" multiple></label><button id="propose" class="primary">提交中心审核</button><div id="mine"></div></section>
-<section id="penaltyHistory"><h2>最近处罚</h2><div id="history"></div></section><details id="identityPanel" hidden><summary>身份组与头衔</summary>
-<section>
- <h2>自动分配 ID</h2>
- <label>身份组起始 ID<input id="identityGroupStart" type="number" min="1"></label>
- <label>个人头衔起始 ID<input id="identityTitleStart" type="number" min="1"></label>
- 
- <button id="identityStarts">保存起始值</button><p id="identityNative" role="status"></p>
-</section>
-<section>
- <h2>颜色表和快捷预设</h2><p id="identityColorTarget">颜色表应用到组头衔</p><div id="identityTable" class="identity-palette" role="group" aria-label="参考颜色表"></div>
- <label>快捷预设<select id="identityPalette"></select></label><label>预设名称<input id="identityPaletteName"></label>
- <label>添加色值<input id="identitySample" value="#33FFFF"></label><button id="identityKeepColor">加入预设</button>
- <div id="personalSwatches" class="identity-preset" aria-label="预设颜色，点击移除"></div>
- <button id="identitySavePalette">保存预设</button><button id="identityDeletePalette">删除预设</button>
-</section>
-<section>
- <h2>身份组</h2>
- <label>选择身份组<select id="identityGroup"></select></label><label>组 ID（留空自动分配）<input id="identityGroupId" type="number" min="1"></label>
- <label>名称<input id="identityGroupName" maxlength="64"></label><label>原生权限<select id="identityRights" multiple></select></label>
- <label>组头衔<input id="groupTitleText" maxlength="192"></label><p id="groupTitlePreview" class="title-preview"></p>
- <label>颜色<input id="groupTitleColor" value="#33FFFF"></label><label>第二色<input id="groupTitleEnd" value="#FFFF00"></label>
- <button id="groupTitleSolid">单色</button><button id="groupTitleCouple">双色交替</button><button id="groupTitleGradient">渐变</button>
- <button id="groupTitleRainbow">彩虹</button><button id="groupTitleApplyPreset">应用预设</button>
- <button id="identityGroupSave">保存组</button><button id="identityGroupDelete">删除组</button>
-</section>
-<section>
- <h2>玩家个人头衔</h2>
- <label>游戏 UID<input id="identityPlayerUid" list="identityExisting" inputmode="numeric"><datalist id="identityExisting"></datalist></label>
- <label>当前身份组<select id="identityMemberGroup"></select></label><label>专属 ID（留空自动分配）<input id="identityTitleId" type="number" min="1"></label>
- <p id="identityEffective"></p>
- <label>个人头衔<input id="personalTitleText" maxlength="192"></label><p id="personalTitlePreview" class="title-preview"></p>
- <label>颜色<input id="personalTitleColor" value="#33FFFF"></label><label>第二色<input id="personalTitleEnd" value="#FFFF00"></label>
- <button id="personalTitleSolid">单色</button><button id="personalTitleCouple">双色交替</button><button id="personalTitleGradient">渐变</button>
- <button id="personalTitleRainbow">彩虹</button><button id="personalTitleApplyPreset">应用预设</button>
- <button id="identityMemberSave">保存玩家设置</button><button id="identityRemoveGroup">移除所属组</button><button id="identityClearTitle">撤销个人头衔</button>
-</section></details><details id="rulesPanel"><summary>警告规则与处置</summary>
-  <label>规则<select id="ruleChoice"></select></label>
-  <label>有效警告数<input id="threshold" type="number" min="1" max="10000" value="3"></label>
-  <label>动作<select id="ruleAction"><option value="popup">玩家弹窗</option><option value="broadcast">点名广播</option><option value="kick">踢出</option><option value="ban">本服限时封禁</option><option value="mute">静音（适配待验证）</option></select></label>
-  <label>持续秒数<input id="ruleSeconds" type="number" min="1" value="3600"></label>
-  
-  <button id="ruleSave">保存规则</button><button id="ruleDelete">删除规则</button>
-  <div id="ruleOwner"><label><span><input id="automation" type="checkbox"> 自动处置</span></label><button id="saveAutomation">保存开关</button>
-    <label>玩家 UID 或游戏账号<input id="countPlayer" maxlength="128"></label><button id="resetCount">清空本服玩家计数</button></div>
-  <button id="loadRules">刷新处置</button><div id="dispositionRows"></div>
-</details>
-<details id="cooperationPanel" hidden><summary>合作同步</summary>
-  <p id="syncStatus"></p><label>对方服务器 ID<input id="syncDestination"></label>
-  <button id="syncInvite">发出邀约</button><button id="syncEnable">启用</button><button id="syncDisable">暂停</button><button id="syncLeave">退出组</button>
-  <div id="invitations"></div>
-</details>
-<details id="membershipPanel" hidden><summary>本服成员与权限</summary><p id="activeAccount"></p>
-  <label>本服成员<select id="memberList"></select></label><label>已有中心账号 ID<input id="existingAccount"></label>
-  <label>新管理员显示名<input id="newMemberName"></label>
-  <label>授予角色<select id="memberRole"><option value="manager">高管</option><option value="owner">服主</option></select></label>
-  
-  <button id="grantMember">保存已有账号权限</button><button id="addMember">签发新管理员凭据</button><button id="removeMember">移除成员</button>
-  <p id="newMemberCredential"></p>
-</details><section id="gameLogs" hidden><h2>游戏事件日志</h2>
-<label>类型<select id="eventKind"><option value="">全部</option><option value="join">进入</option><option value="leave">离开</option><option value="death">死亡</option><option value="kill">击杀</option></select></label>
-<label>玩家 UID 或游戏账号<input id="eventPlayer" maxlength="128"></label><label>起始时间<input type="datetime-local" id="eventFrom"></label><label>结束时间<input type="datetime-local" id="eventTo"></label>
-<button id="findEvents">查询</button><button id="olderEvents" disabled>更早记录</button><p id="eventStatus" role="status"></p><div id="eventRows"></div></section>
-<section id="auditPanel"><h2>审查审计日志</h2>
-<label>操作类型<input id="auditKind" placeholder="warning.create"></label><label>操作者 ID<input id="auditActor"></label><label>目标玩家<input id="auditPlayer"></label>
-<label>起始时间<input type="datetime-local" id="auditFrom"></label><label>结束时间<input type="datetime-local" id="auditTo"></label>
-<button id="findAudit">查询</button><button id="exportAudit">下载日志与 SHA-256</button><div id="audit"></div></section></div><section id="reviewPanel" hidden><h2>全局封禁提案审核</h2><label>审核状态<select id="reviewStatus"><option value="">全部</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></label><label>玩家、来源服或提交人<input id="reviewQuery"></label><button id="reviewRefresh">查询</button><button id="reviewLogout">退出</button><div id="reviewList"></div><div id="case" hidden><h3>审核材料</h3><pre id="caseText"></pre><div id="evidenceList"></div><img id="evidence" alt="来源服提交的截图" style="max-width:100%;max-height:420px"><div id="decision"><label>最终中文理由<textarea id="official"></textarea></label><label>最终天数（留空为永久）<input id="finalDays" type="number" min="1"></label><label>个案提示模板<input id="custom"></label><label>审核理由<textarea id="comment"></textarea></label><button id="approve">通过提案</button><button id="reject">驳回</button><button id="lift">解除全站封禁</button></div></div></section><section id="reviewAudit" hidden><h2>跨服审查审计</h2><label>服务器 ID（留空查全部）<input id="reviewAuditServer"></label><button id="loadReviewAudit">查询</button><div id="reviewAuditRows"></div></section><details id="noticePanel" hidden><summary>发布公告</summary>
- <label>标题<input id="noticeTitle" maxlength="80"></label><label>正文<textarea id="noticeText" maxlength="1500"></textarea></label>
- <label>发布时间（空白立即发布）<input id="noticeStarts" type="datetime-local"></label><label>到期时间<input id="noticeExpires" type="datetime-local"></label>
- <label><span><input type="checkbox" id="noticeGame"> 游戏提示</span></label>
- <label><span><input type="checkbox" id="noticePlayer" checked> 玩家端</span></label>
- <button id="localNotice">发布本服公告</button>
- <div id="siteNotice" hidden><label>服务器组（空白为全站）<select id="noticeGroup"></select></label><button id="globalNotice">发布站点公告</button>
- <label>新服务器组名称<input id="noticeGroupName"></label><button id="addNoticeGroup">新建组</button>
- <label>逻辑服<select id="noticeServer"></select></label><button id="assignNoticeGroup">将选中服设入组</button></div>
- <button id="loadNotices">刷新公告</button><div id="noticeRows"></div>
-</details><section id="appealPanel" hidden><h2>玩家申诉工单</h2><button id="appealRefresh">刷新工单</button><div id="appealQueue"></div></section>
-<section id="governanceSettings" hidden><h2>全局封禁提示与申诉</h2><p>可使用 {{Reason}}、{{ExpireTime}}、{{AppealGroup}}。</p>
-<label class="field-wide">永久封禁提示<textarea id="permanentMessage"></textarea></label>
-<label class="field-wide">限时封禁提示<textarea id="temporaryMessage"></textarea></label>
-<label>申诉群号或链接<input id="appealGroup"></label>
-<button class="primary" id="saveGovernanceSettings">保存设置</button></section>
-</div></main>
-<script src="/player-identity.js?v=513"></script><script>
-const $=id=>document.getElementById(id),v=id=>$(id).value;
-let reviewCase,evidenceUrl,proposalRetry;let accountId,canPublishSite=false;let token='',servers=[],templates=[],retry,sequence=0;
-const message=text=>$('status').textContent=text;
-async function api(url,body){const r=await fetch('/api/'+url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||(r.status===401?'管理凭据无效':'请求失败 '+r.status))}return r.json()}
-const path=name=>'servers/'+v('servers')+'/'+name;
-function options(id,rows){const old=v(id);$(id).replaceChildren(...rows.map(([key,label])=>new Option(label,key,false,key===old)))}
-function renderEntries(id,rows,format){$(id).replaceChildren(...rows.map(x=>{const a=document.createElement('article');const p=document.createElement('pre');p.textContent=format(x);a.append(p);return a}))}
-function templateChoices(){options('choose',[['','手动填写'],...templates.filter(t=>t.kind==='both'||t.kind===v('kind')).map(t=>[t.id,t.tag+' '+t.body])])}
-async function refresh(){const seq=++sequence;const id=v('servers');const [ts,ps,logs,mine,rollout,live]=await Promise.all(['templates','penalties','audit','proposals','rollout','live'].map(r=>api(path(r))));if(seq!==sequence)return;options('localBan',ps.filter(p=>p.kind==='ban'&&!p.revoked&&(!p.expires||Date.parse(p.expires)>Date.now())).map(p=>[p.id,playerLabel(p.player,p.nickname)+' · '+p.original]));renderEntries('mine',mine,p=>playerLabel(p.player,p.nickname)+' · '+p.status+' · '+(p.review_comment||p.description));templates=ts;const s=servers.find(x=>x.id===v('servers'));for(const field of ['player','countPlayer','eventPlayer'])labelPlayerInput(document.getElementById(field),s.game_kind);renderOperations(s,rollout[0]);renderLive(s,live);$('settings').hidden=s.role!=='owner';$('translation').checked=s.translate;templateChoices();options('edit',[['','新增模板'],...ts.map(t=>[t.id,t.body])]);renderEntries('history',ps,p=>(p.kind==='ban'?'单服封禁':'警告')+' · '+playerLabel(p.player,p.nickname)+' · '+new Date(p.at).toLocaleString()+' · '+(p.revoked?'已撤销':p.expires&&Date.parse(p.expires)<=Date.now()?'已到期':'中心已登记')+'\n'+p.original+(p.english?'\n【机器自动翻译，仅供参考】\n'+p.english:p.translation_status==='failed'?'\n自动翻译失败':p.translation_status==='pending'?'\n等待翻译':''));
-renderAudit('audit',logs);await loadGovernance(s,id);await loadIdentity(s,id);$('gameLogs').hidden=s.game_kind!=='classified';if(s.game_kind==='classified')await loadEvents();await loadNotices()}
-function btn(id,fn){$(id).onclick=async()=>{$(id).disabled=true;try{message('');await fn()}catch(e){message(e.message)}finally{$(id).disabled=false}}}
-async function connect(){
- const [me,authorizedServers]=await Promise.all([api('me'),api('servers')]);
- if(scope==='platform'&&!me.reviewer&&!me.platform)throw Error('此入口需要中心审核员或平台管理员权限');
- if(scope==='server'&&!authorizedServers.length)throw Error('此账号没有逻辑服管理权限');
- if(!authorizedServers.length&&!me.reviewer&&!me.platform)throw Error('当前账号尚未获授权');
- servers=scope==='platform'?[]:authorizedServers;
- options('servers',servers.map(s=>[s.id,s.name]));
- accountId=me.accountId;canPublishSite=me.reviewer&&scope!=='server';
- if(servers.length)await refresh();
- if(canPublishSite&&!servers.length)await loadNotices();
- $('app').hidden=!servers.length;
- $('reviewPanel').hidden=$('reviewAudit').hidden=$('governanceSettings').hidden=!canPublishSite;
- $('appealPanel').hidden=!servers.length&&!canPublishSite;
- activateConsole(me);
-}
-btn('enter',async()=>{token=v('token').trim();try{await connect();$('token').value=''}catch(error){token='';throw error}});
-btn('reload',async()=>{await connect();await loadModule(activeModule)});
-btn('logoutConsole',()=>location.reload());
-$('token').addEventListener('keydown',event=>{if(event.key==='Enter')$('enter').click()});
-$('servers').onchange=()=>{retry=null;['player','original','body','why','tag','settingReason'].forEach(k=>$(k).value='');return refresh()};
-$('kind').onchange=templateChoices;$('choose').onchange=()=>{$('original').value=templates.find(t=>t.id===v('choose'))?.body||''};
-$('edit').onchange=()=>{const t=templates.find(t=>t.id===v('edit'));$('body').value=t?.body||'';$('tag').value=t?.tag||'';$('type').value=t?.kind||'both'};
-btn('set',async()=>{await api(path('translation'),{enabled:$('translation').checked});await connect()});
-async function change(action){const t=templates.find(t=>t.id===v('edit'));await api(path('templates'),{action,templateId:t?.id,version:t?.version,kind:v('type'),tag:v('tag'),body:v('body')});await refresh();$('edit').onchange()}
-btn('save',()=>change(v('edit')?'edit':'create'));btn('del',async()=>{if(v('edit')&&await StationFeedback.decide('删除模板','删除所选模板？'))await change('delete')});
-btn('submit',async()=>{const t=templates.find(t=>t.id===v('choose'));const payload={player:v('player'),kind:v('kind'),original:v('original'),templateId:t?.id,templateVersion:t?.version,expires:v('expires')?new Date(v('expires')).toISOString():null};if(payload.kind==='ban'&&!await StationFeedback.decide('执行封禁','玩家 '+payload.player+' · '+(v('expires')||'永久')+'\n'+payload.original))return;const key=v('servers')+JSON.stringify(payload);if(retry?.key!==key)retry={key,id:crypto.randomUUID()};await api(path('penalties'),{...payload,requestId:retry.id});$('original').value='';retry=null;await refresh();message('中心已登记')});
-function seconds(id){const raw=v(id);if(!raw)return null;const n=Number(raw)*86400;if(!Number.isSafeInteger(n)||n<=0||n>2147483647)throw Error('请输入有效期限');return n}
-function textNode(tag,text,className) {
-    const node=document.createElement(tag);
-    if(className)node.className=className;
-    node.textContent=text;
-    return node;
-}
-setupEvidenceFiles($('shot'));
-btn('propose',async()=>{
- const screenshots=readScreenshots($('shot'));
- const data={localBanId:v('localBan'),description:v('proposalReason'),seconds:seconds('days'),screenshots};
- const key=v('servers')+JSON.stringify(data);if(proposalRetry?.key!==key)proposalRetry={key,id:crypto.randomUUID()};
- await api(path('proposals'),{...data,requestId:proposalRetry.id});proposalRetry=null;const wrap=document.createElement('label'),input=$('shot').cloneNode();$('shot').closest('.evidence-block').replaceWith(wrap);wrap.append(input);setupEvidenceFiles(input);$('proposalReason').value='';await refresh();message('提案已提交')
-});
-async function reviewList(){
- const rows=await api('reviews?'+new URLSearchParams({status:v('reviewStatus'),q:v('reviewQuery')}));
- const labels={Pending:'待审核',Approved:'已通过',Rejected:'已驳回'};
- $('case').hidden=true;reviewCase=null;
- $('reviewList').replaceChildren(...(rows.length?rows.map(row=>{const b=document.createElement('button');b.textContent=playerLabel(row.player,row.nickname)+' · '+labels[row.status]+' · '+row.description;b.onclick=()=>openCase(row).catch(e=>message(e.message));return b}):[document.createTextNode('当前筛选没有封禁提案')]));
-}
-async function openCase(row){
- const [detail,image]=await Promise.all([api('reviews/'+row.id),fetch('/api/reviews/'+row.id+'/evidence',{headers:{Authorization:'Bearer '+token}})]);
- if(!image.ok)throw Error('截图读取失败');if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);evidenceUrl=URL.createObjectURL(await image.blob());$('evidence').src=evidenceUrl;
- const gallery=$('evidenceList');gallery.replaceChildren();
- const count=detail.evidence_count||1;
- for(let index=0;index<count;index++){
-   const b=textNode('button','查看截图 '+(index+1)+' / '+count);
-   b.onclick=async()=>{
-     b.disabled=true;
-     try{
-       const res=await fetch('/api/reviews/'+row.id+'/evidence?index='+index,{headers:{Authorization:'Bearer '+token}});
-       if(!res.ok)throw Error('截图读取失败');
-       const blob=await res.blob();if(reviewCase!==row)return;
-       const src=URL.createObjectURL(blob);
-       const view=previewEvidence([{src,name:'证据截图 '+(index+1)}],0);
-       view.addEventListener('close',()=>URL.revokeObjectURL(src),{once:true});
-     }catch(e){message(e.message)}finally{b.disabled=false;}
-   };gallery.append(b);
- }
- reviewCase=row;$('case').hidden=false;$('caseText').textContent='来源服 '+detail.server_id+'\n提交人 '+detail.submitter+'\n理由 '+detail.description+'\n日志采集 '+detail.log_status+'\n游戏事件 '+(detail.game_log||'—')+'\n历史档案 '+detail.history_snapshot;
- $('official').value=detail.description;$('finalDays').value=detail.suggested_seconds?detail.suggested_seconds/86400:'';$('comment').value='';$('custom').value='';
- $('approve').hidden=$('reject').hidden=row.status!=='Pending';$('lift').hidden=!row.ban_id||!!row.revoked;
-}
-btn('reviewRefresh',reviewList);btn('reviewLogout',()=>location.reload());
-for(const action of ['approve','reject'])btn(action,async()=>{if(!reviewCase||!await StationFeedback.decide(action==='approve'?'执行全局封禁':'驳回提案',playerLabel(reviewCase.player,reviewCase.nickname)+(action==='approve'?' · 封禁将在同游戏的所有服生效，期限为 '+(v('finalDays')?v('finalDays')+' 天':'永久')+'。':' · 将结束该提案的审核。')))return;await api('reviews/decision',{action,proposalId:reviewCase.id,original:v('official'),seconds:seconds('finalDays'),custom:v('custom'),reason:v('comment')});await reviewList();message('已记录裁决')});
-btn('lift',async()=>{if(!reviewCase)return;const reason=await StationFeedback.decide('解除全局封禁',playerLabel(reviewCase.player,reviewCase.nickname)+' · 其他独立处罚仍然有效。','reason');if(!reason)return;await api('reviews/revoke',{banId:reviewCase.ban_id,reason});await reviewList()});
-async function loadAppeals(){
- const rows=await api('appeals');
- const nodes=rows.map(appeal=>{
-   const block=document.createElement('article'), text=document.createElement('pre');
-   text.textContent=playerLabel(appeal.player,appeal.nickname)+' · '+(appeal.status==='pending'?'待处理':'已处理')+'\n'+appeal.body+(appeal.decision?'\n处理意见 · '+appeal.decision:'');
-   block.append(text);
-   if(appeal.status==='pending'){
-     const reason=document.createElement('textarea');reason.placeholder='填写处理意见';reason.maxLength=2000;
-     const done=document.createElement('button');done.textContent='记录意见并关闭工单';
-     done.onclick=async()=>{
-       if(!reason.value.trim()){message('请填写处理意见');return}
-       done.disabled=true;
-       try{await api('appeals/decision',{appealId:appeal.id,reason:reason.value});await loadAppeals();message('处理意见已发送给玩家')}
-       catch(error){message(error.message);done.disabled=false}
-     };
-     block.append(reason,done);
-   }
-   return block;
- });
- $('appealQueue').replaceChildren(...(nodes.length?nodes:[document.createTextNode('暂无可处理的申诉')]));
-}
-btn('appealRefresh',loadAppeals);
-const processNames={running:'运行中',stopped:'已停止',starting:'节点启动中',stopping:'正在停服',cooldown:'等待重启',restart_limit:'重启次数达到上限',untracked_process:'已有未接管的游戏进程',stop_requires_operator:'需要手动结束游戏进程',supervisor_error:'守护异常'};
-const rolloutNames={queued:'已排队',waiting_stop:'等待游戏停止',invalid_signature:'签名校验未通过',installed:'已替换文件，等待实机启动验证',rolled_back:'已恢复上一版文件',auto_rolled_back:'启动失败，已自动恢复上一版，实例保持挂起',no_backup:'无上一版备份',not_installed:'此版本尚未安装',error:'替换失败，请查看节点日志',cancelled:'切换到平台托管后取消'};
-function renderOperations(server,rollout){
- $('operations').hidden=server.role!=='owner';
- const platform=server.process_owner==='platform';
- localProcessControls.hidden=platform;
- if(platform){processState.textContent='平台托管 · 节点负责游戏联动。启停和插件投放请使用云平台面板。';return}
- const health=server.process_reported_at&&Date.now()-Date.parse(server.process_reported_at)<20000;
- $('processState').textContent='进程状态 · '+(health?(processNames[server.process_status]||server.process_status):'暂无近期节点回执')+'　目标状态 · '+(server.desired_process==='running'?'运行':server.desired_process==='stopped'?'停止':'未指定');
- const manifest=rollout&&JSON.parse(rollout.manifest);
- $('rolloutState').textContent=rollout?'插件版本 '+manifest.Version+' · '+(rolloutNames[rollout.status]||rollout.status):'暂无更新任务';
-}
-async function processChange(desired,reset=false){await api(path('process'),{desired,reset});await connect()}
-btn('startGame',async()=>{if(await StationFeedback.decide('启动游戏','将向本服守护程序发送启动请求。','near',$('startGame')))await processChange('running')});
-btn('stopGame',async()=>{if(await StationFeedback.decide('停止游戏','游戏将停止，在线玩家会断开，未保存的进度可能丢失。'))await processChange('stopped')});
-btn('resetGuard',()=>processChange('running',true));
-btn('publishRelease',async()=>{
- const file=$('releaseFile').files[0];if(!file||file.size>1048576)throw Error('请选择不超过 1 MiB 的 DLL');
- const content=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)});
- if(!await StationFeedback.decide('发布插件','将向本服发布签名版本 '+v('releaseVersion')+'，下次停服后安装。'))return;
- await api(path('release'),{content,version:v('releaseVersion').trim(),signature:v('releaseSignature').trim()});await connect();
-});
-btn('rollbackRelease',async()=>{if(!await StationFeedback.decide('恢复上一版本','确定安排恢复上一版本？'))return;await api(path('rollback'),{});await connect()});
-let liveRetry;
-let readyLive = false;
-const liveStates={queued:'等待节点拉取',sent:'已交给节点，等待游戏回执',expired:'过期未交付',unknown:'超时，结果未知',invoked:'游戏已调用原生操作',target_left:'目标玩家会话已离开',protected:'目标为原生管理员',panel_unavailable:'游戏管理面板不可用',location_unavailable:'参照玩家当前位置不可用',failed:'游戏执行失败'};
-let livePoll=0;
-function renderLive(server,data){
- $('livePanel').hidden=server.game_kind!=='classified';
- const snap=data.snapshot;
- readyLive=!!snap?.current;
- const players=snap?JSON.parse(snap.roster):[];
- $('liveState').textContent=readyLive?'在线 '+players.length+' 人 · 最后回执 '+new Date(snap.seen).toLocaleTimeString()+(snap.plugin_version?' · 游戏 DLL '+snap.plugin_version:''):'等待近期游戏主线程回执';
- const entries=[['','选择玩家'],...players.filter(p=>!p.Protected&&readyLive).map(p=>[p.Session,playerLabel(p.Identity,p.Name)])];
- options('liveTarget',entries);options('liveDestination',entries);
- liveTeleport.disabled=!readyLive||!v('liveTarget')||!v('liveDestination');
- $('liveBroadcast').disabled=!readyLive;
- $('liveKick').disabled=!readyLive||!v('liveTarget');
- renderEntries('liveHistory',data.commands,c=>new Date(c.created).toLocaleTimeString()+' · '+(c.kind==='kick'?'移出玩家':c.kind==='warning'?'玩家警告':c.kind==='teleport'?'玩家传送':'全服广播')+' · '+(liveStates[c.status]||c.status)+'\n'+c.message);
-}
-$('liveDestination').onchange=$('liveTarget').onchange=()=>{$('liveKick').disabled=!readyLive||!v('liveTarget');$('liveTeleport').disabled=!readyLive||!v('liveTarget')||!v('liveDestination')};
-async function sendLive(kind){
- if(!readyLive)throw Error('当前没有新鲜的游戏回执');
- const payload={kind,message:v('liveMessage'),session:kind!=='broadcast'?v('liveTarget'):undefined,destination:kind==='teleport'?v('liveDestination'):undefined};
- const key=v('servers')+JSON.stringify(payload);
- if(liveRetry?.key!==key)liveRetry={key,id:crypto.randomUUID()};
- await api(path('live'),{...payload,requestId:liveRetry.id});
- liveRetry=null;$('liveMessage').value='';await refresh();message('指令已排队，请查看游戏回执');
-}
-btn('liveTeleport',()=>sendLive('teleport'));
-btn('liveBroadcast',()=>sendLive('broadcast'));
-btn('liveKick',async()=>{if(v('liveTarget')&&await StationFeedback.decide('踢出玩家','移出选中的在线玩家？'))return sendLive('kick')});
-setInterval(async()=>{
- if(document.hidden||$('app').hidden||$('livePanel').hidden||livePoll)return;
- const id=v('servers');const server=servers.find(s=>s.id===id);
- if(server?.game_kind!=='classified')return;
- livePoll=1;
- try{const data=await api('servers/'+id+'/live');if(id===v('servers'))renderLive(server,data)}
- catch{if(id===v('servers')){readyLive=false;$('liveState').textContent='中心连接失败';$('liveBroadcast').disabled=$('liveKick').disabled=$('liveTeleport').disabled=true}}
- finally{livePoll=0}
-},5000);
-let nextEvent;
-const eventLabels={join:'玩家进入',leave:'玩家离开',death:'玩家死亡',kill:'玩家击杀'};
-function filters(prefix,other={}){
-  const q=new URLSearchParams(other);
-  for(const field of ['Kind','Player','From','To']){
-    const value=v(prefix+field);
-    if(value)q.set(field.toLowerCase(),field==='From'||field==='To'?new Date(value).toISOString():value);
-  }
-  if(prefix==='audit'&&v('auditActor'))q.set('actor',v('auditActor'));
-  return q;
-}
-async function loadEvents(before){
- const id=v('servers'),q=filters('event');
- if(before)q.set('before',before);
- const data=await api('servers/'+id+'/events?'+q);
- if(v('servers')!==id)return;
- nextEvent=data.next;
- $('olderEvents').disabled=!nextEvent;
- $('eventStatus').textContent=(data.rows.length?'本页 '+data.rows.length+' 条':'当前筛选暂无事件')+
-   (data.status?.events_dropped?' · 本次启动队列丢弃 '+data.status.events_dropped+' 条':'');
- renderEntries('eventRows',data.rows,e=>new Date(e.at).toLocaleString()+' · '+eventLabels[e.kind]+' · '+playerLabel(e.player,e.nickname)+(e.other_player?' · 关联 '+playerLabel(e.other_player,e.other_nickname):''));
-}
-function renderAudit(id,logs){
- renderEntries(id,logs,l=>'#'+l.seq+' · '+new Date(l.at).toLocaleString()+' · '+l.operation+' · '+l.actor+
-  (l.server_id?' · 服 '+l.server_id:'')+(l.target?' · '+l.target:'')+'\n'+l.reason+
-  (l.ip?'\n来源 IP '+l.ip:'')+'\n操作前 '+(l.before_data??'—')+'\n操作后 '+(l.after_data??'—'));
-}
-btn('findEvents',()=>loadEvents());btn('olderEvents',()=>loadEvents(nextEvent));
-btn('findAudit',async()=>renderAudit('audit',await api(path('audit')+'?'+filters('audit'))));
-btn('loadReviewAudit',async()=>renderAudit('reviewAuditRows',await api('reviews/audit?'+new URLSearchParams({server:v('reviewAuditServer')}))));
-function download(blob,name){
- const u=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
-}
-btn('exportAudit',async()=>{
- const id=v('servers'),response=await fetch('/api/'+path('audit-export')+'?'+filters('audit'),{headers:{Authorization:'Bearer '+token}});
- if(!response.ok){const err=await response.json().catch(()=>({}));throw Error(err.error||'导出失败')}
- const hash=response.headers.get('X-Content-SHA256');
- if(!/^[0-9A-F]{64}$/.test(hash||''))throw Error('导出缺少校验值');
- const file='station-audit-'+id.replaceAll('-','')+'.json';
- download(await response.blob(),file);
- download(new Blob([hash+'  '+file+'\n'],{type:'text/plain'}),file+'.sha256');
- message('SHA-256 '+hash);
-});
-let configuredRules=[];
-const ruleLabels={popup:'玩家弹窗',broadcast:'点名广播',kick:'踢出',ban:'本服限时封禁',mute:'静音'};
-const resultLabels={registered:'已登记本服处罚',queued:'已排队',invoked:'游戏已调用',unsupported:'游戏适配未提供',player_unavailable:'目标玩家不在线或受保护',target_left:'玩家会话已离开',expired:'未交付已过期',unknown:'超时待核对',failed:'游戏执行失败',panel_unavailable:'原生面板不可用',protected:'原生管理员受保护'};
-async function loadGovernance(server,id){
- const owner=server.role==='owner';
- const [rules,dispositions,invites,members]=await Promise.all([
-   api('servers/'+id+'/rules'),api('servers/'+id+'/dispositions'),
-   owner?api('servers/'+id+'/invites'):[],owner?api('servers/'+id+'/members'):[]
- ]);
- if(v('servers')!==id)return;
- configuredRules=rules;
- $('ruleOwner').hidden=$('cooperationPanel').hidden=$('membershipPanel').hidden=!owner;
- $('automation').checked=server.auto_actions;
- options('ruleChoice',[['','新增规则'],...rules.map(x=>[x.family,'≥ '+x.threshold+' · '+ruleLabels[x.action]])]);
- renderEntries('dispositionRows',dispositions,d=>new Date(d.created_at).toLocaleString()+' · '+playerLabel(d.player,d.nickname)+' · '+ruleLabels[d.action]+' · '+(resultLabels[d.current_state]||d.current_state)+(d.penalty_id?' · '+d.penalty_id:''));
- $('syncStatus').textContent='本服 '+id+' · '+(server.sync_group?(server.sync_enabled?'同步中':'已暂停')+' · '+server.sync_group:'未加入合作组');
- $('invitations').replaceChildren(...invites.map(i=>{
-  const row=document.createElement('article');row.textContent=(i.destination===id?'收到来自 '+i.source:'已邀请 '+i.destination)+' · '+({pending:'待处理',accept:'已接受',reject:'已拒绝',cancelled:'已取消'}[i.status]||i.status);
-  if(i.destination===id&&i.status==='pending')for(const [action,label] of [['accept','接受'],['reject','拒绝']]){
-    const button=document.createElement('button');button.textContent=label;button.onclick=()=>syncAction(action,{invite:i.id}).catch(e=>message(e.message));row.append(button);
-  }
-  return row;
- }));
- $('activeAccount').textContent='当前账号 ID '+accountId;
- options('memberList',[['','选择成员'],...members.map(m=>[m.id,m.name+' · '+(m.role==='owner'?'服主':'高管')])]);
-}
-async function syncAction(action,more={}){
- await api(path('cooperation'),{action,...more});await connect();
-}
-btn('loadRules',async()=>loadGovernance(servers.find(s=>s.id===v('servers')),v('servers')));
-$('ruleChoice').onchange=()=>{
- const rule=configuredRules.find(r=>r.family===v('ruleChoice'));
- $('threshold').value=rule?.threshold||3;$('ruleAction').value=rule?.action||'popup';$('ruleSeconds').value=rule?.seconds||3600;
-};
-async function saveRule(action){
- const previous=configuredRules.find(r=>r.family===v('ruleChoice'));
- await api(path('rules'),{action,ruleId:previous?.family,version:previous?.version,
-  threshold:Number(v('threshold')),disposition:v('ruleAction'),seconds:Number(v('ruleSeconds'))});
- await connect();
-}
-btn('ruleSave',()=>saveRule(v('ruleChoice')?'edit':'create'));
-btn('ruleDelete',async()=>{if(v('ruleChoice')&&await StationFeedback.decide('删除规则','删除选中规则？'))await saveRule('delete')});
-btn('saveAutomation',async()=>{await api(path('automation'),{enabled:$('automation').checked});await connect()});
-btn('resetCount',async()=>{if(await StationFeedback.decide('清空有效警告','清空该玩家在本服的有效警告计数？')){await api(path('reset'),{player:v('countPlayer')});await connect()}});
-btn('syncInvite',()=>syncAction('invite',{destination:v('syncDestination')}));
-btn('syncEnable',()=>syncAction('enable'));btn('syncDisable',()=>syncAction('disable'));
-btn('syncLeave',async()=>{if(await StationFeedback.decide('退出合作组','退出合作组？'))await syncAction('leave')});
-$('memberList').onchange=()=>{$('existingAccount').value=v('memberList')};
-async function saveMember(action){
- $('newMemberCredential').textContent='';
- const data=await api(path('members'),{action,account:v('existingAccount'),name:v('newMemberName'),role:v('memberRole')});
- await connect();
- if(data.token)$('newMemberCredential').textContent='新管理员凭据，仅本次显示 · '+data.token;
-}
-btn('grantMember',()=>saveMember('set'));btn('addMember',()=>saveMember('create'));
-btn('removeMember',async()=>{if(await StationFeedback.decide('收回权限','收回该账号在本服的权限？'))await saveMember('remove')});
-const siteNoticeRoute='announcements/site';
-async function loadNotices(){
- const current=servers.find(s=>s.id===v('servers')),canPublishLocal=current?.role==='owner';
- $('noticePanel').hidden=!canPublishLocal&&!canPublishSite;
- $('localNotice').hidden=!canPublishLocal;
- $('siteNotice').hidden=!canPublishSite;
- const [local,site]=await Promise.all([canPublishLocal?api(path('announcements')):[],canPublishSite?api(siteNoticeRoute):null]);
- if(site){
-  options('noticeGroup',[['','全站／不设组'],...site.groups.map(g=>[g.id,g.name])]);
-  options('noticeServer',site.servers.map(s=>[s.id,s.name+(s.announcement_group?' · 已分组':'')]));
- }
- $('noticeRows').replaceChildren(...[...local.map(n=>[n,path('announcements')]),...(site?.notices||[]).map(n=>[n,siteNoticeRoute])].map(([n,url])=>{
-   const row=document.createElement('article'),messageText=document.createElement('p');
-   messageText.textContent=n.title+' · '+(n.server_id?'本服':n.group_id?'服务器组':'全站')+' · '+(n.revoked?'已撤回':new Date(n.starts).toLocaleString()+' 至 '+new Date(n.expires).toLocaleString())+' · '+n.body;
-   row.append(messageText);
-   if(!n.revoked){const btn=document.createElement('button');btn.textContent='撤回';btn.onclick=async()=>{
-      try{btn.disabled=true;await api(url,{action:'revoke',announcementId:n.id});await loadNotices()}
-      catch(error){message(error.message);btn.disabled=false}
-   };row.append(btn)}
-   return row;
- }));
-}
-async function publishNotice(site){
- if(!v('noticeExpires'))throw Error('请设置公告到期时间');
- await api(site?siteNoticeRoute:path('announcements'),{action:'publish',title:v('noticeTitle'),body:v('noticeText'),
-    starts:v('noticeStarts')?new Date(v('noticeStarts')).toISOString():new Date().toISOString(),
-    expires:new Date(v('noticeExpires')).toISOString(),game:$('noticeGame').checked,player:$('noticePlayer').checked,
-    groupId:site&&v('noticeGroup')?v('noticeGroup'):null});
- await loadNotices();
-}
-btn('loadNotices',loadNotices);btn('localNotice',()=>publishNotice(false));btn('globalNotice',()=>publishNotice(true));
-btn('addNoticeGroup',async()=>{await api(siteNoticeRoute,{action:'group',name:v('noticeGroupName')});await loadNotices()});
-btn('assignNoticeGroup',async()=>{await api(siteNoticeRoute,{action:'assign',serverId:v('noticeServer'),groupId:v('noticeGroup')||null});await loadNotices()});
-</script><script src="/title-palette.js?v=514"></script><script src="/identity.js?v=6321"></script><script src="/console-ui.js?v=6321"></script></body></html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  <section class="wrap help">
+    <div><h2>需要复核处罚？</h2><p>无需登录。查看申诉渠道，整理申诉说明和证据。</p></div>
+    <a class="outline" href="/appeal.html"><span data-appeal-link>玩家申诉</span><span aria-hidden="true"> ↗</span></a>
+  </section>
+</main>
+<footer class="wrap"><span>Station 1147　·　CNKD 团队　/　Cola</span><a href="https://github.com/CNKD-TEAM/Station-1147" rel="noreferrer">GitHub ↗</a></footer>
+</body>
+</html>

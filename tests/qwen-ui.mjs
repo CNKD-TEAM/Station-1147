@@ -72,13 +72,13 @@ window.addEventListener("load",()=>setTimeout(async()=>{
       }
       el(id).hidden=true
     }
-    const branches=[{id:'first',name:'示例组 1 服',game_kind:'classified'},{id:'second',name:'示例组 2 服',game_kind:'classified'}]
+    const branches=[{id:'first',name:'示例分服 1 服',game_kind:'classified'},{id:'second',name:'示例分服 2 服',game_kind:'classified'}]
     api=async (path,body)=>body?{stamp:'ok',preview:branches.map(s=>({...s,added:1,inherited:['1147'],skipped:['42']}))}:{groups:[],servers:branches}
     el('titles').hidden=true
     el('branches').hidden=false
     state.active='branches'
     await loadBranches()
-    el('branchName').value='示例组'
+    el('branchName').value='示例分服'
     el('branchMembers').querySelector('input').click()
     el('branchFeatures').querySelector('[value=native]').click()
     el('branchFeatures').querySelector('[value=native_bans]').click()
@@ -96,12 +96,12 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     state.view={...state.view,role:'owner',platform:false,workspace:{owns:true},servers:branches}
     const paired=branches.map((s,i)=>({...s,branch_id:'group',identities:0,native_seen:i?new Date().toISOString():null,native_count:i?1:0}))
     api=async path=>{
-      if(path.endsWith('/branches'))return {servers:paired,groups:[{id:'group',enabled:true,features:['hours','titles','native'],leader:'first',name:'示例组'}]}
+      if(path.endsWith('/branches'))return {servers:paired,groups:[{id:'group',enabled:true,features:['hours','titles','native'],leader:'first',name:'示例分服'}]}
       throw Error('scope test '+path)
     }
     state.active='staffRank'
     await showRankScope('second',communityRun)
-    if(!el('rankScope').textContent.includes('分服合并榜')||!el('rankScope').textContent.includes('示例组 1 服'))throw Error('merged rank')
+    if(!el('rankScope').textContent.includes('分服合并榜')||!el('rankScope').textContent.includes('示例分服 1 服'))throw Error('merged rank')
     state.active='titleList'
     StationPortal.draw(el('nav'),state.view,openScreen)
     if(!canOpen('titleList'))throw Error('title list navigation')
@@ -155,7 +155,17 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     await delay()
     if(sent.action!=='title.restore')throw Error('restore')
     el('titleRemoved').click()
-    el('titleFilter').value=''
+    titleFixture.groups=[{id:'g7',name:'值班组',number:7,title:nativeRow.original_title,revision:1,rights:[]}]
+    for(let n=1;n<=22;n++)titleFixture.members.push({uid:String(1000+n),nickname:n===1?'测试玩家特别长的昵称用来确保手机可以换行':'巡查员 '+n,group_id:'g7',group_name:'值班组',group_title:nativeRow.original_title,effective_title:n===22?[]:nativeRow.original_title,hide_group_title:n===22})
+    clearTitleFilters();await loadTitleList()
+    if(el('titlePlayers').textContent!=='玩家称号 24'||el('titleRemoved').textContent!=='可恢复 1'||titleRows.querySelectorAll('tbody tr').length!==20)throw Error('title tab counts')
+    el('titleGroups').click()
+    if(!titleRows.textContent.includes('22 名成员')||!titleRows.textContent.includes('21 人跟随'))throw Error('group counts')
+    titleRows.querySelector('[aria-label^=查看成员]').click()
+    if(value('titleGroupFilter')!=='g7'||el('titlePager').hidden||el('titleList').scrollWidth>el('titleList').clientWidth+2)throw Error('group filter')
+    el('titleNext').click()
+    if(titleRows.querySelectorAll('tbody tr').length!==2||!titleRows.textContent.includes('已隐藏')||!el('titleNext').disabled)throw Error('title paging')
+    titleFixture.members.splice(1);titleFixture.groups=[];clearTitleFilters();await loadTitleList()
     el('titleOrigin').value='inherited'
     showTitleRows()
     if(!titleRows.textContent.includes('继承测试')||titleRows.textContent.includes('值班'))throw Error('source filter')
@@ -226,12 +236,12 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     const page={rows:fixture,next:{id:'cursor-id',at:'2026-01-01T00:00:00.123456Z'}}
     const originalApi=api
     state.view.granted.push('ban.sync','ban.issue')
-    const coop={issue:true,revoke:true,group:'group-a',servers:['local','other'],names:['示例组1服','示例组2服']}
+    const coop={issue:true,revoke:true,group:'group-a',servers:['local','other'],names:['示例分服1服','示例分服2服']}
     api=async path=>path.endsWith('/ban-scope')?{scope:coop}:originalApi(path)
     el('penaltyForm').hidden=false
     await loadBanScope('toolBanScope','local',true)
     const pick=el('toolBanScope')
-    if(!pick.textContent.includes('示例组2服')||selectedBanScope('toolBanScope','local').cooperation)throw Error('default scope')
+    if(!pick.textContent.includes('示例分服2服')||selectedBanScope('toolBanScope','local').cooperation)throw Error('default scope')
     pick.querySelector('input').click()
     if(selectedBanScope('toolBanScope','local').cooperation.servers.length!==2||pick.scrollWidth>pick.clientWidth+1)throw Error('linked scope')
     renderTool('penalties',{rows:[{...ban,coop_batch:'batch',coop_group:coop.group}]},'local')
@@ -295,15 +305,29 @@ window.addEventListener("load",()=>setTimeout(async()=>{
 },300))
 `
 let admin=false
+let withMenu=true
 let posted
+let disconnected=false
+const missing=new Set()
 const server=createServer(async(req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname
   const json=x=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(x))}
+  if(disconnected&&/^\/(?:api|workspace)\//.test(p)){
+    res.statusCode=503
+    return json({error:'中心暂时不可用'})
+  }
+  if(p==='/workspace/admin/overview'&&withMenu&&req.headers.referer?.includes('/v2/'))return json({workspace:{name:'演示空间',owns:true},name:'测试服主',role:'owner',servers:[{id:'local',name:'测试服',game_kind:'classified'}],granted:['live.read','penalty.read','ban.issue']})
   if(p==='/workspace/admin/v2/live')return json({actor:'test',role:'owner',name:'服主',workspace:'测试',scope:'demo',
     permissions:['live.read','ban.issue','ban.sync','ban.revoke','penalty.read'],
-    servers:[{id:'local',name:'示例组1服',connected:true,seen:new Date().toISOString(),ttl:20000,boot:'boot',
-      latencySupported:true,players:[{uid:'891021',latencyMs:57,nickname:'测试玩家',session:'session',team:null,isProtected:false,ambiguous:false}]}]})
-  if(p==='/api/servers/local/ban-scope')return json({scope:{issue:true,revoke:true,group:'group-a',servers:['local','other'],names:['示例组1服','示例组2服']}})
+    servers:[{id:'local',name:'示例分服1服',connected:true,seen:new Date().toISOString(),ttl:20000,boot:'boot',
+      latencySupported:true,players:[
+        {uid:'891021',latencyMs:57,nickname:'测试玩家',session:'session',team:'MTF',role:'Guard',location:'档案室',isProtected:false,ambiguous:false},
+        {uid:'891022',nickname:'测试玩家',session:'session2',team:'SCP',role:'SCP-096',location:'收容室',isProtected:true,ambiguous:false},
+        {uid:'891023',nickname:'891021',session:'session3',team:null,isProtected:false,ambiguous:false},
+        {uid:'891024',nickname:'长昵称很长很长很长很长的示例玩家',session:'session4',team:null,isProtected:false,ambiguous:true}
+      ]}]})
+  if(p==='/workspace/admin/v2/players')return json({more:false,rows:[{uid:'891021',server_id:'local',server_name:'示例分服1服',nickname:'测试玩家',warnings:2,bans:0,status:'online',last_seen:'2027-01-01T00:00:00Z'}]})
+  if(p==='/api/servers/local/ban-scope')return json({scope:{issue:true,revoke:true,group:'group-a',servers:['local','other'],names:['示例分服1服','示例分服2服']}})
   if(p==='/api/servers/local/templates'||p==='/api/servers/local/durations')return json([])
   if(p==='/api/servers/local/penalties'){
     let body=''
@@ -315,12 +339,12 @@ const server=createServer(async(req,res)=>{
   if(p==='/workspace/admin/translate')return json({translatedText:'Bonjour'})
   if(p==='/workspace/admin/translation-settings')return json({translatedText:'Hello'})
   if(p==='/workspace/admin/translation-retry/local')return json({queued:1})
-  if(!/^\/(features\/|v2\/(assets\/)?)?[\w.-]+\.(js|html|css)$/.test(p)){res.writeHead(401);return res.end()}
+  if(!/^\/(vendor\/cap\/|features\/|v2\/(assets\/)?)?[\w.-]+\.(js|html|css)$/.test(p)){res.writeHead(401);return res.end()}
   try{
     const content=await readFile(join(web,p),'utf8')
     res.setHeader('Content-Type',(p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8')
-    res.end(p==='/workspace.html'?content.replace('</body>','<script>'+probe+'</script></body>'):content)
-  }catch{res.writeHead(404);res.end()}
+    res.end(p==='/workspace.html'&&!disconnected?content.replace('</body>','<script>'+probe+'</script></body>'):content)
+  }catch{missing.add(p);res.writeHead(404);res.end()}
 })
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const profile=resolve(scratch,randomUUID())
@@ -348,6 +372,8 @@ try{
   })
   for(const width of [360,390,320,1280,1600]){
     admin=width>=700
+    withMenu=width!==390
+    await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:width===360||width===1600?'light':'dark'}]})
     await cdp('Emulation.setDeviceMetricsOverride',{width,height:844,mobile:!admin,deviceScaleFactor:1})
     await cdp('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/workspace.html?width='+width})
     let title
@@ -367,11 +393,34 @@ try{
       for(let i=0;i<50&&!await evaluate('!!document.querySelector("'+selector+'")');i++)await wait(100)
       assert.equal(await evaluate('!!document.querySelector("'+selector+'")'),true,selector)
       if(selector.startsWith('#'))assert.equal(await evaluate("document.querySelector('#roster tr[data-uid=\"891021\"]')?.textContent.includes('测试玩家') && !document.querySelector('#roster').textContent.includes('57 ms')"),true)
-      if(selector.startsWith('#'))await evaluate('document.querySelector("'+selector+'").click()')
+      if(selector.startsWith('#')){
+        if(withMenu)for(let i=0;i<30&&!await evaluate('!!document.querySelector(".quick-dock")');i++)await wait(100)
+        await writeFile(join(scratch,'players-'+width+'.png'),Buffer.from((await cdp('Page.captureScreenshot',{format:'png'})).data,'base64'))
+        if(withMenu&&!admin){
+          const uncovered=row=>'document.querySelector("#roster tr:'+row+'-child .actions").getBoundingClientRect().bottom <= document.querySelector(".quick-dock").getBoundingClientRect().top'
+          assert.equal(await evaluate(uncovered('first')),true,'first actions above dock')
+          await evaluate('window.scrollTo({top:document.body.scrollHeight,behavior:"instant"})')
+          assert.equal(await evaluate(uncovered('last')),true,'last actions above dock')
+          await evaluate('window.scrollTo({top:0,behavior:"instant"})')
+        }
+        assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelectorAll("#roster .namesake").length===2 && document.querySelector("[data-uid=\\"891022\\"] .actions button").disabled'),true,'roster fit and identity')
+        for(const [term,expected] of [['891021','891021,891023'],['UID 891021','891021'],['1服 收容室','891022'],['guard','891021']]){
+          await evaluate('(()=>{const input=document.querySelector("#query");input.value='+JSON.stringify(term)+';input.dispatchEvent(new Event("input"))})()')
+          assert.equal(await evaluate('[...document.querySelectorAll("#roster tr")].map(row=>row.dataset.uid).join()'),expected,term)
+        }
+        await evaluate('location.hash="#/players"')
+        for(let i=0;i<30&&!await evaluate('!!document.querySelector("[data-player] .nick")');i++)await wait(100)
+        assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth&&document.querySelector("[data-player] .nick")?.textContent==="测试玩家"'),true,'directory fits')
+        await writeFile(join(scratch,'directory-'+width+'.png'),Buffer.from((await cdp('Page.captureScreenshot',{format:'png'})).data,'base64'))
+        await evaluate('location.hash="#/live"')
+        for(let i=0;i<30&&!await evaluate('!!document.querySelector("#query")');i++)await wait(100)
+        assert.equal(await evaluate('document.querySelector("#query").value'),'guard')
+        await evaluate('document.querySelector("'+selector+'").click()')
+      }
     }
     assert.equal(await evaluate(`(()=>{
       const d=document.querySelector('dialog'),c=d.querySelector('.coop-choice input')
-      if(c.checked||!d.textContent.includes('示例组2服')||d.scrollWidth>d.clientWidth+2)return false
+      if(c.checked||!d.textContent.includes('示例分服2服')||d.scrollWidth>d.clientWidth+2)return false
       c.click()
       for(const [id,text] of [['#actionDuration input','1d30h'],['input[maxlength="180"]','联动测试']]){
         const el=d.querySelector(id);el.value=text;el.dispatchEvent(new Event('input'))
@@ -386,4 +435,19 @@ try{
     assert.equal(posted.player,'891021')
     console.log('PASS: cooperation scope in player dialog',width)
   }
+  disconnected=true
+  await cdp('Network.enable')
+  await cdp('Network.setCacheDisabled',{cacheDisabled:true})
+  for(const path of ['/workspace.html','/v2/index.html','/v2/fleet.html','/v2/audit.html']){
+    await cdp('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+path})
+    let ready=false
+    for(let i=0;i<60&&!ready;i++){
+      await wait(100)
+      const expression='location.pathname==='+JSON.stringify(path)+' && document.readyState==="complete" && document.body.innerText.includes("中心暂时不可用") && !document.querySelector("#roster")'
+      ready=(await cdp('Runtime.evaluate',{expression})).result.value
+    }
+    assert.ok(ready,'Local UI without center API '+path)
+    console.log('PASS: local UI shows API outage',path)
+  }
+  assert.deepEqual([...missing],[])
 }finally{socket?.close();desktop.kill();server.close()}

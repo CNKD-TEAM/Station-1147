@@ -57,14 +57,25 @@ static class NativeBanSync
     public static async Task AppendRelease(NpgsqlConnection c,Guid server,StringBuilder payload)
     {
         var job=(await Query(c,"""
-            SELECT o.penalty_id,o.file_time,o.reason_hash,split_part(p.player,'@',1) AS uid,l.boot
+            WITH candidate AS (
+            SELECT o.penalty_id,split_part(p.player,'@',1) AS uid,l.boot
             FROM station_native_ban_origin o
             JOIN station_penalty p ON p.id=o.penalty_id AND p.server_id=o.server_id AND p.id=p.branch_batch
+            JOIN station_branch_active b ON b.server_id=o.server_id AND b.id=p.branch_id AND b.features @> ARRAY['bans','native_bans']
             JOIN station_workspace_server ws ON ws.server_id=o.server_id AND ws.workspace_id=o.workspace_id
             JOIN station_live l ON l.server_id=o.server_id AND l.seen>now()-interval '30 seconds'
             WHERE o.server_id=@p0 AND o.outcome IS NULL AND p.revoked IS NOT NULL AND p.expires>now()
               AND station_operable(o.server_id)
-            ORDER BY p.revoked,p.id LIMIT 1
+              AND (o.sent_at IS NULL OR o.sent_boot IS DISTINCT FROM l.boot OR
+                   o.sent_at<=now()-make_interval(secs=>least(60,2<<least(5,o.deliveries))))
+            ORDER BY o.sent_at NULLS FIRST,p.revoked,p.id LIMIT 1 FOR UPDATE OF o SKIP LOCKED
+            )
+            UPDATE station_native_ban_origin o SET
+                attempt_id=CASE WHEN o.sent_boot IS NOT NULL AND o.sent_boot<>c.boot THEN gen_random_uuid()
+                                ELSE coalesce(o.attempt_id,o.penalty_id) END,
+                sent_boot=c.boot,sent_at=now(),deliveries=least(o.deliveries+1,1000000)
+            FROM candidate c WHERE o.penalty_id=c.penalty_id
+            RETURNING o.attempt_id AS penalty_id,o.file_time,o.reason_hash,c.uid,c.boot
             """,server)).SingleOrDefault();
         if(job==null)return;
         payload.Append("Q\tstation-native-release-v1\t").Append(job["penalty_id"]).Append('\t')
@@ -73,18 +84,18 @@ static class NativeBanSync
             .Append(job["reason_hash"]).Append('\n');
     }
 
-    public static async Task ConfirmRelease(NpgsqlConnection c,Guid server,Guid penalty,string outcome)
+    public static async Task ConfirmRelease(NpgsqlConnection c,Guid server,Guid boot,Guid attempt,string outcome)
     {
         var result=await Query(c,"""
             UPDATE station_native_ban_origin o SET outcome=@p2,confirmed_at=now()
             FROM station_penalty p,station_workspace_server ws
-            WHERE o.server_id=@p0 AND o.penalty_id=@p1 AND o.outcome IS NULL
+            WHERE o.server_id=@p0 AND o.attempt_id=@p1 AND o.sent_boot=@p3 AND o.outcome IS NULL
               AND ws.server_id=o.server_id AND ws.workspace_id=o.workspace_id
               AND p.id=o.penalty_id AND p.server_id=o.server_id AND p.revoked IS NOT NULL
-            RETURNING p.player
-            """,server,penalty,outcome);
+            RETURNING p.player,o.penalty_id
+            """,server,attempt,outcome,boot);
         if(result.Count==1)await Audit(c,server,"node:"+server,"node","native.ban.release",
-            (string)result[0]["player"]!,"游戏原生黑名单解封回执",null,new{penalty,outcome},null);
+            (string)result[0]["player"]!,"游戏原生黑名单解封回执",null,new{penalty=result[0]["penalty_id"],attempt,outcome},null);
     }
 
     // Called only for newly inserted events, in the same transaction as the receipt.

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vue-tsc --noEmit && vite build"
+    "build": "vue-tsc --noEmit && vite build",
+    "build:client": "npm run build && node build-client.mjs"
   },
   "dependencies": {
     "vue": "^3.5.22",

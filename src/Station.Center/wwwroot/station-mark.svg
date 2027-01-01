@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2027 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="CNKD">
+  <title>CNKD — mark-color</title>
+  <path fill="#4389FF" d="M18 2.5 32 10.5 25.5 14.3 18 10.1 10.5 14.3 4 10.5 18 2.5Z"/>
+  <path fill="#90CAFF" d="M4 13.1 10.5 16.9V22.5L18 26.8L25.5 22.5L32 26.2L18 33.5L4 25.5V13.1Z"/>
+  <path fill="#4389FF" d="M18 13.5 25.7 17.9 18 22.5 10.3 17.9 18 13.5Z"/>
+</svg>

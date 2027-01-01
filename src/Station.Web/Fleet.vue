@@ -4,6 +4,7 @@
 import {ref,computed,onMounted,onUnmounted,watch,nextTick} from 'vue'
 import {Server,RefreshCw,Trash2,Plus,Search,ArrowLeft} from 'lucide-vue-next'
 import InstanceDesk from './InstanceDesk.vue'
+import {updatePlan} from './updatePlan'
 import {api,ApiError,time} from './api'
 
 interface PluginPolicy {latest:string|null;digest:string|null;revision:number;minimum:string|null}
@@ -29,7 +30,7 @@ interface Item {
 interface Team {id:string;version:number;name:string;duty:string;servers:string[];members:string[];names:string[]}
 interface Grant {server_id:string;account_id:string;name:string;duty:string}
 interface Account {id:string;name:string;email:string}
-interface Inventory {nodeLatest?:string|null;nodeDigest?:string|null;plugin:PluginPolicy;role:string; actor:string; platform:boolean; name:string; rows:Item[];grants:Grant[];teams:Team[];spaces:{id:string;name:string;owner:string}[]}
+interface Inventory {pilot?:{node:string|null;plugin:string|null}|null;nodeLatest?:string|null;nodeDigest?:string|null;plugin:PluginPolicy;role:string; actor:string; platform:boolean; name:string; rows:Item[];grants:Grant[];teams:Team[];spaces:{id:string;name:string;owner:string}[]}
 const titles:Record<string,string>={bootOn:'开启开机恢复',bootOff:'关闭开机恢复',terminate:'立即结束游戏进程',sync:'重新同步策略',team:'中心运维组',transfer:'移交空间',rename:'修改服名',create:'创建逻辑服',remove:'移入回收站',detach:'仅移除接入',restore:'恢复逻辑服',start:'启动游戏',stop:'停止游戏',pause:'暂停自动重启',resume:'恢复自动重启',restart:'安全重启',reset:'解除故障并启动',maintain:'停服维护',end:'结束维护',lock:'中心锁定',unlock:'解除锁定',appeal:'申请复核',review:'处理复核',grant:'分配运维权限',files:'下载更新包',install:'下载插件和守护程序'}
 const duties:Record<string,string>={owner:'服主',platform:'中心管理员',observer:'观察员',operator:'运维员',supervisor:'运维主管',remove:'收回权限'}
 const labels:Record<string,string>={running:'运行中',stopped:'已停止',starting:'启动中',stopping:'停止中',restart_limit:'频繁崩溃，已挂起',cooldown:'等待重启',supervisor_error:'守护故障',untracked_process:'发现未接管进程',stop_requires_operator:'需本机停服',external:'外部托管'}
@@ -89,6 +90,16 @@ const list=computed(()=>rows.value.filter(s=>{
   }
 }))
 const row=computed(()=>selected.value?list.value.find(s=>s.id===selected.value):list.value[0])
+const preflight=computed(()=>row.value&&data.value?updatePlan(row.value,data.value.plugin.latest,data.value.nodeLatest):null)
+function savePlan(){
+  if(!preflight.value||!data.value||(!data.value.platform&&!owner.value))return
+  const bytes=new Blob([JSON.stringify(preflight.value,null,2)],{type:'application/json'})
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(bytes)
+  a.download='station-update-check.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
 const deskRoute=new URLSearchParams(location.search).get('area')
 const initialDesk=deskRoute==='files'||deskRoute==='process'?deskRoute:''
 const area=ref(initialDesk||'runtime')
@@ -222,7 +233,10 @@ function compareRelease(current?:string|null,latest?:string|null){
   }
   return 0
 }
+const pilotName=(id?:string|null)=>active.value.find(s=>s.id===id)?.name||'试用服'
 const oldVersion=(s:Item)=>compareRelease(s.plugin_version,data.value?.plugin.latest)===-1
+const limited=computed(()=>active.value.filter(s=>s.game_kind==='classified'&&compareRelease(s.plugin_version,minimum.value.trim())===-1))
+const unknownVersions=computed(()=>active.value.filter(s=>s.game_kind==='classified'&&compareRelease(s.plugin_version,minimum.value.trim())===null))
 const pluginOnly=(s:Item)=>s.deploy_mode==='mcsm'&&!s.node_version&&s.process_owner!=='managed'&&!s.node_service
 function releaseStatus(current:string|null|undefined,latest:string|null|undefined,online:boolean){
   if(!current)return '版本未上报'
@@ -291,11 +305,11 @@ async function showNode(id:string){
   document.querySelector('.fdetail')?.scrollIntoView({block:'start'})
 }
 function requestNode(d:Inventory,s:Item,batch=false){
-  return api(path+'/'+s.id+'/node-update',{actor:d.actor,current:s.node_version,version:d.nodeLatest,digest:d.nodeDigest,batch,credential:s.credential_revision,cycle:cycleNode(s),revision:s.revision,session:s.game_session})
+  return api(path+'/'+s.id+'/node-update',{actor:d.actor,current:s.node_version,version:d.nodeLatest,digest:d.nodeDigest,batch,pilot:d.pilot?.node,credential:s.credential_revision,cycle:cycleNode(s),revision:s.revision,session:s.game_session})
 }
 async function batchNodes(){
   const d=data.value,targets=eligibleNodes.value
-  if(!d?.platform||sending.value||refreshing.value||!targets.length)return
+  if(!d?.platform||!d.pilot?.node||sending.value||refreshing.value||!targets.length)return
   const plan=targets.map(s=>s.name+' · '+s.id.slice(0,8)+' · '+(cycleNode(s)?'停服更新后自动开服':'保持停服'))
   if(!await StationFeedback.decide('批量更新守护','更新以下 '+targets.length+' 台守护程序至 '+d.nodeLatest+'？更新失败时游戏保持停止。\n\n'+plan.join('\n')))return
   sending.value=true;error.value='';message.value='';nodeResults.value=[]
@@ -305,7 +319,7 @@ async function batchNodes(){
       try{await requestNode(d,s,true);count++}
       catch(e){
         nodeResults.value.push(s.name+' · '+(e as Error).message)
-        if(!(e instanceof ApiError)||e.status!==409)break
+        break
       }
     }
     message.value='守护更新已提交 '+count+' / '+targets.length+' 台。请在守护版本管理中查看安装回报。'
@@ -391,7 +405,7 @@ async function pushPlugin(action:'minimum'|'single'|'all',target?:Item){
   sending.value=true;message.value='';error.value=''
   try{
     const result=await api<{pending:number;manual:number;current:number;skipped:number}>(path+'/plugin-policy',{
-      action,server:target?.id,actor:d.actor,digest:d.plugin.digest,revision:d.plugin.revision,minimum:minimum.value.trim()
+      action,server:target?.id,pilot:d.pilot?.plugin,actor:d.actor,digest:d.plugin.digest,revision:d.plugin.revision,minimum:minimum.value.trim()
     })
     message.value=(action==='minimum'?'版本要求已保存。':'更新检查完成。')+'待节点处理 '+result.pending+'，外部托管 '+result.manual+'，已达标 '+result.current+'，跳过 '+result.skipped+'。'
     await refresh()
@@ -506,6 +520,13 @@ async function submit(){
 }
 </script>
 <style scoped>
+.checklist{margin-block:.75rem;min-width:0;overflow-wrap:anywhere}
+.checklist summary{font-weight:600;cursor:pointer;padding-block:.5rem}
+.checklist dl{margin:.5rem 0;display:grid;gap:.55rem 1rem;grid-template-columns:minmax(5.8rem,auto) minmax(0,1fr);font-size:.9rem}
+.checklist dt{opacity:.8}
+.checklist dd{margin:0}
+.checklist button{margin-block:.5rem}
+@media(max-width:470px){.checklist dl{grid-template-columns:minmax(0,1fr);gap:.1rem}.checklist dt{margin-top:.5rem}}
 .releaseBox{display:grid;gap:.75rem;margin:1rem 0}
 .releaseBox h2{margin:0}
 @media(max-width:640px){.releaseBox>.fline>.fexpand{flex-basis:100%}}
@@ -545,13 +566,23 @@ async function submit(){
         <div class="fexpand"><h2>插件版本管理</h2><small>Classified Site · {{data.plugin.latest?'签名版本 '+data.plugin.latest:'缺少有效签名包'}} · 最低要求 {{data.plugin.minimum||'未开启'}}</small></div>
         <button v-if="pending" @click="search='';stateFilter='updates'">待更新 {{pending}} 服</button>
         <button id="pluginPackage" :disabled="downloading||!data.plugin.digest" @click="downloadRelease('plugin')">下载插件更新包</button>
-        <button class="danger" id="forceAll" :disabled="sending||!data.plugin.latest" @click="pushPlugin('all')">批量更新游戏插件</button>
+        <button class="danger" id="forceAll" :disabled="sending||refreshing||!data.plugin.latest||!data.pilot?.plugin" @click="pushPlugin('all')">批量更新游戏插件</button>
       </div>
       <div class="fline">
         <label for="pluginMinimum">最低插件版本</label>
         <input id="pluginMinimum" v-model="minimum" maxlength="32" placeholder="留空关闭最低要求">
         <button :disabled="sending||minimum.trim()===(data.plugin.minimum||'')" @click="pushPlugin('minimum')">保存并执行</button>
       </div>
+      <div v-if="minimum.trim()&&minimum.trim()!==(data.plugin.minimum||'')" aria-live="polite">
+        <small v-if="compareRelease(minimum.trim(),minimum.trim())!==0">请填写三段或四段数字版本号。</small>
+        <template v-else>
+          <strong>低于要求 {{limited.length}} 服</strong>
+          <small v-if="limited.length">{{ limited.map(s=>s.name).join('、') }}</small>
+          <small v-if="unknownVersions.length">版本待核对 {{unknownVersions.length}} 服 · {{ unknownVersions.map(s=>s.name).join('、') }}</small>
+        </template>
+      </div>
+      <small v-if="data.pilot?.plugin">插件试用已验版 · {{pilotName(data.pilot.plugin)}}</small>
+      <small v-else>批量更新前，请在下方选择一台独立守护服，单独更新插件，等待重新启动并验版。</small>
       <small>批量更新仅处理节点守护的旧版服。外部托管服由服主手动替换，或绑定 MCSManager 后单独更新。两种接入方式均须达到最低版本。未达标的服仅开放插件更新。</small>
     </section>
     <section v-if="data?.platform&&!bin&&!inDesk" class="fbox releaseBox">
@@ -560,8 +591,10 @@ async function submit(){
           <small>{{data.nodeLatest&&data.nodeDigest?'签名版本 '+data.nodeLatest:'暂无签名更新包'}} · 在用 {{guardians.length}} 台 · 旧版 {{oldNodes.length}} 台 · 更新中 {{guardians.filter(nodeBusy).length}} 台</small>
         </div>
         <button id="nodePackage" :disabled="downloading||!data.nodeDigest" @click="downloadRelease('node')">下载守护更新包</button>
-        <button id="batchNodes" :disabled="sending||refreshing||!eligibleNodes.length" @click="batchNodes">批量更新守护程序（{{eligibleNodes.length}}）</button>
+        <button id="batchNodes" :disabled="sending||refreshing||!eligibleNodes.length||!data.pilot?.node" @click="batchNodes">批量更新守护程序（{{eligibleNodes.length}}）</button>
       </div>
+      <small v-if="data.pilot?.node">守护试用已验版 · {{pilotName(data.pilot.node)}}</small>
+      <small v-else>批量更新前，请在下方选一台守护服，单独更新守护并等待验版。</small>
       <small>仅更新在线且支持签名升级的旧版守护。空服等待开局时可自动停服并恢复，已停服的保持停止。跳过外部托管、维护、暂停和任务冲突的服。</small>
       <div v-if="nodeResults.length" role="alert"><small v-for="result in nodeResults" :key="result">{{result}}</small></div>
       <details v-if="guardians.length" class="nodeRoster">
@@ -652,6 +685,14 @@ async function submit(){
             <small v-if="row.mcsm&&row.offer&&!row.panel_busy">{{row.offer.hint}}</small>
             <small v-else-if="!row.mcsm&&row.offer&&!needsUpdate(row)">{{row.offer.ready?'发现签名新版本，安装前会自动备份当前插件。':row.offer.hint}}</small>
             <small v-else-if="row.plugin_target">{{progress(row)}}</small>
+            <details class="checklist" v-if="preflight&&(data.platform||owner)&&!row.update_only">
+              <summary>更新前检查与诊断</summary>
+              <dl>
+                <template v-for="(value,label) in preflight" :key="label"><dt>{{label}}</dt><dd>{{value}}</dd></template>
+              </dl>
+              <small>仅保存上方内容。执行更新时中心会重新核对条件。</small>
+              <button type="button" @click="savePlan">下载诊断记录</button>
+            </details>
             <small v-if="!row.update_only&&needsUpdate(row)&&row.plugin_source!=='owner'">等待新版回报期间，实时游戏指令受限。</small>
             <button v-if="owner&&!row.panel_busy&&!row.offer?.ready&&(row.update_only||needsUpdate(row)||row.offer&&(row.mcsm||row.process_owner==='platform'))" @click="open('files')">下载插件更新文件</button>
             </div>

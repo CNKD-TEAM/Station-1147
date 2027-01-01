@@ -11,6 +11,7 @@ import { api, ApiError, type Action, type Row, type Snapshot, type Server } from
 import ActionDialog from './ActionDialog.vue'
 import Profile from './Profile.vue'
 import Directory from './Directory.vue'
+import PlayerIdentity from './PlayerIdentity.vue'
 import './profile.css'
 
 const data=ref<Snapshot>()
@@ -21,6 +22,7 @@ const server=ref(''), search=ref(''), team=ref(''), status=ref(''), page=ref(1)
 const target=ref<{row:Row,action:Action}>()
 const route=ref(location.hash)
 const directory=computed(()=>route.value==='#/players')
+const directoryVisited=ref(false)
 const profile=computed(()=>route.value.match(/^#\/player\/([0-9a-f-]{36})\/(\d+)(\?from=directory)?$/))
 const revision=ref(0)
 const permissionKey=computed(()=>[data.value?.actor,data.value?.scope,...servers.value.map(s=>s.id).sort()].join('/'))
@@ -44,13 +46,35 @@ const stale=computed(()=>selected.value.filter(s=>!fresh(s)))
 const all=computed(()=>valid.value.flatMap(s=>s.players.map(p=>({...p,server:s}))))
 const online=computed(()=>servers.value.filter(fresh).flatMap(s=>s.players.map(p=>({...p,server:s}))))
 const teams=computed(()=>Array.from(new Set(all.value.map(p=>p.team).filter((s):s is string=>!!s))))
+const order=ref('server')
+const compare=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'})
+const normalize=(text?:string|null)=>(text||'').normalize('NFKC').trim().toLowerCase()
+const namesakes=computed(()=>{
+  const first=new Map<string,string>(),duplicates=new Set<string>()
+  for(const p of all.value){
+    const name=normalize(p.nickname)
+    if(!name)continue
+    if(first.has(name)&&first.get(name)!==p.uid)duplicates.add(name)
+    else first.set(name,p.uid)
+  }
+  return duplicates
+})
 const filtered=computed(()=>{
-  const q=search.value.trim().toLowerCase()
-  return all.value.filter(p=>{
-    const matches=/^\d+$/.test(q)?p.uid===q:p.nickname.toLowerCase().includes(q)
-    return matches && (!team.value||team.value===p.team) &&
-      (!status.value||status.value===(p.ambiguous?'multiple':p.isProtected?'protected':'regular'))
+  const term=normalize(search.value)
+  const uid=term.match(/^uid\s*[:#]?\s*(\d+)$/)?.[1]
+  const words=term.split(/\s+/).filter(Boolean)
+  const results=all.value.filter(p=>{
+    if(team.value&&team.value!==p.team)return false
+    if(status.value&&status.value!==(p.ambiguous?'multiple':p.isProtected?'protected':'regular'))return false
+    if(uid)return p.uid===uid
+    if(/^\d+$/.test(term))return p.uid===term||normalize(p.nickname)===term
+    if(!term)return true
+    const fields=[p.nickname,p.team,p.role,p.location,p.server.name].map(normalize)
+    return words.every(word=>p.uid===word||fields.some(f=>f.includes(word)))
   })
+  const by=(p:Row)=>order.value==='uid'?p.uid:order.value==='name'?p.nickname:order.value==='team'?p.team||'未分配':p.server.name
+  return results.sort((a,b)=>Number(b.uid===term)-Number(a.uid===term)||compare.compare(by(a),by(b))||
+    compare.compare(a.uid,b.uid)||compare.compare(a.server.id,b.server.id)||compare.compare(a.session,b.session))
 })
 const size=20
 const pages=computed(()=>Math.max(1,Math.ceil(filtered.value.length/size)))
@@ -61,7 +85,8 @@ function waitingForRole(p:Row) {
 }
 const storageKey=()=> 'cnkd:live:'+data.value?.scope+':'+data.value?.role
 function reset(){search.value='';team.value='';status.value='';page.value=1}
-function choose(){reset();sessionStorage.setItem(storageKey(),server.value)}
+function choose(){team.value='';page.value=1;sessionStorage.setItem(storageKey(),server.value)}
+function clearLive(){reset();order.value='server';server.value='';choose()}
 function lock(p:Row){
   if (error.value) return '等待重新连接中心'
   if (!p.server.connected) return '节点已断开'
@@ -111,10 +136,12 @@ async function logout(){
 let scroll=0, focus:HTMLElement|null=null
 function remember(){scroll=window.scrollY;focus=document.activeElement as HTMLElement}
 async function changeRoute(){
+  const returning=!!profile.value
+  if(directory.value)directoryVisited.value=true
   route.value=location.hash;menu.value=false;notice.value=''
   if(!profile.value) target.value=undefined
   await nextTick()
-  if(profile.value) window.scrollTo(0,0)
+  if(profile.value||!returning) window.scrollTo(0,0)
   else {window.scrollTo(0,scroll);focus?.focus({preventScroll:true})}
 }
 function resume(){now.value=Date.now();if(!document.hidden && (auto.value||denied.value))refresh()}
@@ -166,7 +193,11 @@ onUnmounted(()=>{
     <main>
       <header>
         <button class="toggle plain" aria-label="展开导航" @click="menu=true"><Menu/></button>
-        <h1>{{profile?'玩家档案':directory?'玩家目录':'实时玩家'}}</h1>
+        <h1 v-if="!profile&&can('penalty.read')" class="player-views" aria-label="玩家列表切换">
+          <a href="#/live" :aria-current="!directory?'page':undefined">实时玩家</a>
+          <a href="#/players" :aria-current="directory?'page':undefined">玩家目录</a>
+        </h1>
+        <h1 v-else>{{profile?'玩家档案':directory?'玩家目录':'实时玩家'}}</h1>
         <div class="sync"><span :class="['dot',{off:error||!auto}]"></span>
           {{error?'连接中断':!auto?'已暂停刷新':'名单更新于 '+new Date(last).toLocaleTimeString('zh-CN',{hour12:false})}}
         </div>
@@ -176,7 +207,7 @@ onUnmounted(()=>{
       <div class="wrap">
         <div class="alert" v-if="error" role="alert"><CircleAlert/>{{error}} 即时操作暂不可用。</div>
         <div v-if="notice" class="alert success" role="status">{{notice}}<button class="plain" aria-label="关闭消息" @click="notice=''"><X/></button></div>
-        <div v-if="can('penalty.read') && (directory||profile?.[3])" v-show="directory">
+        <div v-if="can('penalty.read') && (directoryVisited||directory||profile?.[3])" v-show="directory">
           <Directory :key="permissionKey" :servers="servers" :active="directory" :revision="revision"
             :roster="servers.map(s=>s.id+(fresh(s)?s.players.map(p=>p.session+p.nickname).join(','):'?')).join('/')" @remember="remember"/>
         </div>
@@ -200,10 +231,10 @@ onUnmounted(()=>{
           <div class="alert" v-if="stale.length">
             <CircleAlert/><div v-for="s in stale" :key="s.id">{{s.name}} · {{s.seen?'名单已过期':'暂无插件回报'}}</div>
           </div>
-          <section class="card">
+          <section class="card players-live">
             <div class="filters">
               <label class="find"><Search/><input id="query" type="search" v-model="search" @input="page=1"
-                 aria-label="搜索玩家" placeholder="搜索昵称或完整 UID"></label>
+                 aria-label="搜索昵称、UID、服名、阵营、角色或房间" placeholder="昵称、UID、角色或房间" maxlength="100"></label>
               <select aria-label="逻辑服" v-model="server" @change="choose">
                 <option value="">全部授权服</option>
                 <option v-for="s in servers" :key="s.id" :value="s.id">{{s.name}} · {{!s.connected?'节点离线':fresh(s)?s.players.length+' 人':'待回报'}}</option>
@@ -216,29 +247,34 @@ onUnmounted(()=>{
                 <option value="">全部状态</option><option value="regular">普通在线</option>
                 <option value="protected">管理保护</option><option value="multiple">多会话</option>
               </select>
-              <button class="plain" @click="reset">重置</button>
+              <select aria-label="玩家排序" v-model="order" @change="page=1">
+                <option value="server">按所在服</option><option value="uid">按 UID</option>
+                <option value="name">按昵称</option><option value="team">按阵营</option>
+              </select>
+              <button class="plain" @click="clearLive">重置</button>
+              <small v-if="search||team||status" class="player-results" role="status">匹配 {{filtered.length}} / {{all.length}} 条在线记录</small>
             </div>
             <table v-if="visible.length" aria-label="在线玩家">
               <thead><tr><th>玩家 / UID</th><th>所在服 / 房间</th><th>阵营 / 角色</th><th>状态</th><th>快捷操作</th></tr></thead>
               <tbody id="roster">
-                <tr v-for="p in visible" :key="p.server.id+p.server.boot+p.session" :data-uid="p.uid">
-                  <td><div class="row"><span class="avatar">{{Array.from(p.nickname)[0]||'?'}}</span>
-                    <div><a v-if="can('penalty.read')" class="nick" @click="remember" :href="'#/player/'+p.server.id+'/'+p.uid">{{p.nickname||'未命名'}}</a>
-                      <b v-else>{{p.nickname||'未命名'}}</b><small>UID {{p.uid}}</small></div></div></td>
+                <tr v-for="p in visible" :key="[p.server.id,p.server.boot,p.session,p.uid].join('/')" :data-uid="p.uid">
+                  <td><PlayerIdentity :nickname="p.nickname" :uid="p.uid" :duplicate="namesakes.has(normalize(p.nickname))"
+                    :href="can('penalty.read')?'#/player/'+p.server.id+'/'+p.uid:undefined" @remember="remember"/></td>
                   <td data-label="所在服">{{p.server.name}}<small>{{p.location || (waitingForRole(p)?'等待开局':p.role==='Spectator'?'观战中':'位置未上报')}}</small></td>
                   <td data-label="阵营 / 角色">
                     <template v-if="waitingForRole(p)">等待分配<small>本局尚未开始</small></template>
                     <template v-else-if="p.ambiguous">多会话<small>无法确认角色</small></template>
                     <template v-else>{{p.team||'阵营未上报'}}<small>{{p.role||'角色未上报'}}</small></template>
                   </td>
-                  <td><span v-if="p.isProtected" class="badge protected"><ShieldCheck/>{{can('member.override')?'管理员 · 已授权':'管理保护'}}</span>
-                    <span v-else class="badge"><Radio/>{{p.ambiguous?'多会话':'在线'}}</span></td>
-                  <td><div class="actions">
+                  <td><span v-if="p.ambiguous" class="badge protected">多会话</span>
+                    <span v-else-if="p.isProtected" class="badge protected"><ShieldCheck/>{{can('member.override')?'管理员 · 已授权':'管理保护'}}</span>
+                    <span v-else class="badge"><Radio/>在线</span></td>
+                  <td><div class="actions" role="group" :aria-label="p.nickname+' UID '+p.uid+' 的操作'">
                     <a v-if="can('penalty.read')" @click="remember" :href="'#/player/'+p.server.id+'/'+p.uid">档案</a>
                     <button v-if="can('warning.issue')" :disabled="!!lock(p)" @click="target={row:p,action:'warning'}">警告</button>
                     <button class="danger" v-if="can('live.kick')" :disabled="!!lock(p)" @click="target={row:p,action:'kick'}">踢出</button>
                     <button class="danger" v-if="can('ban.issue')" :disabled="!!lock(p)" @click="target={row:p,action:'ban'}">封禁</button>
-                  </div><small v-if="lock(p)&&!p.isProtected">{{lock(p)}}</small>
+                  </div><small v-if="lock(p)&&(p.ambiguous||!p.isProtected||error||!p.server.connected)">{{lock(p)}}</small>
                   <small v-else-if="!can('warning.issue')&&!can('live.kick')&&!can('ban.issue')">当前权限仅可查看</small></td>
                 </tr>
               </tbody>
@@ -246,7 +282,7 @@ onUnmounted(()=>{
             <div class="empty" v-else>
               <UsersRound/>
               <h2>{{!servers.length?'暂无已授权的 Classified Site 逻辑服':!valid.length?'等待有效名单':all.length?'没有匹配的玩家':'当前有效名单中无人在线'}}</h2>
-              <button v-if="all.length" @click="reset">清除筛选</button>
+              <button v-if="all.length||server" @click="clearLive">清除筛选</button>
               <a v-else :href="work('servers')">查看服务器节点</a>
             </div>
             <div class="pager">

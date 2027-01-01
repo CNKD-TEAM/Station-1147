@@ -18,6 +18,16 @@ function walk(p){
    for(const name of fs.readdirSync(abs))walk(p+'/'+name);
    return;
  }
+ if(/^src\/Station\.Center\/wwwroot\/(?:apple-touch-icon|preview\/(?:live|bans|fleet))\.png$/.test(p)||p==='src/Station.Player.Android/res/drawable-xxxhdpi/cnkd.png'){
+   if(st.size>2*1024*1024||!fs.readFileSync(abs).subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')))blocked.push(p);
+   else files.push(p);
+   return;
+ }
+ if(p==='src/Station.Center/wwwroot/favicon.ico'||p==='src/Station.Workbench.Windows/CNKD.ico'){
+   if(st.size>1024*1024||!fs.readFileSync(abs).subarray(0,4).equals(Buffer.from('00000100','hex')))blocked.push(p);
+   else files.push(p);
+   return;
+ }
  if(!/\.(?:js|cjs|mjs|ts|vue|css|html|cs|csproj|ps1|py|java|xml|manifest|svg|json|sql|md|sh|gitignore)$/.test(p)&&!/^src\/Station.Center\/wwwroot\/vendor\/cap\/(?:(?:LICENSE-.+|Apache-2\.0)\.txt|[\w-]+\.wasm)$/.test(p)||/(?:^|\/)(?:appsettings.*\.json|server\.json|secrets\.json)$/i.test(p)){blocked.push(p);return;}
  files.push(p);
  if(p.endsWith('.wasm'))return;

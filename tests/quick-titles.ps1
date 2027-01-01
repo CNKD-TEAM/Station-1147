@@ -68,5 +68,9 @@ INSERT INTO station_identity_member(server_id,uid,group_id) VALUES('$a',789,'$gr
     Set-TitleFixture $a @{action='title.remove';mode='group';groupId=$group;revision=1}
     $member=(Read-TitleFixture $a).members[0]
     Assert-TitleFixture ($member.effective_title -match '自定义' -and $member.effective_rights -contains 'teleport') 'Group edit changed personal title or permission'
+    $null=Invoke-FixtureSql "INSERT INTO station_identity_member(server_id,uid,group_id) SELECT '$a',uid,'$group' FROM generate_series(5001,5501) AS uid"
+    $large=(Read-TitleFixture $a).members
+    Assert-TitleFixture ($large.Count -eq 502 -and $large[-1].uid -eq '5501') 'The directory lost members beyond the first 500'
+    'PASS: all 502 identity members remain searchable'
     'PASS: scoped player names, native and inherited edit/remove/restore, permissions, revision and owner checks, member/group isolation'
 }finally{$tx.Rollback();$c.Dispose()}

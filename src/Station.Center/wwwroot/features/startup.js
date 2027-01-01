@@ -3,7 +3,7 @@
 'use strict';
 async function init(){
     try{await refreshSiteProfile();}
-    catch(error){set('authStatus',error.message);}
+    catch(error){set('authStatus',error.message);window.StationAppeal?.unavailable();}
     const code=params.get('owner')||params.get('aux');
     const role=code?'member':params.get('login')||'owner';
     const fragment=new URLSearchParams(location.hash.slice(1));

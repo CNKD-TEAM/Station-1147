@@ -4,6 +4,7 @@
 import { onMounted, ref, watch, onUnmounted } from 'vue'
 import { ChevronLeft, ChevronRight, Search, BookOpen } from 'lucide-vue-next'
 import { api, time, type Server } from './api'
+import PlayerIdentity from './PlayerIdentity.vue'
 
 type Person = {
   uid:string; nickname:string|null; server_id:string; server_name:string
@@ -16,31 +17,36 @@ const offset=ref(0),more=ref(false),busy=ref(false),error=ref('')
 const rows=ref<Person[]>([])
 const labels={online:'在线',offline:'离线',unknown:'状态未知'}
 let generation=0, timer:number
-async function load(){
+async function load():Promise<void>{
   clearTimeout(timer)
   const id=++generation
   busy.value=true;error.value=''
   try {
-    const params=new URLSearchParams({q:q.value,server:server.value,status:status.value,
+    const term=q.value.trim().replace(/^uid\s*[:：#]?\s*(\d+)$/i,'$1')
+    const params=new URLSearchParams({q:term,server:server.value,status:status.value,
       penalty:penalty.value,offset:String(offset.value)})
     const result=await api<{rows:Person[],more:boolean}>('/workspace/admin/v2/players?'+params)
     if(id!==generation)return
+    if(!result.rows.length&&offset.value>0){offset.value=0;return load()}
     rows.value=result.rows;more.value=result.more
   } catch(e){
     if(id===generation){error.value=(e as Error).message;rows.value=[];more.value=false}
   } finally{if(id===generation)busy.value=false}
 }
-function reset(){q.value='';server.value='';status.value='';penalty.value='';offset.value=0;load()}
+function reset(){q.value='';server.value='';status.value='';penalty.value='';filter()}
 function filter(delay=0){
   ++generation;busy.value=true;clearTimeout(timer);offset.value=0;rows.value=[]
   timer=window.setTimeout(load,delay)
 }
-function step(n:number){offset.value+=n*25;load()}
+function step(n:number){if(busy.value)return;offset.value+=n*25;rows.value=[];load()}
 watch(()=>[props.revision,props.roster],([rev,list],[prev,old])=>{
   if(props.active && (rev!==prev||list!==old))load()
 })
-watch(()=>props.active,active=>{if(active)load()})
-onMounted(load)
+watch(()=>props.active,active=>{
+  if(active)load()
+  else{generation++;clearTimeout(timer);busy.value=false}
+})
+onMounted(()=>{if(props.active)load()})
 onUnmounted(()=>{generation++;clearTimeout(timer)})
 </script>
 
@@ -68,11 +74,10 @@ onUnmounted(()=>{generation++;clearTimeout(timer)})
       <thead><tr><th>玩家 / UID</th><th>最近所在服</th><th>有效警告</th><th>状态</th><th>生效封禁</th><th>档案</th></tr></thead>
       <tbody>
         <tr v-for="p in rows" :key="p.uid" :data-player="p.uid">
-          <td><div class="row"><span class="avatar">{{Array.from(p.nickname||'')[0]||'#'}}</span>
-            <div><a class="nick" :href="'#/player/'+p.server_id+'/'+p.uid+'?from=directory'" @click="emit('remember')">{{p.nickname||'昵称未记录'}}</a>
-            <small>UID {{p.uid}}</small></div></div></td>
+          <td><PlayerIdentity :nickname="p.nickname" :uid="p.uid" @remember="emit('remember')"
+            :href="'#/player/'+p.server_id+'/'+p.uid+'?from=directory'"/></td>
           <td data-label="最近所在服">{{p.last_seen?p.server_name:'未知'}}<small>{{p.last_seen?time(p.last_seen):'仅有管理记录'}}</small></td>
-          <td data-label="有效警告">{{p.warnings}} 条</td>
+          <td data-label="有效警告">{{p.warnings?p.warnings+' 条':'无'}}</td>
           <td><span :class="['badge',{quiet:p.status!=='online'}]">{{labels[p.status]}}</span></td>
           <td data-label="生效封禁" :class="{danger:p.bans}">{{p.bans?p.bans+' 条':'无'}}</td>
           <td><a :href="'#/player/'+p.server_id+'/'+p.uid+'?from=directory'" @click="emit('remember')">查看档案</a></td>

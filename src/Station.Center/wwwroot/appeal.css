@@ -1,0 +1,38 @@
+/* SPDX-FileCopyrightText: 2027 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.appeal-page{--desk-bg:#f4f6fb;--desk-panel:#fff;--desk-line:#dfe3ec;--desk-muted:#536079;--desk-fg:#121b30;--desk-accent:#154ac7;--desk-tint:#eef3ff;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:var(--desk-fg);background:var(--desk-bg);margin:0;padding:0 18px 32px;overflow-wrap:anywhere}
+[data-theme=night] .appeal-page{--desk-bg:#101114;--desk-panel:#1b1d22;--desk-line:#333845;--desk-muted:#b3bed2;--desk-fg:#f4f6fd;--desk-accent:#94baff;--desk-tint:#202e4a}
+.appeal-page *{box-sizing:border-box}
+.appeal-page [hidden]{display:none!important}
+.appeal-page header,.appeal-page main{max-width:710px;margin:auto}
+.appeal-page header,.appeal-page footer,.appeal-controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.appeal-page header{padding:16px 0 24px}
+.appeal-page h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin:.28em 0 .6em;letter-spacing:-.025em}
+.appeal-page h2{margin:0 0 .6em;font-size:1.25rem}
+.appeal-page section{margin:21px 0;padding:clamp(16px,4vw,26px);border:1px solid var(--desk-line);border-radius:18px;background:var(--desk-panel)}
+.appeal-page p{color:var(--desk-muted);margin:.6em 0}
+#appealSite,.appeal-page a,#publicAppeal a{color:var(--desk-accent);font-weight:650;text-decoration:none}
+.appeal-page a:hover,#publicAppeal a:hover{text-decoration:underline}
+.appeal-page label{display:block;margin:16px 0;font-weight:550}
+.appeal-page input,.appeal-page textarea,.appeal-page select{font:inherit;width:100%;border:1px solid var(--desk-line);border-radius:10px;padding:9px 11px;min-width:0;margin-top:4px;background:var(--desk-bg);color:var(--desk-fg)}
+.appeal-page input,.appeal-page textarea{font-weight:400;display:block}
+.appeal-page textarea{resize:vertical}
+.appeal-page button,#signIn #publicAppeal button,#appealLanguage{font:inherit;cursor:pointer;max-width:100%;width:auto;min-height:44px;margin:0;border:0;border-radius:10px;padding:8px 12px;background:var(--desk-tint);color:var(--desk-accent);font-weight:600;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.appeal-page #copyDraft{background:#2257d8;color:white;width:100%;padding:12px}
+#publicAppeal{overflow-wrap:anywhere;min-width:0}
+#publicAppeal summary{padding:9px 0;line-height:1.55;min-height:44px}
+#signIn #publicAppeal{padding:6px 14px}
+#publicAppeal[open] summary{padding-bottom:12px}
+#publicAppeal .appeal-controls{font-size:14px;margin:6px 0}
+#signIn #publicAppeal .appeal-controls select{max-width:100%;width:auto;flex:1 1 105px;min-width:0}
+#signIn #publicAppeal p{color:var(--desk-fg);font-size:14px;line-height:1.65}
+.contact-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 0;color:var(--desk-fg);font-size:14px}
+.contact-line+.contact-line{border-top:1px solid var(--desk-line)}
+.contact-line>div{flex:1 1 126px;min-width:0}
+.contact-line small{display:block;font-size:13px;color:var(--desk-muted)}
+.contact-line bdi{font-size:16px;overflow-wrap:anywhere;word-break:break-word;user-select:text}
+#publicChannels>.contact-line a{padding:11px 2px}
+#appealResult{font-size:14px;color:var(--desk-fg)}
+#appealManual{max-width:100%;width:100%}
+.appeal-page footer{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media(max-width:480px){.appeal-page{padding:0 14px 16px}.appeal-page header{padding:12px 0 18px}.appeal-page section{margin:16px 0}.contact-line{justify-content:flex-end}.contact-line>div{flex:1 1 92px;margin-right:auto}#signIn #publicAppeal summary{font-size:15px}}

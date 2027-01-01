@@ -171,6 +171,7 @@ static class Fleet
             !Equals(row["credential_revision"],expectedKey)||!body.TryGetProperty("revision",out var expected)||
             expected.ValueKind!=JsonValueKind.Number||!expected.TryGetInt64(out var expectedRevision)||!Equals(row["revision"],expectedRevision)))
             throw new Problem(409,"批量更新条件已变化，已跳过该服");
+        if(batch.ValueKind==JsonValueKind.True)await BatchPilot.Check(c,body,true);
         bool cycle=body.TryGetProperty("cycle",out var flag)&&flag.ValueKind==JsonValueKind.True;
         if(cycle&&(row["maintenance"] is true||row["restart_paused"] is true||row["process_control_v2"] is not true||
             row["process_status"] is not "running"||row["desired_process"] is not "running"||row["players"] is not 0||
@@ -302,7 +303,8 @@ static class Fleet
             WHERE a.disabled_at IS NULL AND l.owner_enabled ORDER BY w.name,w.id
             """):[];
         var teams=a.Platform?await Query(Db(h),TeamQuery+" ORDER BY t.name"):[];
-        return Results.Ok(new{a.Role,a.Platform,a.Name,actor=a.Id,rows,grants,spaces,teams,nodeLatest=NodeRelease(config,out _),nodeDigest=NodeUpdates.Latest?.Digest,plugin=await PluginPolicy.Read(Db(h))});
+        var pilot=a.Role=="platform"&&a.Platform?await BatchPilot.Current(Db(h)):null;
+        return Results.Ok(new{a.Role,a.Platform,a.Name,actor=a.Id,rows,grants,spaces,teams,pilot,nodeLatest=NodeRelease(config,out _),nodeDigest=NodeUpdates.Latest?.Digest,plugin=await PluginPolicy.Read(Db(h))});
     }
 
     const string TeamQuery="""

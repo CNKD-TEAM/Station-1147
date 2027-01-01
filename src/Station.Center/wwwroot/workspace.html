@@ -4,6 +4,11 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/station-mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script defer src="/client-update.js?v=6411"></script>
+  <link rel="stylesheet" href="/client-update.css?v=6411">
+  <script src="/client-runtime.js?v=6411"></script>
   <script src="/appearance.js?v=630"></script>
   <script src="/compat.js?v=612"></script>
   <script src="/duration.js?v=617" defer></script>
@@ -12,12 +17,13 @@
   <meta name="referrer" content="no-referrer">
   <title>站点 1147 · 管理平台</title>
   <link rel="stylesheet" href="/workspace.css?v=610">
-  <script defer src="/portal.js?v=630"></script>
+  <script defer src="/portal.js?v=6401"></script>
   <script src="/title-palette.js?v=514" defer></script>
   <script src="/cap-widget-config.js" defer></script>
   <script src="/vendor/cap/cap.min.js" defer></script>
   <script src="/player-identity.js?v=513" defer></script>
-  <script src="/workspace.js?v=6321" defer></script>
+  <script src="/appeal.js?v=6414" defer></script>
+  <script src="/workspace.js?v=6411" defer></script>
   <script src="/native-migration.js?v=6321" defer></script>
   <link rel="stylesheet" href="/native-migration.css?v=610">
   <script src="/workspace-operations.js?v=6321" defer></script>
@@ -27,38 +33,42 @@
   <script defer src="/features/settings.js?v=6321"></script>
   <script defer src="/features/accounts.js?v=6321"></script>
   <script defer src="/features/teams.js?v=6321"></script>
-  <script defer src="/features/titles.js?v=6321"></script>
-  <script defer src="/features/live.js?v=6321"></script>
+  <script defer src="/features/titles.js?v=6401"></script>
+  <script defer src="/features/live.js?v=6401"></script>
   <script defer src="/features/cases.js?v=6321"></script>
-  <script defer src="/features/appeals.js?v=6321"></script>
-  <link rel="stylesheet" href="/features/appeals.css?v=6311">
+  <script defer src="/features/appeals.js?v=6414-6321"></script>
+  <link rel="stylesheet" href="/features/appeals.css?v=6414">
   <script defer src="/features/governance.js?v=6321"></script>
   <script defer src="/features/archive.js?v=6321"></script>
   <script defer src="/features/timeline.js?v=91801"></script>
   <script defer src="/features/audit.js?v=6321"></script>
-  <link rel="stylesheet" href="/community.css?v=635">
+  <link rel="stylesheet" href="/community.css?v=6413">
   <script defer src="/features/ban-desk.js?v=6321"></script>
-  <script defer src="/features/community.js?v=91901"></script>
+  <script defer src="/features/community.js?v=6412"></script>
+  <script defer src="/features/restrictions.js?v=6412"></script>
+  <script defer src="/features/title-list.js?v=6401"></script>
   <script defer src="/features/branches.js?v=91901"></script>
-  <script defer src="/features/startup.js?v=6321"></script>
-  <link rel="stylesheet" href="/portal.css?v=632">
+  <script defer src="/features/startup.js?v=6411"></script>
+  <link rel="stylesheet" href="/portal.css?v=6411">
   <link rel="stylesheet" href="/workbench.css?v=611">
   <link rel="stylesheet" href="/night.css?v=623">
   <link rel="stylesheet" href="/translation.css?v=619">
   <link rel="stylesheet" href="/penalty-history.css?v=622">
   <script src="/features/translation.js?v=6321" defer></script>
   <link rel="stylesheet" href="/evidence.css?v=6321">
-  <link rel="stylesheet" href="/station-theme.css?v=6322">
+  <link rel="stylesheet" href="/station-theme.css?v=6411">
+  <link rel="stylesheet" href="/appeal.css?v=6411">
 <link rel="stylesheet" href="/feedback.css?v=6321">
   <script src="/feedback.js?v=6321"></script>
   <script src="/evidence.js?v=6321"></script>
+  <link rel="stylesheet" href="/features/title-list.css?v=6401">
   </head>
 <body>
   <div id="signIn" class="auth-shell" hidden>
     <div class="identity-panel">
-      <a class="wordmark" href="/workspace.html"><span class="station-mark">11<span>47</span></span><span data-site-name>站点 1147</span></a>
+      <a class="wordmark" href="/" aria-label="返回官网首页"><img width="36" height="36" src="/station-mark.svg" alt="CNKD"><span data-site-name>站点 1147</span></a>
       <div class="identity-content">
-        <div class="edition-line">STATION　/　CONSOLE　　D.6.3</div>
+        <div class="edition-line">STATION　/　CONSOLE　　D.6.4</div>
         <h1 id="entryHeading">管理工作台</h1>
         
       </div>
@@ -69,9 +79,20 @@
         <p id="siteDescription">管理游戏服、权限组和管理成员。</p>
         <p id="siteAnnouncement" class="notice" role="status"></p>
         <p id="siteMaintenance" class="notice" role="status"></p>
-        <details id="publicAppeal"><summary>玩家申诉与联系方式</summary>
-          <p>全局封禁由中心复核。请提供游戏 UID、服务器、处罚时间和证据，也可请所在服服主或获授权的管理成员代交申诉。本服处罚请联系对应服主。</p>
-          <p id="publicChannels"></p>
+        <details id="publicAppeal"><summary data-i18n="title">玩家申诉与联系方式</summary>
+          <div class="appeal-controls">
+            <select id="appealLanguage" aria-label="Language" hidden></select>
+            <button type="button" data-appeal-close data-i18n="close">收起</button>
+          </div>
+          <p data-i18n="who">全局封禁由中心复核。本服处罚请联系对应服主。</p>
+          <p data-i18n="what">请准备游戏 UID、服名、处罚时间、申诉理由和相关证据。</p>
+          <div id="publicChannels" aria-live="polite"></div>
+          <div role="status" id="appealResult"></div>
+          <textarea id="appealManual" aria-label="Copy" readonly hidden></textarea>
+          <div class="appeal-controls">
+            <a href="/appeal.html?from=login" data-i18n="guide" id="appealGuide">填写申诉说明</a>
+            <button type="button" data-appeal-close data-i18n="back">返回登录</button>
+          </div>
         </details>
         <div class="auth-nav" aria-label="登录身份">
           <button type="button" id="platformEntry">中心管理与运维</button>
@@ -101,14 +122,15 @@
         </form>
         <p id="authStatus" class="notice" role="status"></p>
         <div id="roleAlternatives" class="role-alternatives" hidden></div>
-        <div class="site-links" data-download><a href="/downloads/?v=630">下载管理端 · D.6.3</a><span>Windows · Android</span></div>
+        <div class="site-links" data-download><a href="/downloads/?v=640">下载管理端 · D.6.4</a><span>Windows · Android</span></div>
+        <p class="site-links" data-client-update hidden><a href="/client-update.html?from=login">检查客户端更新</a></p>
         <div id="siteLinks" class="site-links"></div>
       </div>
     </main>
   </div>
   <div id="console" class="shell" hidden>
     <aside class="side">
-      <div class="side-top"><a class="wordmark" href="/workspace.html"><span class="station-mark">11<span>47</span></span><span data-site-name>站点 1147</span></a><button type="button" id="mobileMenu" aria-expanded="false" aria-controls="nav">全部功能</button></div>
+      <div class="side-top"><a class="wordmark" href="/workspace.html"><img width="36" height="36" src="/station-mark.svg" alt="CNKD"><span data-site-name>站点 1147</span></a><button type="button" id="mobileMenu" aria-expanded="false" aria-controls="nav">全部功能</button></div>
       <div class="context"><small id="contextRole"></small><strong id="contextName"></strong></div>
 
       <label id="contextSelector" hidden>服主管理范围<select id="contextChoice"></select></label>
@@ -122,6 +144,7 @@
         <p id="status" class="notice" role="status"></p>
         <section id="home">
           <div class="surface" id="myDuties" hidden></div>
+          <p data-client-update hidden><a href="/client-update.html">检查客户端更新</a></p>
           <div class="status-line">
             <div><div id="scopeHeading"></div><strong id="attentionSummary"></strong><button type="button" id="jumpStatus">查看状态 ›</button></div>
             
@@ -142,7 +165,7 @@
           <div class="quick-panel"><div class="quick-title"><h2>快速访问</h2><button type="button" id="editQuick">自定义</button></div><div id="quickGrid"></div></div>
           <details class="other-tools"><summary>更多管理工具</summary><div class="mt-head"><h2 class="action-heading">管理工具</h2><button type="button" id="mtOpen">多语言翻译</button></div>
           <div id="homeActions" class="home-actions"></div></details>
-          <p data-download><a href="/downloads/?v=630">下载 Windows 或安卓管理端 · D.6.3</a></p>
+          <p data-download><a href="/downloads/?v=640">下载 Windows 或安卓管理端 · D.6.4</a></p>
           <p id="accessHelp" class="notice" role="status"></p>
           <div id="homeActivity" class="surface" hidden><h2>最近站点操作</h2><div id="homeEvents"></div></div>
           <div id="entryPanel" class="surface entry-share" hidden>
@@ -220,9 +243,10 @@
         </section>
         <section id="online" hidden>
           <div class="surface">
+            <div class="section-toolbar"><h2 id="titleEdit">编辑玩家身份</h2><button id="browseTitles" type="button">返回称号列表</button></div>
             <div class="online-header">
               <label>当前逻辑服<select id="onlineServer"></select></label>
-              <label>搜索昵称或 UID<input id="onlineSearch" type="search" maxlength="80" placeholder="输入昵称或数字 UID"></label>
+              <label>查找在线玩家<input id="onlineSearch" type="search" maxlength="80" placeholder="昵称、UID 或房间"></label>
               <button id="onlineRefresh">刷新名单</button>
             </div>
             <form id="onlineBroadcast" class="online-header" hidden><label>游戏广播<input id="onlineBroadcastText" maxlength="180" required></label><button type="submit">发送广播</button></form>
@@ -324,7 +348,7 @@
           <form class="surface" id="branchForm">
             <div class="section-toolbar"><h2 id="branchHeading">新建分服组</h2><span id="branchCount" class="tag"></span></div>
             <div class="community-fields">
-              <label>社区或分服组名称<input id="branchName" placeholder="例如 示例组" maxlength="48" required></label>
+              <label>社区或分服组名称<input id="branchName" placeholder="例如 示例分服" maxlength="48" required></label>
               <label>主服<select required id="branchLeader"></select></label>
             </div>
             <fieldset><legend>选择分服</legend><div id="branchMembers" class="branch-options"></div></fieldset>
@@ -341,16 +365,25 @@
           </form>
         </section>
         <section id="titleList" hidden>
-          <div class="surface">
-            <div class="section-toolbar"><h2 id="titleCount" aria-live="polite">已有头衔</h2><button type="button" class="primary" id="newTitle">添加头衔</button></div>
-            <div class="community-fields">
-              <label>逻辑服<select id="titleListServer"></select></label>
-              <label>来源<select id="titleOrigin"><option value="">全部来源</option><option value="personal">本服成员</option><option value="group">身份组</option><option value="native">本服 admins.ini</option><option value="inherited">主服继承</option></select></label>
-              <label>搜索头衔<input type="search" id="titleFilter" placeholder="UID、昵称、身份组或头衔"></label>
+          <div class="surface titles-surface">
+            <div class="titles-top"><label>逻辑服<select id="titleListServer"></select></label>
+              <div class="titles-context"><strong id="titleDelivery" role="status"></strong><button id="titleCheck" type="button">检查同步</button></div>
+              <button type="button" class="primary" id="newTitle">添加玩家称号</button></div>
+            <details id="titleSources"><summary id="titleSourceLabel">来源与同步范围</summary><div id="titleScope"></div></details>
+            <div class="titles-tabs" role="group" aria-label="查看称号">
+              <button type="button" id="titlePlayers" aria-pressed="true">玩家称号</button>
+              <button type="button" id="titleGroups" aria-pressed="false">身份组</button>
+              <button type="button" id="titleRemoved" aria-pressed="false">可恢复</button>
             </div>
-            <div class="row-actions"><button type="button" id="titleRemoved" aria-pressed="false">已移除</button></div>
-            <div id="titleScope" aria-live="polite"></div>
-            <div id="titleRows" class="community-list"></div>
+            <div class="titles-query">
+              <input type="search" id="titleFilter" placeholder="搜索昵称、UID、称号或身份组" aria-label="搜索昵称、UID、称号或身份组">
+              <select aria-label="称号来源" id="titleOrigin"><option value="">全部来源</option><option value="custom">个人设置</option><option value="assigned">跟随身份组</option><option value="native">本服游戏配置</option><option value="inherited">主服继承</option></select>
+              <select id="titleGroupFilter" aria-label="本服身份组"><option value="">全部身份组</option></select>
+              <button id="titleClear" type="button">重置</button>
+            </div>
+            <p id="titleCount" aria-live="polite"></p>
+            <div id="titleRows"></div>
+            <div id="titlePager" hidden><button id="titlePrev" type="button">上一页</button><span id="titlePage"></span><button id="titleNext" type="button">下一页</button></div>
           </div>
         </section>
         <dialog class="player-dialog" id="quickTitle" aria-labelledby="quickHeading">
@@ -358,7 +391,7 @@
             <h2 id="quickHeading">修改头衔</h2>
             <strong id="quickTarget"></strong>
             <p id="quickImpact"></p>
-            <div class="title-sample" id="quickPreview"></div>
+            <div id="quickOriginal" hidden></div><div class="title-sample" id="quickPreview"></div>
             <div id="quickFields">
               <label>头衔文字<input id="quickText" autocomplete="off" maxlength="192"></label>
               <div class="row-actions">
@@ -368,7 +401,7 @@
                 <button type="button" id="quickGradient">渐变</button>
                 <button type="button" id="quickRainbow">彩虹</button>
               </div>
-              <small>选中文字可局部上色，最多 48 个可见字符。</small>
+              <small>可选中文字局部上色　<span id="quickLimit"></span></small>
             </div>
             <p role="alert" id="quickError"></p>
             <div class="row-actions"><button type="button" id="quickCancel">取消</button><button id="quickSubmit" class="primary">保存</button></div>
@@ -378,18 +411,18 @@
           <form id="headForm" class="surface">
             <div class="online-header">
               <label>当前逻辑服<select id="headServer"></select></label>
-              <label>编辑对象<select id="headMode"><option value="personal">个人头衔</option><option value="group">身份组与权限</option></select></label>
+              <label>编辑对象<select id="headMode"><option value="personal">玩家身份与称号</option><option value="group">身份组与权限</option></select></label>
             </div>
-            <div class="section-toolbar"><h2 id="titleEdit">添加或编辑头衔</h2><button id="browseTitles" type="button">查看头衔列表</button></div>
+            <p id="headSummary" role="status"></p>
             <div class="head-grid">
               <div>
                 <div id="headPerson">
                   <label>游戏 UID<input id="headUid" inputmode="numeric" pattern="[1-9][0-9]{0,18}" placeholder="输入 UID 或选择已有成员" list="knownHeadUids"></label>
                   <datalist id="knownHeadUids"></datalist>
-                  <label>关联管理成员<select id="headAccount"></select></label>
+                  <details id="headBindings"><summary>身份组与游戏权限</summary><label>关联管理成员<select id="headAccount"></select></label>
                   <small id="headAccountHint" class="context-help"></small>
                   <label>游戏身份组<select id="headMemberGroup"></select></label>
-                  <p id="headMemberRights" class="context-help"></p>
+                  </details><p id="headMemberRights" class="context-help"></p>
                 </div>
                 <div id="headGroupField" hidden>
                   <label>选择身份组<select id="headGroup"></select></label>
@@ -397,12 +430,12 @@
                     <label>身份组名称<input id="headGroupName" maxlength="64"></label>
                     <label>身份组 ID（留空自动分配）<input id="headGroupNumber" type="number" min="1" max="2147483647"></label>
                   </div>
-                  <fieldset><legend>游戏内原生权限</legend>
+                  <details id="headGroupRights"><summary>游戏内权限与预留位</summary><fieldset><legend>游戏内原生权限</legend>
                     <div class="checks"><label><input id="headPanelAccess" type="checkbox"> 原生管理面板</label><label><input id="headReservedSlot" type="checkbox"> 预留入服位</label></div>
                     <div id="headNativeRights" class="checks"></div>
-                  </fieldset>
+                  </fieldset></details>
                 </div>
-                <label>头衔文字<input id="headText" maxlength="192" placeholder="例如 合作伙伴"></label>
+                <label>称号文字 <small id="headLimit"></small><input id="headText" maxlength="192" placeholder="例如 合作伙伴"></label>
                 <div id="headPreview" class="head-preview" role="status"></div>
                 <div class="head-modes" role="group" aria-label="上色方式">
                   <button id="headSolid" type="button">单色</button>
@@ -804,12 +837,13 @@
             <div class="appeal-bar">
               <div class="actions" aria-label="工单状态">
                 <button id="appealPending" aria-pressed="true">待复核</button>
+                <button id="appealOther" aria-pressed="false">需他人复核</button>
                 <button id="appealClosed" aria-pressed="false">已处理</button>
               </div>
-              <input id="ticketSearch" type="search" aria-label="筛选最近 100 条申诉" placeholder="玩家、UID、来源或申诉内容" maxlength="100">
+              <input id="ticketSearch" type="search" aria-label="筛选当前工单" placeholder="玩家、UID、来源或申诉内容" maxlength="100">
               <button id="newAppeal" class="primary" hidden>登记申诉</button>
             </div>
-            <p>最近 100 条工单，待复核优先。处理后请通过原渠道回复玩家。</p>
+            <p>优先列出等待最久的申诉，最多显示 100 条。处理后请通过原渠道回复玩家。</p>
             <div id="appealRows"></div><p id="ticketNoMatch" hidden>没有匹配的工单，请尝试其他关键词。</p>
           </div>
         </section>

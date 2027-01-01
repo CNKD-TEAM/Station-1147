@@ -65,3 +65,15 @@
 #botKeys #keyRows{margin-bottom:14px;line-height:1.6}
 #botKeys #keyResult{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
 #botKeys #keyMessage{display:block;margin-top:12px}
+
+.restriction-entry {
+  display: grid;
+  gap: .5rem;
+  padding: 1rem;
+  margin-block: .75rem;
+  border: 1px solid var(--border, #8694a955);
+  border-radius: .875rem;
+  overflow-wrap: anywhere;
+}
+.restriction-entry :is(p,small) { margin: 0; line-height: 1.55; }
+.restriction-entry button { justify-self: start; }

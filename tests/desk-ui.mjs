@@ -11,7 +11,7 @@ const [web,edge,scratch]=process.argv.slice(2)
 const server=createServer(async(req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname
   const json=x=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(x))}
-  if(p==='/workspace/admin/v2/fleet')return json({role:'owner',actor:'test',nodeLatest:'5.18.5',nodeDigest:'mock',teams:[],grants:[],spaces:[],plugin:{revision:1,minimum:'',latest:'0.9.12'},rows:[{id:'s1',name:'示例组1服',game_kind:'classified',process_owner:'platform',deploy_mode:'mcsm',mcsm:false,duty:'owner',ever_connected:true,connected:true,players:2,plugin_version:'0.9.12'},{id:'s3',ever_connected:true,name:'绑定服',game_kind:'classified',plugin_version:'0.9.10',plugin_boot:'fixture',plugin_online:true,connected:true,offer:{ready:true,hint:'通过 MCSManager 更新'},panel_stamp:'fixtureStamp',panel_http:true,process_owner:'platform',deploy_mode:'mcsm',mcsm:true,duty:'owner',players:0,round_state:'waiting'},{id:'s2',name:'示例组2服',game_kind:'classified',process_owner:'managed',node_version:'5.18.4',node_updater:true,connected:true,process_status:'running',desired_process:'running',game_session:'abc',process_control_v2:true,process_ack_revision:2,revision:2,round_state:'waiting',host_boot:1,game_pid:912,recent:true,duty:'owner',ever_connected:true,players:0}]})
+  if(p==='/workspace/admin/v2/fleet')return json({role:'owner',actor:'test',nodeLatest:'5.18.5',nodeDigest:'mock',teams:[],grants:[],spaces:[],plugin:{revision:1,minimum:'',latest:'0.9.12'},rows:[{id:'s1',name:'示例分服1服',game_kind:'classified',process_owner:'platform',deploy_mode:'mcsm',mcsm:false,duty:'owner',ever_connected:true,connected:true,players:2,plugin_version:'0.9.12'},{id:'s3',ever_connected:true,name:'绑定服',game_kind:'classified',plugin_version:'0.9.10',plugin_boot:'fixture',plugin_online:true,connected:true,offer:{ready:true,hint:'通过 MCSManager 更新'},panel_stamp:'fixtureStamp',panel_http:true,process_owner:'platform',deploy_mode:'mcsm',mcsm:true,duty:'owner',players:0,round_state:'waiting'},{id:'s2',name:'示例分服2服',game_kind:'classified',process_owner:'managed',node_version:'5.18.4',node_updater:true,connected:true,process_status:'running',desired_process:'running',game_session:'abc',process_control_v2:true,process_ack_revision:2,revision:2,round_state:'waiting',host_boot:1,game_pid:912,recent:true,duty:'owner',ever_connected:true,players:0}]})
   if(p==='/workspace/admin/v2/fleet/s3/plugin-update'){
     let raw='';for await(const chunk of req)raw+=chunk
     const b=JSON.parse(raw)
@@ -90,9 +90,10 @@ try{
         assert.ok(await evaluate("!key.value&&!document.querySelector('.desk .choice')"))
       }
       else if(path.endsWith('server=s3')){
-        await evaluate("window.confirm=t=>{window.warning=t;return true};document.querySelector('.releaseRow button.primary').click()")
+        await evaluate("document.querySelector('.releaseRow button.primary').click()")
         await wait(350)
-        assert.ok(await evaluate("window.warning?.includes('HTTP')&&window.warning.includes('Station/Backups')"))
+        assert.ok(await evaluate("document.querySelector('.station-choice[open]')?.innerText.includes('HTTP')&&document.querySelector('.station-choice[open]').innerText.includes('Station/Backups')"))
+        await evaluate("document.querySelector('.station-choice .choice-cancel').click()")
       }
       else if(path.endsWith('server=s2')&&!path.includes('files'))assert.ok(await evaluate("document.querySelector('#upgradeNode')?.disabled===false&&document.querySelector('#downloadNode')?.closest('details')?.open===false"))
       else if(path.includes('files'))assert.ok(result[3])

@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2027 CNKD
+# SPDX-License-Identifier: Apache-2.0
+name: Station source and client checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Station.Web/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Check the source export
+        run: |
+          node tests/source-check.cjs > "$RUNNER_TEMP/checks.json"
+          node -e "const r=require(process.env.RUNNER_TEMP+'/checks.json'); console.log(r); if(r.blocked.length)process.exit(1)"
+      - name: Test update decisions and round timing
+        run: |
+          node tests/update-plan.mjs
+          node tests/round-trials.mjs
+      - name: Build local client assets
+        run: |
+          npm --prefix src/Station.Web ci
+          npm --prefix src/Station.Web run build:client -- "$RUNNER_TEMP/client"
+          node tests/client-assets.mjs "$RUNNER_TEMP/client"
+      - name: Build the management center
+        run: dotnet build src/Station.Center/Station.Center.csproj -c Release
+      - name: Check screens with synthetic data
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright-core@1.66.1
+          for file in public-portal client-update review-ui; do
+            mkdir -p "$RUNNER_TEMP/screens"
+            if [ "$file" = public-portal ]; then
+              node tests/public-portal.mjs "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/screens"
+            else
+              node "tests/$file.mjs" "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/client" "$RUNNER_TEMP/screens"
+            fi
+          done

@@ -6,8 +6,8 @@ const screens = {
     home:['工作台','处理当前身份可访问的管理任务。'],
     servers:['游戏服','查看授权范围内的游戏服与节点连接。'],
     online:['在线玩家','查看本服在线名单、当前位置和操作回执。'],
-    titleList:['头衔列表','查看本服设置、游戏原生头衔和从主服继承的头衔。'],
-    titles:['身份头衔','管理本服身份组、原生游戏权限和个人头衔。'],
+    titleList:['称号管理','查看玩家的称号、来源和同步状态。可单独修改显示，保留原有权限。'],
+    titles:['身份与权限','配置玩家与身份组，管理称号样式和游戏权限。'],
     team:['成员与权限组','给成员分配可管理的逻辑服和组内权限。'],
     tools:['治理与日志','选择逻辑服和已授权的管理工具。'],
     operations:['逻辑服管理','警告规则、理由模板、合作关系和节点运维。'],
@@ -135,7 +135,7 @@ function draw(nav,model,open){
             }
             link.textContent=labels[id]||screens[id][0];
             link.prepend(icon(id));
-            link.dataset.keywords=link.textContent+' '+(screens[id]?.join(' ')||'')+(id==='bans'?' 申诉 工单 代申诉 提交全局封禁 解封 误判':'')+(id==='fleet'?' 启动 暂停 重启 回收站 强制更新':id==='servers'?' 安装包 插件 守护程序':'');
+            link.dataset.keywords=link.textContent+(id==='titleList'?' 头衔列表 称号列表 原生头衔 个性称号':id==='titles'?' 身份头衔 头衔编辑 称号管理':'')+' '+(screens[id]?.join(' ')||'')+(id==='bans'?' 申诉 工单 代申诉 提交全局封禁 解封 误判':'')+(id==='fleet'?' 启动 暂停 重启 回收站 强制更新':id==='servers'?' 安装包 插件 守护程序':'');
             group.append(link);
         }
         if(group.childElementCount>1)list.push(group);

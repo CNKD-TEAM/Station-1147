@@ -28,7 +28,7 @@ static partial class IdentityTitles
                    CASE WHEN m.hide_group_title THEN '[]'::jsonb WHEN m.custom_title<>'[]' THEN m.custom_title ELSE COALESCE(g.title,'[]') END AS effective_title
             FROM station_identity_member m LEFT JOIN station_identity_group g ON g.server_id=m.server_id AND g.id=m.group_id
             JOIN station_identity_policy p ON p.server_id=m.server_id AND p.uid=m.uid
-            WHERE m.server_id=@p0 ORDER BY m.uid LIMIT 500
+            WHERE m.server_id=@p0 ORDER BY m.uid
             """,server);
         var palettes=await Query(c,"SELECT id,name,colors FROM station_identity_palette WHERE server_id=@p0 ORDER BY name",server);
         var accounts=await Query(c,"""

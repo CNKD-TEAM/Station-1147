@@ -47,6 +47,9 @@ static class WorkspaceAuth
         auth.MapPost("/send-code", SendCode).RequireRateLimiting("workspace-address");
         auth.MapPost("/signup", SignUp).RequireRateLimiting("workspace-address");
         auth.MapPost("/login", Login).RequireRateLimiting("workspace-address");
+        // Bundled clients use the same in-page challenge and MFA as the web console.
+        auth.MapPost("/client-login", (NpgsqlDataSource db,WorkspaceCaptcha cap,IConfiguration cfg,HttpContext h,JsonElement b) =>
+            LoginCore(db,cap,cfg,h,b,false,packaged:true)).RequireRateLimiting("workspace-address");
         NativeSessions.Map(auth);
         auth.MapPost("/native/login", (NpgsqlDataSource db, WorkspaceCaptcha cap, IConfiguration cfg,HttpContext h,JsonElement b) =>
             LoginCore(db,cap,cfg,h,b,true)).RequireRateLimiting("workspace-address");
@@ -143,7 +146,7 @@ static class WorkspaceAuth
     static Task<IResult> Login(NpgsqlDataSource db,WorkspaceCaptcha captcha,IConfiguration config,HttpContext h,JsonElement b)
         => LoginCore(db,captcha,config,h,b,false);
 
-    static async Task<IResult> LoginCore(NpgsqlDataSource db,WorkspaceCaptcha captcha,IConfiguration config,HttpContext h,JsonElement b,bool native)
+    static async Task<IResult> LoginCore(NpgsqlDataSource db,WorkspaceCaptcha captcha,IConfiguration config,HttpContext h,JsonElement b,bool native,bool packaged=false)
     {
         var email=Email(Input.Text(b,"email",254));
         var password=Input.Text(b,"password",128);
@@ -195,7 +198,7 @@ static class WorkspaceAuth
             return Results.Json(new{error="动态码无效、已使用或尝试次数过多",mfaRequired=true},statusCode:401);
         }
         bool persist=b.TryGetProperty("remember",out var remember)&&remember.ValueKind==JsonValueKind.True;
-        await CreateSession(h,c,account,role,context,site.SessionHours,persist,native&&persist);
+        await CreateSession(h,c,account,role,context,site.SessionHours,persist,(native||packaged)&&persist);
         await AuthAudit(c,h,account,"account.login.success",role);
         await tx.CommitAsync();
         return Results.Ok(new { signedIn=true });

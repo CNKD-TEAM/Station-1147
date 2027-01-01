@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 CNKD
 // SPDX-License-Identifier: FSL-1.1-MIT
 'use strict';
-if(new URL(location.href).searchParams.get('client')==='app'){
+if(window.StationLocal||new URL(location.href).searchParams.get('client')==='app'){
     for(const link of document.querySelectorAll('[data-download]'))link.hidden=true;
 }
 
@@ -72,8 +72,7 @@ async function refreshSiteProfile(){
     for(const span of document.querySelectorAll('[data-site-name]'))span.textContent=siteProfile.siteName;
     document.title=siteProfile.siteName+' · 管理平台';
     set('siteDescription',siteProfile.siteDescription);
-    if(new URLSearchParams(location.search).get('appeal')==='1')el('publicAppeal').open=true;
-    set('publicChannels',[siteProfile.appealContacts,siteProfile.supportEmail].filter(Boolean).join('\n')||'请联系所在服服主，由服主在封禁管理中提交申诉。');
+    window.StationAppeal?.setProfile(siteProfile);
     set('siteAnnouncement',siteProfile.loginAnnouncement);
     set('siteMaintenance',siteProfile.maintenance?siteProfile.maintenanceMessage:'');
     const links=[];
@@ -240,7 +239,7 @@ action('accountForm',async()=>{
         if(state.challenge?.email!==email)throw Error('请先给当前邮箱发送验证码');
         await authRequest('signup',{...data,name:value('name'),code:value('emailCode'),challenge:state.challenge.id});
     }else {
-        try{await authRequest('login',{...data,otp:value('loginOtp')});}
+        try{await authRequest(window.StationLocal?'client-login':'login',{...data,otp:value('loginOtp')});}
         catch(error){
             if(error.mfaRequired){
                 el('mfaLoginField').hidden=false;
@@ -442,6 +441,10 @@ function showScreen(id){
     if(state.active==='online' && id!=='online' && el('onlinePenalty').open)el('onlinePenalty').close();
     if(state.active!==id)document.querySelectorAll('.ban-dialog[open]').forEach(d=>d.close());
     if(state.active!==id&&el('onlineArchive').open)el('onlineArchive').close();
+    if(id!=='titleList'&&state.active==='titleList'){
+        titleListState.run++;
+        if(el('quickTitle').open)el('quickTitle').close();
+    }
     if(state.active==='accounts' && id!=='accounts')closeAccountControl();
     if(state.active==='team'&&id!=='team'){selectedMember=null;el('memberDetails').hidden=true;}
     state.active=id;

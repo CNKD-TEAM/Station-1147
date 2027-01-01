@@ -113,7 +113,9 @@ onMounted(load)
       <div class="metrics">
         <div><small>当前连接</small><b>{{online.length?online.length+' 个在线':offline?'状态未知':'离线'}}</b></div>
         <div><small>有效警告</small><b>{{result.summary.warnings}} 条</b></div>
-        <div><small>生效封禁</small><b :class="{danger:result.summary.bans}">{{result.summary.bans}} 条</b></div>
+        <div><small>生效封禁</small><b :class="{danger:result.summary.bans}">{{result.summary.bans}} 条</b>
+          <a v-if="can('penalty.read')" :href="'/workspace.html?page=bans&server='+encodeURIComponent(server)+'&restriction='+encodeURIComponent(uid)">核对限制</a>
+        </div>
         <div><small>曾用昵称</small><b>{{aliases.length}} 个</b></div>
       </div>
       <div v-for="p in online" :key="p.server.id+p.session" class="connection row">

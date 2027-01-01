@@ -45,7 +45,9 @@ function showAppealFiles(card,row){
 function ticketHead(row,player){
     const summary=document.createElement('summary');
     const info=textNode('span','','ticket-person');
-    info.append(textNode('strong',player),textNode('small',(row.source||'申诉')+'　'+timeLabel(row.created)));
+    const hours=Math.max(0,Math.floor((Date.now()-Date.parse(row.created))/3600000));
+    const age=row.status==='pending'?' · '+(hours?'已等 '+hours+' 小时':'不足 1 小时'):'';
+    info.append(textNode('strong',player),textNode('small',(row.source||'申诉')+'　'+timeLabel(row.created)+age));
     const status=row.status!=='pending'?(row.outcome==='revoke'?'已解封':'已处理'):row.conflicted?'需他人复核':'待复核';
     summary.append(info,textNode('small',row.image_count?row.image_count+' 张截图':'','image-count'),textNode('span',status,'ticket-state'));
     return summary;
@@ -55,37 +57,53 @@ function ticketText(label,value){
     line.append(textNode('small',label),textNode('span',value||'—'));
     return line;
 }
-let appealVersion=0, appealQueue=[], appealPending=true, intakeRevision=0, pendingIntake;
+let appealVersion=0, appealQueue=[], appealTab='pending', intakeRevision=0, pendingIntake;
+function filterTickets(){
+    const query=value('ticketSearch').toLowerCase().trim();
+    const tickets=Array.from(el('appealRows').querySelectorAll('.ticket'));
+    let total=0,visible=0;
+    for(const card of tickets){
+        const selected=card.dataset.tab===appealTab;
+        if(selected)total++;
+        card.hidden=!selected||!card.dataset.key.includes(query);
+        if(!card.hidden)visible++;
+    }
+    for(const [id,tab,title] of [['appealPending','pending','待复核'],['appealOther','other','需他人复核'],['appealClosed','closed','已处理']]){
+        set(id,title+' '+tickets.filter(card=>card.dataset.tab===tab).length);
+        el(id).setAttribute('aria-pressed',String(appealTab===tab));
+        el(id).onclick=()=>{appealTab=tab;filterTickets();};
+    }
+    el('ticketNoMatch').hidden=visible>0;
+    set('ticketNoMatch',total?'没有匹配的工单，请尝试其他关键词。':'此分类暂无工单。');
+}
 async function loadAppeals(){
     el('newAppeal').hidden=!state.view.reviewer;
     const revision=++appealVersion;
     const rows=await api('/api/appeals');
     if(revision!==appealVersion||state.active!=='appeals')return;
     appealQueue=rows;
-    el('ticketSearch').value='';el('ticketSearch').oninput=()=>{
-        const query=value('ticketSearch').toLowerCase().trim();
-        const tickets=Array.from(el('appealRows').querySelectorAll('.ticket'));
-        for(const card of tickets)card.hidden=!card.dataset.key.includes(query);
-        el('ticketNoMatch').hidden=!tickets.length||tickets.some(card=>!card.hidden);
-    };
+    el('ticketSearch').oninput=filterTickets;
     renderAppeals();
 }
 function renderAppeals(){
-    for(const [id,pending,title] of [['appealPending',true,'待复核'],['appealClosed',false,'已处理']]){
-        const count=appealQueue.filter(row=>(row.status==='pending')===pending).length;
-        set(id,title+' '+count);
-        el(id).setAttribute('aria-pressed',String(appealPending===pending));
-        el(id).onclick=()=>{appealPending=pending;renderAppeals();};
-    }
-    const cards=appealQueue.filter(row=>(row.status==='pending')===appealPending).map(row=>{
+    const cards=appealQueue.map(row=>{
         const card=document.createElement('details');
+        card.dataset.tab=row.status!=='pending'?'closed':row.conflicted?'other':'pending';
         card.dataset.key=[row.player,row.nickname,row.source,row.intake_name,row.body,row.original,row.handler_name,row.decision].join(' ').toLowerCase();
         card.className='ticket';
         const player=playerLabel(row.player,row.nickname);
-        card.append(ticketHead(row,player),ticketText('登记人',row.intake_name||'历史记录'),
+        const scope=row.proposal_id?'全局封禁':'本服处罚';
+        const duration=row.expires?'至 '+timeLabel(row.expires):'永久';
+        card.append(ticketHead(row,player),ticketText('处罚范围',scope+' · '+duration),ticketText('登记人',row.intake_name||'历史记录'),
             ticketText('原处罚',row.original+(row.revoked?'（已解除）':'')),ticketText('申诉内容',row.body));
+        const channels=window.StationAppeal?.channels?.()||[];
+        if(channels.length)card.append(ticketText('申诉渠道',channels.join('　·　')));
+        const uid=row.player.split('@')[0];
+        if(row.server_id&&/^\d{1,32}$/.test(uid)&&canOpen('bans')){
+            card.append(operationButton('核对本服其余限制',()=>restrictionDetails(uid,{server:row.server_id},communityRun)));
+        }
         showAppealFiles(card,row);
-        if(!appealPending){
+        if(row.status!=='pending'){
             card.append(textNode('p',(row.outcome==='revoke'?'已解除全局封禁':'未变更处罚')+' · '+(row.handler_name||'历史记录')+' · '+timeLabel(row.handled_at)),textNode('p',row.decision||''));
         }else if(row.conflicted){
             card.append(textNode('p','登记人和原案审核人需回避，请交由其他审核员复核。','recusal'));
@@ -118,8 +136,8 @@ function renderAppeals(){
         }
         return card;
     });
-    el('appealRows').replaceChildren(...(cards.length?cards:[textNode('p',appealPending?'暂无待复核的申诉。':'暂无已处理的工单。')]));
-    el('ticketSearch').oninput();
+    el('appealRows').replaceChildren(...cards);
+    filterTickets();
 }
 function intakeOptions(rows){
     const select=el('intakePenalty');
@@ -178,7 +196,7 @@ action('appealIntake',async()=>{
     catch(error){set('intakeNotice',error.message);return;}
     pendingIntake=null;
     el('appealDialog').close();
-    appealPending=true;
+    appealTab='other';
     if(state.active==='appeals')await loadAppeals();
     set('status','申诉已登记，等待其他审核员复核。');
 },true);

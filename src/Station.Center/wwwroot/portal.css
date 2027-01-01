@@ -162,7 +162,7 @@ body{background:var(--canvas);color:#16253f}
 .shell :is(.row-actions,.section-toolbar){flex-wrap:wrap;row-gap:8px}
 .shell .surface :is(input,textarea,select){max-width:100%;min-width:0}
 @media(max-width:900px),(max-height:540px){
-  #signIn.auth-shell{display:block;overflow-y:auto;height:100dvh;overscroll-behavior:contain}
+  #signIn.auth-shell{display:block}
   #signIn .identity-panel{display:none}
   #signIn .auth-main{padding:clamp(12px,4vw,24px);align-items:start}
   #signIn .auth-nav{display:flex;flex-wrap:wrap}

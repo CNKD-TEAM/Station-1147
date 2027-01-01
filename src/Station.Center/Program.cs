@@ -89,6 +89,7 @@ if(args.FirstOrDefault() is "migrate" or "provision" or "node-key" or "reviewer"
 }
 var builder=WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(db);
+builder.Services.AddMemoryCache();
 var panelKeys=builder.Configuration["Station:PanelKeys"];
 if(!string.IsNullOrWhiteSpace(panelKeys))
     builder.Services.AddDataProtection().SetApplicationName("StationCenter").PersistKeysToFileSystem(new DirectoryInfo(panelKeys));
@@ -121,10 +122,10 @@ app.Use(async (ctx,next)=>{
     if(ctx.Request.Path.StartsWithSegments("/station-chat.zip") || ctx.Request.Path.StartsWithSegments("/api/player") || ctx.Request.Path=="/player.html" || ctx.Request.Path=="/player.js"){
         ctx.Response.StatusCode=404;return;
     }
-    if((HttpMethods.IsGet(ctx.Request.Method)||HttpMethods.IsHead(ctx.Request.Method)) &&
-        ctx.Request.Path=="/"&&!ctx.Request.Query.ContainsKey("scope")){
-        ctx.Response.Redirect("/workspace.html");return;
-    }
+    // Preserve existing scoped console bookmarks. The unscoped default document is public.
+    if ((HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method)) &&
+        (ctx.Request.Path == "/" || ctx.Request.Path == "/index.html") && ctx.Request.Query.ContainsKey("scope"))
+        ctx.Request.Path = "/classic.html";
     await next();
 });
 app.UseDefaultFiles();
@@ -135,21 +136,7 @@ app.UseStaticFiles(new StaticFileOptions {
             file.Context.Response.Headers.CacheControl = "no-store, max-age=0";
     }
 });
-// Serve only the two published desktop and Android clients. Node bundles contain per-server credentials.
-foreach(var (name,mime) in new[]{
-    ("Station-1147-D.6.3-Windows.exe","application/octet-stream"),
-    ("Station-1147-D.6.3-Android.apk","application/vnd.android.package-archive")
-}){
-    var path=Path.Combine(AppContext.BaseDirectory,"client-files",name);
-    foreach(var previous in new[]{"D.5.13","D.6.0","D.6.1","D.6.2"})
-        app.MapMethods("/downloads/"+name.Replace("D.6.3",previous),["GET","HEAD"],()=>Results.Redirect("/downloads/"+name));
-    app.MapMethods("/downloads/"+name,["GET","HEAD"],(HttpContext context)=>{
-        if(!File.Exists(path))return Results.NotFound();
-        context.Response.Headers["X-Content-Type-Options"]="nosniff";
-        context.Response.Headers.CacheControl="public,max-age=3600";
-        return Results.File(path,mime,name,enableRangeProcessing:true);
-    });
-}
+ClientReleases.Map(app);
 app.UseRateLimiter();
 app.Use(async (ctx,next)=>{
     await next();

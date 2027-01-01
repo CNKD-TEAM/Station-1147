@@ -14,7 +14,7 @@ static class AppealRoutes
             return await Query(connection, """
                 SELECT a.id,a.penalty_id,a.body,a.created,a.status,a.decision,a.source,a.outcome,a.handled_at,cardinality(a.screenshots) AS image_count,
                    coalesce(a.created_by=@p0,false) OR coalesce(coalesce(g.reviewer,g.submitter)=@p0,false) AS conflicted,
-                   p.player,p.kind,p.server_id,p.proposal_id,p.original,p.revoked,n.nickname,
+                   p.player,p.kind,p.server_id,p.proposal_id,p.original,p.revoked,p.expires,n.nickname,
                    intake.name AS intake_name, handler.name AS handler_name
                 FROM station_appeal a JOIN station_penalty p ON p.id=a.penalty_id
                 LEFT JOIN station_proposal g ON g.id=p.proposal_id
@@ -23,7 +23,8 @@ static class AppealRoutes
                 LEFT JOIN station_player_name n ON n.player=p.player AND n.server_id=p.server_id
                 WHERE (p.proposal_id IS NOT NULL AND EXISTS(SELECT 1 FROM station_reviewer r WHERE r.account_id=@p0))
                    OR (p.proposal_id IS NULL AND EXISTS(SELECT 1 FROM station_access s WHERE s.account_id=@p0 AND s.server_id=p.server_id))
-                ORDER BY (a.status='pending') DESC,a.created DESC LIMIT 100
+                ORDER BY (a.status='pending') DESC,CASE WHEN a.status='pending' THEN a.created END ASC,
+                         a.handled_at DESC, a.created DESC, a.id LIMIT 100
                 """, Actor(context));
         });
 

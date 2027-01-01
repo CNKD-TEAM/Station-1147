@@ -68,5 +68,10 @@ try{
     if($proc -and !$proc.HasExited){$proc.Kill();$proc.WaitForExit()}
     if($cert){Remove-Item -LiteralPath ('Cert:\CurrentUser\My\'+$cert.Thumbprint) -DeleteKey}
     if($pfx -and (Test-Path -LiteralPath $pfx)){Remove-Item -LiteralPath $pfx -Force}
-    if($previous){foreach($key in $previous.Keys){[Environment]::SetEnvironmentVariable($key,$previous[$key],'Process')}}
+    if($previous){
+        foreach($key in $previous.Keys){
+            if($null -eq $previous[$key]){Remove-Item -LiteralPath "Env:$key" -ErrorAction SilentlyContinue}
+            else{[Environment]::SetEnvironmentVariable($key,$previous[$key],'Process')}
+        }
+    }
 }

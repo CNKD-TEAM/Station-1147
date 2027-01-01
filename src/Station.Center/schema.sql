@@ -624,6 +624,11 @@ CREATE TABLE IF NOT EXISTS station_native_ban_origin (
  confirmed_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS station_native_ban_pending ON station_native_ban_origin(server_id,penalty_id) WHERE outcome IS NULL;
+ALTER TABLE station_native_ban_origin ADD COLUMN IF NOT EXISTS attempt_id uuid;
+ALTER TABLE station_native_ban_origin ADD COLUMN IF NOT EXISTS sent_boot uuid;
+ALTER TABLE station_native_ban_origin ADD COLUMN IF NOT EXISTS sent_at timestamptz;
+ALTER TABLE station_native_ban_origin ADD COLUMN IF NOT EXISTS deliveries integer NOT NULL DEFAULT 0;
+CREATE UNIQUE INDEX IF NOT EXISTS station_native_attempt ON station_native_ban_origin(attempt_id) WHERE attempt_id IS NOT NULL;
 
 CREATE OR REPLACE VIEW station_branch_active AS
  SELECT b.id,b.name,b.workspace_id,b.leader,b.features,m.server_id
@@ -804,6 +809,8 @@ CREATE TABLE IF NOT EXISTS station_plugin_requirement(
  verified timestamptz
 );
 ALTER TABLE station_server ADD COLUMN IF NOT EXISTS updater_seen timestamptz;
+ALTER TABLE station_plugin_requirement ADD COLUMN IF NOT EXISTS initial_boot uuid;
+ALTER TABLE station_plugin_requirement ADD COLUMN IF NOT EXISTS requested_digest text;
 CREATE TABLE IF NOT EXISTS station_presence (
     server_id uuid NOT NULL REFERENCES station_server ON DELETE CASCADE,
     boot uuid NOT NULL, session_id uuid NOT NULL, player text NOT NULL,

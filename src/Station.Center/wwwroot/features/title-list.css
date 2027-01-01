@@ -1,0 +1,87 @@
+/* SPDX-FileCopyrightText: 2027 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Shared title directory and identity editor */
+#titleList .titles-surface {container-type:inline-size}
+#titleList :is(.titles-top,.titles-context,.titles-query,.titles-tabs),#titlePager:not([hidden]),#quickOriginal:not([hidden]) {
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+#titleList .titles-top label {display:flex;gap:12px;align-items:center;min-width:0;margin:0;flex:1;white-space:nowrap}
+#titleList .titles-top select {max-width:22rem;min-width:0;flex:1}
+#titleList .titles-context {font-size:.87rem;color:var(--desk-muted);font-weight:500}
+#titleList #titleSources {margin:10px 0 20px;color:var(--desk-muted);font-size:.9rem}
+#titleList summary,#headForm summary {cursor:pointer;padding:6px 0;font-weight:550;overflow-wrap:anywhere}
+#titleScope {padding:12px 14px;border-radius:10px;background:var(--desk-tint)}
+#titleList .titles-tabs {gap:22px;border-bottom:1px solid var(--desk-line);margin-bottom:16px;flex-wrap:nowrap}
+#console #titleList .titles-tabs button {
+    min-width:0;flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 2px;
+    color:var(--desk-muted);background:none;box-shadow:none;margin:0;white-space:nowrap
+}
+#console #titleList .titles-tabs button[aria-pressed=true] {color:var(--desk-accent);border-bottom-color:currentColor}
+#titleList .titles-query input {min-width:min(100%,230px);flex:1}
+#titleList .titles-query select {width:auto;max-width:12rem;min-width:0}
+#titleCount,#headSummary {font-size:.9rem;color:var(--desk-muted);margin:14px 0}
+#titleRows {min-width:0;overflow-wrap:anywhere}
+#console #titleRows .table {width:100%;table-layout:fixed;min-width:0}
+#titleRows .table :is(td,th) {text-align:left;padding:14px 12px;vertical-align:middle}
+#titleRows th:first-child {width:25%}
+#titleRows th:nth-child(3) {width:21%}
+#titleRows th:last-child {width:27%}
+#titleRows .title-who,#titleRows .title-source,#titleRows .title-preview {min-width:0}
+#titleRows .title-who strong {font-weight:600}
+#titleRows .title-muted,#titleRows small {display:block;color:var(--desk-muted);font-size:.85rem}
+#titleRows .title-preview small {margin-top:6px}
+#titleRows .title-sample,#quickTitle .title-sample {display:inline-block;padding:7px 12px;line-height:1.55;color:#fff;background:#202936;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+#titleRows .title-sample span,#quickTitle .title-sample span {text-shadow:0 0 1px #fff7}
+#console #titleList :is(.row-actions button,#titleCheck,#titleClear) {min-height:34px;padding:5px 7px;background:none;border:0;color:var(--desk-accent);font-size:.9rem;box-shadow:none}
+#console #titleList .title-remove {color:var(--desk-red)}
+#console #titleList .row-actions button:hover,#console #titleList #titleCheck:hover {background:var(--desk-tint)}
+#titleRows .row-actions {gap:4px;justify-content:flex-end;align-items:center}
+#titleRows th:last-child {text-align:right;padding-right:20px}
+#titlePager:not([hidden]) {justify-content:flex-end;padding-top:16px}
+#titlePager span {font-variant-numeric:tabular-nums}
+#quickOriginal {font-size:.85rem;color:var(--desk-muted)}
+#quickTitle #quickPreview,#headForm #headPreview {text-align:center;padding:16px;overflow-wrap:anywhere}
+#headForm details {padding:6px 12px;background:var(--desk-tint);border-radius:10px;margin:12px 0}
+#headForm details[open] {padding-bottom:12px}
+#headForm .head-grid {align-items:start}
+#headForm #headLimit {color:var(--desk-muted);font-weight:400}
+#headForm #headDelete {color:var(--desk-red)}
+@container (max-width: 860px) {
+    #titleList .titles-top label {flex:1 0 56%}
+    #titleList .titles-context {order:3;width:100%;justify-content:space-between}
+    #titleList .titles-query input {flex-basis:100%}
+    #titleList .titles-query select {flex:1;max-width:none;width:0}
+    #console #titleRows :is(.table,tbody) {display:block;background:none}
+    #console #titleRows .table thead {display:none}
+    #console #titleRows .table tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;margin:0 0 12px;
+        padding:16px;border:1px solid var(--desk-line);border-radius:14px;background:var(--desk-panel)}
+    #console #titleRows .table td {display:block;padding:0;width:auto;min-width:0;border:0;background:none;text-align:left}
+    #console #titleRows .table td::before {display:none}
+    #titleRows td:nth-child(2) {grid-area:2 / 1}
+    #titleRows td:nth-child(3) {grid-area:3 / 1}
+    #titleRows td:last-child {grid-area:1 / 2 / 4}
+    #titleRows .row-actions {flex-direction:column;align-items:stretch}
+}
+@container (max-width: 510px) {
+    #titleList .titles-top label {flex-basis:100%}
+    #titleList .titles-context {order:0;width:auto;flex:1;gap:2px 6px;justify-content:start}
+    #titleList .titles-context strong {font-size:.8rem;font-weight:500}
+    #titleList .titles-tabs {gap:8px;justify-content:space-between}
+    #console #titleList .titles-tabs button {font-size:clamp(12px,4cqw,15px);padding-inline:0}
+    #titleList .titles-query {gap:6px}
+    html:root body #console #titleList .titles-query select {font-size:14px;padding-left:8px;padding-right:22px}
+    #console #titleRows .table tr {grid-template-columns:minmax(0,1fr);padding:14px;gap:8px}
+    #titleRows td:last-child {grid-area:4 / 1;border-top:1px solid var(--desk-line)}
+    #titleRows .row-actions {flex-direction:row;justify-content:flex-start;gap:1px 6px}
+    #console #titleList .row-actions button {min-height:40px;padding:5px 3px}
+    #titleRows .title-who strong {display:block}
+    #titleRows .title-source {display:flex;align-items:baseline;gap:3px 10px;flex-wrap:wrap;font-size:.88rem}
+    #titleList #titleSources {margin:4px 0}
+    #titlePager:not([hidden]) {justify-content:space-between}
+}
+@container (max-width: 285px) {
+    #titleList .titles-query {display:grid;grid-template-columns:minmax(0,1fr) auto}
+    #titleList .titles-query input {grid-column:1;min-width:0}
+    #titleList #titleClear {grid-area:1 / 2}
+    #titleList .titles-query select {grid-column:1/-1;width:100%}
+}

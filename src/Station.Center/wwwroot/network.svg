@@ -1,0 +1,63 @@
+<!-- SPDX-FileCopyrightText: 2027 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 510" fill="none">
+  <defs>
+    <linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dbe8ff"/></linearGradient>
+    <linearGradient id="front"><stop stop-color="#eff5ff"/><stop offset="1" stop-color="#cfdeff"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#9bb6fa"/><stop offset="1" stop-color="#d9e6ff"/></linearGradient>
+    <linearGradient id="blue" x2="1" y2=".45"><stop stop-color="#6fa4ff"/><stop offset=".6" stop-color="#275eff"/><stop offset="1" stop-color="#1644df"/></linearGradient>
+    <linearGradient id="deep"><stop stop-color="#0736b2"/><stop offset="1" stop-color="#1958fb"/></linearGradient>
+    <radialGradient id="fade"><stop stop-color="white"/><stop offset=".5" stop-color="#eee"/><stop offset="1" stop-color="black"/></radialGradient>
+    <radialGradient id="shadow"><stop stop-color="#3767ed" stop-opacity=".4"/><stop offset="1" stop-color="#517ff8" stop-opacity="0"/></radialGradient>
+    <mask id="edge"><ellipse fill="url(#fade)" cx="335" cy="285" rx="350" ry="230"/></mask>
+    <pattern id="mesh" patternUnits="userSpaceOnUse" width="92" height="46"><path stroke="#7599e7" stroke-width=".9" d="m0 23 46-23 46 23-46 23Z"/></pattern>
+    <g id="rack" stroke-linejoin="round">
+      <path d="M-140 0v33q0 7 8 11L-9 105q9 5 18 0l123-61q8-4 8-11V0Z" fill="url(#front)" stroke="#99b6f6"/>
+      <path d="M0 107q4 0 9-2l123-61q8-4 8-11V0L0 64Z" fill="url(#side)"/>
+      <path d="M-132-9-10-70q10-5 20 0l122 61q17 9 0 18L10 70q-10 5-20 0L-132 9q-17-9 0-18Z" fill="url(#metal)" stroke="#adc7ff" stroke-width="1.6"/>
+      <path d="M-133 8-10 69q10 5 20 0L133 8" stroke="#fff" stroke-width="3"/>
+      <g transform="matrix(1 .5 0 1 -123 24)">
+        <rect x="0" y="0" width="106" height="15" rx="6" fill="#1e3b7a"/>
+        <path d="M9 7.5h34" stroke="#6495ff" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="93" cy="7.5" r="3" fill="#5ffadd"/><circle cx="83" cy="7.5" r="3" fill="#fff"/>
+      </g>
+      <path transform="matrix(1 -.5 0 1 19 72)" stroke="#658bda" stroke-width="3.2" stroke-linecap="round" d="M0 0v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12m7-12v12"/>
+    </g>
+    <g id="link"><path d="M-9 0 0-5l9 5-9 5Z" stroke="#477af8" stroke-width="2" fill="#fff"/></g>
+    <g id="satellite">
+      <ellipse cy="26" rx="88" ry="39" fill="url(#shadow)"/>
+      <path d="M-58 0v13q0 4 6 7l44 22q8 4 16 0l44-22q6-3 6-7V0" fill="url(#front)" stroke="#a3c1ff"/>
+      <path d="M0 44q4 0 8-2l44-22q6-3 6-7V0L0 29Z" fill="url(#side)"/>
+      <path d="M-52-6-8-28q8-4 16 0L52-6q12 6 0 12L8 28q-8 4-16 0L-52 6q-12-6 0-12Z" fill="url(#metal)" stroke="#91b4ff" stroke-width="1.5"/>
+      <path d="m-40 16 13 6.5" stroke="#2a66fe" stroke-linecap="round" stroke-width="3"/>
+    </g>
+    <g id="wire"><path d="M350 306 116 189q-12-6-12-16v-23M350 306l206-103q12-6 12-16v-45M350 292 95 419M364 302l178 89" stroke="#729dfb" stroke-width="2.5"/><path d="M340 343v105l-58 29M228 253l-80 40-78-39" stroke="#749bfb" stroke-width="1.6" stroke-dasharray="5 6"/></g>
+  </defs>
+  <g mask="url(#edge)"><path fill="url(#mesh)" d="M0 0h680v510H0Z" opacity=".4"/><ellipse cx="330" cy="280" rx="315" ry="190" fill="url(#shadow)" opacity=".4"/></g>
+  <use href="#wire"/><use href="#link" x="164" y="213"/><use href="#link" x="477" y="242"/><use href="#link" x="451" y="346"/><use href="#link" x="178" y="378"/>
+  <g transform="translate(104 127)">
+    <use href="#satellite"/>
+    <g stroke="#2b61ed" stroke-width="3.5" stroke-linejoin="round" transform="matrix(1 .5 -1 .5 0 0)"><circle cy="-7" r="6"/><path d="M-12 12q0-14 12-14t12 14z"/></g>
+  </g>
+  <g transform="translate(568 120)">
+    <use href="#satellite"/>
+    <path d="m0-16 23 9q-3 17-23 22Q-20 10-23-7Z" fill="url(#blue)"/>
+    <path d="m-9 0 7 5L10-4" stroke="white" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(340 166)">
+    <ellipse cy="166" rx="198" ry="108" fill="url(#shadow)"/>
+    <path d="m-171 120 166-83q5-2 10 0l166 83q12 6 0 12L5 215q-5 2-10 0l-166-83q-12-6 0-12Z" stroke="#6694fa" stroke-dasharray="6 5" stroke-width="1.6"/>
+    <use href="#rack" y="115"/>
+    <path d="m-126 116 126 62 126-62v15L0 193l-126-62Z" fill="url(#deep)"/>
+    <use href="#rack" y="60"/>
+    <path d="m-126 59 126 62 126-62v15L0 136l-126-62Z" fill="url(#deep)"/>
+    <use href="#rack" y="5"/>
+    <path d="M-140-33v21q0 7 8 11L-9 60q9 5 18 0L132-1q8-4 8-11v-21" fill="url(#deep)"/>
+    <path d="M-132-42-10-103q10-5 20 0l122 61q17 9 0 18L10 37q-10 5-20 0l-122-61q-17-9 0-18Z" fill="url(#blue)" stroke="#6696ff" stroke-width="2"/>
+    <path d="m-114-33 114-57 114 57L0 24Z" stroke="#c9e0ff" stroke-opacity=".55"/>
+    <g transform="matrix(1 .5 -1 .5 0 -33)">
+      <rect x="-32" y="-32" width="64" height="64" rx="14" fill="white"/>
+      <g transform="translate(-27 -27) scale(1.5)"><path fill="#4389FF" d="M18 2.5 32 10.5 25.5 14.3 18 10.1 10.5 14.3 4 10.5 18 2.5Z"/><path fill="#90CAFF" d="M4 13.1 10.5 16.9V22.5L18 26.8L25.5 22.5L32 26.2L18 33.5L4 25.5V13.1Z"/><path fill="#4389FF" d="M18 13.5 25.7 17.9 18 22.5 10.3 17.9 18 13.5Z"/></g></g>
+  </g>
+  <g transform="translate(98 403)"><use href="#satellite"/><path d="M-22 0 0-11 22 0 0 11ZM-12-5l22 11M-10 6l21-11" stroke="#285bf0" stroke-width="3.1" stroke-linejoin="round"/></g>
+</svg>

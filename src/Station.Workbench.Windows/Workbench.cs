@@ -124,7 +124,7 @@ class Workbench:Window {
  [STAThread] public static void Main(){
    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
    var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
-   app.Run(new Workbench());
+   app.Run(ClientLauncher.Create());
  }
  public Workbench(){
    Title="站点 1147  ·  管理中心   D.6.3.2";Width=1080;Height=780;MinWidth=820;MinHeight=600;WindowStartupLocation=WindowStartupLocation.CenterScreen;

@@ -30,7 +30,7 @@ try {
   const native=await fetch(base+'/node/'+serverId+'/native-group-ids',{method:'POST',headers:{Authorization:'Bearer '+nodeKey,'Content-Type':'application/json'},body:'[]'});
   assert.equal(native.status,204);
   browser=spawn(edge,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
-    '--remote-debugging-port=0','--user-data-dir='+profile,base+'/index.html'],{windowsHide:true,stdio:'ignore'});
+    '--remote-debugging-port=0','--user-data-dir='+profile,base+'/?scope=server'],{windowsHide:true,stdio:'ignore'});
   let target;
   await until(async()=>{
     const port=Number((await readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0]);

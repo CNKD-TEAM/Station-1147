@@ -1,0 +1,22 @@
+/* SPDX-FileCopyrightText: 2027 CNKD */
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+.updates{margin:0;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:var(--boot-bg,#f5f5f7);color:var(--boot-ink,#1d1d1f)}
+.updates main{max-width:580px;padding:28px 16px;margin:auto}
+.updates a,[data-client-update] a{color:#1456bd;font-weight:600;text-decoration:none}
+[data-theme=night] .updates a,[data-theme=night] [data-client-update] a{color:#86bbff}
+.updates article{margin:32px auto}
+.updates article h1{font-size:27px;margin:4px 0}
+.client-release{box-sizing:border-box;max-width:min(95vw,490px);border:1px solid #8796b744;padding:clamp(20px,5vw,32px);background:#fff;color:#111b2f;border-radius:21px;overflow-wrap:anywhere;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+dialog.client-release::backdrop{background:#08122d75}
+[data-theme=night] .client-release{color:#eee;background:#1b1d21}
+.client-release h2{font-size:21px;margin:0 0 8px}
+.client-release p{margin:9px 0}
+.client-release small{display:block;opacity:.8}
+.client-release footer{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:18px}
+.client-release button{font:inherit;background:#4576eb19;border:0;border-radius:11px;color:inherit;padding:9px 15px;cursor:pointer;min-height:44px}
+.client-release button[data-download-update]{background:#2059df;color:white}
+.client-release button:disabled{opacity:.55}
+.client-release progress{width:100%}
+.client-release details{font-size:13px}
+[data-client-update]{margin:0 0 12px}
+[data-client-update] a{font-size:14px}

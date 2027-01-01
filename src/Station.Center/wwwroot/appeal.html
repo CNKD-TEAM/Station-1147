@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2027 CNKD -->
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/station-mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>玩家申诉与联系方式 · Station 1147</title>
+  <script src="/appearance.js?v=630"></script>
+  <script src="/compat.js?v=612"></script>
+  <link rel="stylesheet" href="/appeal.css?v=6411">
+  <script defer src="/appeal.js?v=6411"></script>
+</head>
+<body class="appeal-page">
+<header><a href="/"><span aria-hidden="true">←</span> <span data-i18n="home">返回首页</span></a>
+<select id="appealLanguage" aria-label="Language" hidden></select></header>
+<main>
+  <div style="display:flex;align-items:center;gap:8px"><img width="32" height="32" src="/station-mark.svg" alt="CNKD"><span id="appealSite">Station 1147</span></div>
+  <h1 data-i18n="title">玩家申诉与联系方式</h1>
+  <p data-i18n="who">全局封禁由中心复核。本服处罚请联系对应服主。</p>
+  <p data-i18n="what">请准备游戏 UID、服名、处罚时间、申诉理由和相关证据。</p>
+  <section>
+    <h2 data-i18n="contacts">申诉渠道</h2>
+    <div id="publicChannels" aria-live="polite">正在获取联系方式…</div>
+  </section>
+  <section>
+    <h2 data-i18n="guide">填写申诉说明</h2>
+    <p data-i18n="note">复制后请自行发送给对应的申诉渠道。</p>
+    <form id="appealDraft" novalidate autocomplete="off">
+      <label>UID<input data-field="uid" maxlength="64" required></label>
+      <label><span data-i18n="server">服务器名称</span><input data-field="server" maxlength="120" required></label>
+      <label><span data-i18n="time">处罚时间与时区</span><input data-field="time" maxlength="100" required></label>
+      <label><span data-i18n="reason">申诉理由</span><textarea data-field="reason" rows="4" maxlength="2000" required></textarea></label>
+      <button id="copyDraft" type="submit" data-i18n="copyDraft">复制申诉说明</button>
+    </form>
+  </section>
+  <div role="status" id="appealResult"></div>
+  <textarea id="appealManual" rows="6" aria-label="Copy" readonly hidden></textarea>
+  <footer><a id="appealBack" href="/workspace.html" data-i18n="back" hidden>返回登录</a><a href="/" data-i18n="home">返回首页</a></footer>
+</main>
+</body>
+</html>

@@ -200,6 +200,8 @@ static partial class WorkspaceAdmin
             }
             var search=q["q"].ToString().Trim();
             if(search.Length>128)throw new Problem(400,"搜索词过长");
+            var exact=q["uid"].ToString().Trim();
+            if(exact.Length>32||exact.Any(c=>!char.IsAsciiDigit(c)))throw new Problem(400,"请填写完整 UID");
             int page=int.TryParse(q["page"],out var p)?Math.Clamp(p,0,100000):0;
             // First collapse synchronized copies of one action. Then summarize repeated
             // equivalent active branch bans, retaining every independent revocation target.
@@ -213,7 +215,14 @@ static partial class WorkspaceAdmin
                            WHEN src.expires<=now() THEN 'expired'
                            WHEN ow.server_id IS NULL THEN 'detached'
                            WHEN src.revoked IS NULL THEN 'active'
+                           WHEN NOT EXISTS(SELECT FROM station_branch_active a WHERE a.id=src.branch_id AND a.server_id=origin.server_id
+                             AND a.features @> ARRAY['bans','native_bans']) THEN 'detached'
+                           WHEN NOT EXISTS(SELECT FROM station_live l WHERE l.server_id=origin.server_id AND l.seen>now()-interval '30 seconds') THEN 'offline'
+                           WHEN src.revoked<now()-interval '60 seconds' THEN 'overdue'
                            ELSE 'pending' END AS native_release,
+                      CASE WHEN origin.server_id=ANY(@p0) THEN origin.server_id END AS source_id,
+                      CASE WHEN origin.server_id=ANY(@p0) THEN origin.attempt_id END AS release_attempt,
+                      origin.confirmed_at AS release_confirmed,
                       {PlayerHistory.Revoker} AS revoker_name,p.coop_batch,p.coop_group,p.branch_batch,p.branch_id,p.proposal_id,p.ban_group_id,
                       dest.name AS server_name,dest.id AS server_id,coalesce(p.branch_batch,p.id) AS batch,
                       CASE WHEN p.revoked IS NOT NULL THEN 'revoked' WHEN p.expires<=now() THEN 'expired' ELSE 'active' END AS state
@@ -225,6 +234,7 @@ static partial class WorkspaceAdmin
                     LEFT JOIN station_workspace_server ow ON ow.server_id=origin.server_id AND ow.workspace_id=origin.workspace_id
                     LEFT JOIN station_player_name n ON n.server_id=dest.id AND n.player=p.player
                     WHERE dest.id=ANY(@p0) AND station_operable(dest.id) AND (NOT @p4 OR p.proposal_id IS NOT NULL) AND
+                       (@p6='' OR split_part(p.player,'@',1)=@p6) AND
                        ((p.server_id=dest.id AND p.ban_group_id IS NULL) OR p.proposal_id IS NOT NULL
                         OR EXISTS(SELECT FROM station_ban_group_server b WHERE b.group_id=p.ban_group_id AND b.server_id=dest.id))
                 ), copies AS (
@@ -233,7 +243,7 @@ static partial class WorkspaceAdmin
                     FROM visible v WINDOW w AS (PARTITION BY batch,state,expires,player,original,actor ORDER BY server_id
                        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
                 ), actions AS (
-                    SELECT *,CASE WHEN state='active' AND branch_batch IS NOT NULL THEN coalesce(branch_id,batch) ELSE batch END AS bucket
+                    SELECT *,CASE WHEN @p6='' AND state='active' AND branch_batch IS NOT NULL THEN coalesce(branch_id,batch) ELSE batch END AS bucket
                     FROM copies WHERE rn=1 AND (@p2='' OR state=@p2)
                     AND (@p1='' OR strpos(lower(concat_ws(' ',player,display_name,original,actor_name)),lower(@p1))>0)
                 ), grouped AS (
@@ -243,9 +253,11 @@ static partial class WorkspaceAdmin
                        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
                 )
                 SELECT id,player,display_name AS nickname,original,at,expires,revoked,actor_name,revoker_name,
-                  coop_batch,coop_group,branch_batch,branch_id,proposal_id,ban_group_id,affected,records,server_id,native_ban,native_release
-                FROM grouped WHERE pos=1 ORDER BY at DESC,id LIMIT 31 OFFSET @p3
-                """,scope,search,appealsOnly?"active":q["status"].ToString(),page*30,appealsOnly||q["global"]=="1",NativeBanSync.ActorMarker);
+                  coop_batch,coop_group,branch_batch,branch_id,proposal_id,ban_group_id,affected,records,server_id,native_ban,native_release,
+                  source_id,release_attempt,release_confirmed,state,
+                  CASE WHEN @p6<>'' THEN count(*) FILTER (WHERE state='active') OVER () END AS active_count
+                FROM grouped WHERE pos=1 ORDER BY (@p6<>'' AND state='active') DESC,at DESC,id LIMIT 31 OFFSET @p3
+                """,scope,search,appealsOnly?"active":q["status"].ToString(),page*30,appealsOnly||q["global"]=="1",NativeBanSync.ActorMarker,exact);
             foreach(var row in rows)row["records"]=JsonSerializer.Deserialize<JsonElement>((string)row["records"]!);
             return Results.Ok(new{rows=rows.Take(30),more=rows.Count>30,
                 branchStamp=groupServers==null?await BranchStamp(c,id):"",
@@ -319,6 +331,28 @@ static partial class WorkspaceAdmin
                     ON CONFLICT(server_id,player) DO UPDATE SET label=excluded.label
                     """,id,target,note);
                 else await Query(c,"DELETE FROM station_staff_hours WHERE server_id=@p0 AND player=@p1",id,target);
+                break;
+            }
+            case "ban.retry":{
+                var penalty=Input.Id(body,"penaltyId");
+                var last=Input.Id(body,"attempt");
+                var attempt=Guid.NewGuid();
+                note=Input.Text(body,"reason",300);
+                var changed=await Query(c,"""
+                    UPDATE station_native_ban_origin o SET attempt_id=@p3,outcome=NULL,confirmed_at=NULL,
+                        sent_at=NULL,sent_boot=NULL,deliveries=0
+                    FROM station_penalty p,station_workspace_server ws,station_live l,station_branch_active b
+                    WHERE o.server_id=@p0 AND o.penalty_id=@p1 AND o.attempt_id=@p2 AND o.outcome='failed'
+                        AND p.id=o.penalty_id AND p.server_id=o.server_id AND p.id=p.branch_batch
+                        AND p.revoked IS NOT NULL AND p.expires>now()
+                        AND ws.server_id=o.server_id AND ws.workspace_id=o.workspace_id
+                        AND l.server_id=o.server_id AND l.seen>now()-interval '30 seconds'
+                        AND b.id=p.branch_id AND b.server_id=o.server_id AND b.features @> ARRAY['bans','native_bans']
+                    RETURNING p.player
+                    """,id,penalty,last,attempt);
+                if(changed.Count!=1)throw new Problem(409,"请核对来源服在线状态、分组和最近回执。仅保存失败的原生记录可重试。");
+                target=(string)changed[0]["player"]!;
+                detail=new{penalty,prior=last,outcome="failed",attempt};
                 break;
             }
             case "ban.create":case "ban.revoke":{

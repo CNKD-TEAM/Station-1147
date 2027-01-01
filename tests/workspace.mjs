@@ -420,8 +420,10 @@ async function verifyFleet(central,local,foreign,staffId,staffEmail){
         assert.deepEqual(Buffer.from(await packet.arrayBuffer()),await readFile(join(process.env.Workspace__DeploymentDirectory,'Station.Node.exe')));
         await poll({'X-Station-Node-Version':release.nodeLatest,'X-Station-Node-Trial':'1'});
         assert.equal((await item(local)).node_job,'installing');
+        assert.notEqual((await view(central)).pilot?.node,id);
         await poll({'X-Station-Node-Version':release.nodeLatest});
         assert.equal((await item(local)).node_job,'verified');
+        assert.equal((await view(central)).pilot.node,id);
         await expect(local,update,detail,409);
         console.log('PASS: one-click node update authorized, signed binary, duplicate protection and version confirmation.');
     }
@@ -642,6 +644,8 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         }
         if(browser){
             await cdp('Page.enable');
+            // Exercise day -> night -> day independently of the operating system theme.
+            await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
             await cdp('Emulation.setFocusEmulationEnabled',{enabled:true});
             await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"delete AbortSignal.timeout;delete AbortSignal.any;delete Crypto.prototype.randomUUID;delete Object.hasOwn;window.oldWebView=true;"});
             await cdp('Page.reload',{ignoreCache:true});
@@ -660,7 +664,7 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
             console.log('PASS: actual Cap component width matches login inputs on desktop and mobile.');
             return;
         }
-        await retry(()=>run("return document.querySelector('.cluster').naturalWidth>0 && !!window.StationPortal"),'D6 portal resources');
+        await retry(()=>run("return !!window.StationPortal && document.querySelector('#signIn .wordmark')?.offsetWidth>0 && $('submitAccount')?.offsetWidth>0 && typeof showTitleRows==='function'"),'portal login and title resources');
         await capture('workspace-entry');
         if(browser&&process.env.STATION_VERIFY_DOWNLOADS==='1'){
             await run("document.querySelector('#signIn [data-download] a').click()");
@@ -670,7 +674,7 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
             assert.ok(await run("return document.documentElement.scrollWidth<=360 && Array.from(document.querySelectorAll('a.download')).every(link=>link.offsetWidth>200)"));
             await capture('workspace-downloads-mobile');
             await cdp('Emulation.clearDeviceMetricsOverride');
-            await run("document.querySelector('header a').click()");
+            await run("document.querySelector('header a[href^=\"/workspace.html\"]').click()");
             await retry(()=>run("return !!$('accountForm')&&!$('accountForm').hidden"),'return from downloads');
         }
         if(inviteCode){
@@ -697,12 +701,12 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await retry(()=>run("return !$('console').hidden&&$('contextName').textContent==='北区运行组'"),'platform owner login');
         assert.equal(await run("return $('contextRole').textContent"),'服主');
         await retry(()=>run("return !$('ownerSetup').hidden&&$('ownerSteps').textContent.includes('确认节点和插件上线')"),'connection checklist');
-        await retry(()=>run("return !!document.querySelector('#attentionRows a[href*=fleet]') && !!document.querySelector('#shortcuts a[data-route=live]')"),'owner shortcuts');
-        await run("const box=document.querySelector('#nav .menu-search');box.value='回收站';box.dispatchEvent(new Event('input'))");
+        await retry(()=>run("return !!document.querySelector('#attentionRows a[href*=fleet]') && [...document.querySelectorAll('#quickGrid .quick-link strong')].some(t=>t.textContent==='实时玩家')"),'owner shortcuts');
+        await run("const box=document.querySelector('#nav .menu-search');if(!box.offsetWidth)$('mobileMenu').click();box.value='回收站';box.dispatchEvent(new Event('input'))");
         assert.equal(await run("return $('openFleet').offsetWidth>0 && document.querySelector('[data-page=team]').hidden"),true);
-        await run("const box=document.querySelector('#nav .menu-search');box.value='';box.dispatchEvent(new Event('input'));box.blur()");
+        await run("const box=document.querySelector('#nav .menu-search');box.value='';box.dispatchEvent(new Event('input'));box.blur();if($('mobileMenu').getAttribute('aria-expanded')==='true')$('mobileMenu').click()");
         await capture('owner-setup');
-        await run("$('openFinder').click();let q=document.querySelector('.finder input');q.value='机房 A';q.dispatchEvent(new Event('input'))");
+        await run("document.querySelector('.nav-tools button[title]').click();let q=document.querySelector('.finder input');q.value='机房 A';q.dispatchEvent(new Event('input'))");
         assert.ok(await run("return document.querySelector('.finder[open] .find-results button')?.textContent.includes('机房 A')"));
         await capture('quick-find');
         await run("document.querySelector('.finder').close()");
@@ -745,11 +749,12 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await capture('owner-native');
         await run("$('nativeClose').click()");
         await run("$('openInstanceTools').click()");
-        await retry(()=>run("return $('operationContent').textContent.includes('轮换凭据')"),'direct navigation to node settings');
+        await retry(()=>run("return $('operationContent').textContent.includes('更换接入凭据')"),'direct navigation to node settings');
         await run("document.querySelector('[data-page=team]').click()");
         assert.equal(await run("return new URL(location.href).searchParams.get('page')==='team'"),true);
+        await run("window.beforeTeamReload=true");
         await cdp('Page.reload');
-        await retry(()=>run("return !$('team').hidden&&$('contextRole').textContent==='服主'"),'authorized page restored after reload');
+        await retry(()=>run("return !window.beforeTeamReload && !$('team').hidden&&$('contextRole').textContent==='服主' && !!document.querySelector('#groupPermissions input[value=\"live.teleport\"]')"),'authorized page restored after reload');
         await run("document.querySelector('[data-team=roles]').click();$('rightsSearch').value='传送';$('rightsSearch').dispatchEvent(new Event('input'))");
         assert.ok(await run("return !$('groupForm').hidden && $('teamMembers').hidden && document.querySelector('#groupPermissions label:not([hidden])')?.textContent.includes('传送')"));
         await capture('team-rights-filter');
@@ -763,7 +768,7 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await run("document.querySelector('[data-page=operations]').click()");
         await retry(()=>run("return $('operationContent').textContent.includes('编辑阈值规则')"),'owner rules editor');
         await run("Array.from($('operationTabs').children).find(button=>button.textContent==='节点与发布').click()");
-        await retry(()=>run("return $('operationContent').textContent.includes('登记主机')&&$('operationContent').textContent.includes('轮换凭据')"),'owner host and node controls');
+        await retry(()=>run("return $('operationContent').textContent.includes('登记主机')&&$('operationContent').textContent.includes('更换接入凭据')"),'owner host and node controls');
         await capture('owner-node-management');
         const v2at=Math.floor(Date.now()/1000);
         const v2name=text=>Buffer.from(text).toString('base64');
@@ -774,7 +779,8 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await cdp('Page.navigate',{url:base+'/v2/'});
         await retry(()=>run("return $('roster')?.children.length===3 && $('roster').textContent.includes('研究员')"),'V2 owner sees current team and role');
         assert.equal(await run("return $('roster').textContent.includes('测点员岚')&&$('roster').textContent.includes('入口区')"),true);
-        assert.equal(await run("return document.querySelector('[data-uid=\"31148\"] button').disabled"),true);
+        // The fixture is signed in as the owner. The non-override case is covered in qwen-ui.mjs.
+        assert.equal(await run("const row=document.querySelector('[data-uid=\"31148\"]');return row.querySelector('.protected')?.textContent.includes('已授权') && !row.querySelector('.actions button').disabled"),true);
         await capture('v2-live');
         await retry(()=>run("return !!document.querySelector('.module-side .nav-tools button')"),'unified module navigation');
         await changeTheme('.module-side','night');
@@ -786,12 +792,14 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await run("const s=document.querySelector('select[aria-label=阵营]');s.value='设施';s.dispatchEvent(new Event('change'))");
         await retry(()=>run("return $('roster')?.children.length===1&&$('roster').textContent.includes('32019')"),'V2 team filter');
         await run("$('roster').querySelector('.actions button').click()");
-        await run("let r=document.querySelector('dialog input');r.value='旧连接操作';r.dispatchEvent(new Event('input'))");
+        await run("let r=document.querySelector('dialog[open] input[maxlength=\"180\"]');r.value='旧连接操作';r.dispatchEvent(new Event('input'))");
         await fixture.report(await fixture.policy());
         await retry(()=>run("return document.querySelector('dialog .alert')?.textContent.includes('会话已失效')"),'V2 stale target blocked on refresh');
-        assert.equal(await run("return document.querySelector('dialog input').value==='旧连接操作'&&document.querySelector('dialog [type=submit]').disabled"),true);
+        assert.equal(await run("return document.querySelector('dialog[open] input[maxlength=\"180\"]').value==='旧连接操作'&&document.querySelector('dialog [type=submit]').disabled"),true);
         await capture('v2-left');
-        await run("document.querySelector('dialog [autofocus]').click();document.querySelector('.filters button').click()");
+        await run("document.querySelector('dialog [autofocus]').click()");
+        await retry(()=>run("return !!document.querySelector('.station-choice.discard .choice-go')"),'confirm discarding stale draft');
+        await run("document.querySelector('.station-choice.discard .choice-go').click();document.querySelector('.players-live .filters button').click()");
         await run("$('query').value='31147';$('query').dispatchEvent(new Event('input'))");
         await retry(()=>run("return $('roster')?.children.length===1"),'V2 exact UID filter');
         await run("$('roster').querySelector('.actions a').click()");
@@ -809,8 +817,8 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await run("$('query').value='32019';$('query').dispatchEvent(new Event('input'))");
         await retry(()=>run("return $('roster')?.textContent.includes('32019')"),'V2 new connection reappears');
         await run("$('roster').querySelector('.actions button').click()");
-        await retry(()=>run("return document.querySelector('dialog input')!=null"),'V2 warning dialog');
-        await run("let r=document.querySelector('dialog input');r.value='同一连接测试';r.dispatchEvent(new Event('input'))");
+        await retry(()=>run("return !!document.querySelector('dialog[open] #actionDuration input')"),'V2 warning dialog');
+        await run("for(const [el,text] of [[$('actionDuration').querySelector('input'),'1h'],[document.querySelector('dialog[open] input[maxlength=\"180\"]'),'同一连接测试']]){el.value=text;el.dispatchEvent(new Event('input'))}");
         await run("document.querySelector('dialog form').requestSubmit()");
         await retry(()=>run("return document.querySelector('.success')?.textContent.includes('警告已登记')"),'V2 warning registered');
         await run("$('roster').querySelector('.actions a').click()");
@@ -882,8 +890,9 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await capture('v2-fleet');
         await run("document.querySelector('.fleet-areas button:nth-child(2)').click();$('changeDeployment').click()");
         await retry(()=>run("return !!$('fleetDeploymentMode')"),'edit deployment');
-        await run("$('fleetDeploymentMode').value='mcsm';$('fleetDeploymentMode').dispatchEvent(new Event('change'));$('confirmFleet').click()");
-        await retry(()=>run("return !document.querySelector('dialog').open&&!!document.querySelector('.fleet-areas')&&document.querySelector('.fdetail')?.textContent.includes('仅插件直连')"),'persist deployment in control panel');
+        await run("const port=document.querySelector('dialog input[aria-describedby=gamePortHint]');port.value='5341';port.dispatchEvent(new Event('input'));$('fleetDeploymentMode').value='mcsm';$('fleetDeploymentMode').dispatchEvent(new Event('change'))");
+        await run("$('confirmFleet').click()");
+        await retry(()=>run("const detail=document.querySelector('.fdetail')?.textContent;return !document.querySelector('dialog').open&&!!document.querySelector('.fleet-areas')&&detail?.includes('仅插件直连')&&detail.includes('游戏 UDP 端口 5341')"),'persist deployment in control panel');
         await capture('fleet-deployment');
         assert.ok(await run("return !!new URL(location.href).searchParams.get('server') && !!document.querySelector('.fleet-areas')"));
         await run("document.querySelector('.fleet-areas button:last-child').click()");
@@ -896,7 +905,10 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         }
         await confirmAction('removeFleet');
         await run("$('fleetBin').click()");
-        await retry(()=>run("return !!$('restoreFleet')"),'owner bin');
+        // Earlier scenarios also left retired servers. Select this fixture before checking restore rights.
+        await retry(()=>run("return $('fleetBin').getAttribute('aria-pressed')==='true'&&!!Array.from(document.querySelectorAll('.fitems .fexpand')).find(n=>n.firstChild.textContent.trim()==='误建回收测试')"),'test server in owner bin');
+        await run("Array.from(document.querySelectorAll('.fitems .fexpand')).find(n=>n.firstChild.textContent.trim()==='误建回收测试').closest('button').click()");
+        await retry(()=>run("return $('fleetName')?.textContent==='误建回收测试'&&!!$('restoreFleet')"),'owner bin');
         await cdp('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true,screenWidth:360,screenHeight:800});
         assert.ok(await run("return document.documentElement.scrollWidth<=360"));
         await capture('v2-fleet-mobile');
@@ -942,12 +954,18 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
             assert.ok(await run("return document.documentElement.scrollWidth<=360"))
             await capture('owner-update-mobile')
             await cdp('Emulation.clearDeviceMetricsOverride')
-            await run("window.confirm=()=>true;document.querySelector('.offerAction').click()")
+            await run("document.querySelector('.offerAction').click()")
+            await retry(()=>run("return document.querySelector('.station-choice[open]')?.innerText.includes('独立守护服')"),'confirm update target')
+            await run("document.querySelector('.station-choice .choice-go').click()")
             await retry(()=>run("return !document.querySelector('.offerAction') && document.body.innerText.includes('等待节点验签')"),'one click submitted')
             console.log('PASS: owner web list and mobile controls, direct plugin hidden, managed click submitted and pending action suppressed.')
         }
         await cdp('Page.navigate',{url:base+'/workspace.html?login=owner&page=servers'});
-        await retry(()=>run("return $('serverRows')?.querySelector('button')!=null"),'return to existing workspace');
+        await retry(()=>run("return $('serverRows')?.querySelector('button')!=null"),'return to existing workspace').catch(async e=>{
+            await capture('workspace-return-failure');
+            console.error(await run("return {path:location.pathname,ready:document.readyState,signIn:!!$('accountForm')?.offsetWidth,count:$('serverRows')?.childElementCount}"));
+            throw e;
+        });
         await fixture.report(await fixture.policy());
         await run("document.querySelector('[data-page=online]').click()");
         await retry(()=>run("return $('onlineRows').textContent.includes('31147')&&$('onlineRows').textContent.includes('入口区')"),'UID roster with location');
@@ -977,11 +995,11 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await run("$('closeArchive').click()");
         await retry(()=>run("return !$('online').hidden&&$('onlineSearch').value==='31147'&&document.activeElement.dataset.archiveUid==='31147'"),'return to same filtered UID roster');
         await run("Array.from($('onlineRows').querySelectorAll('button')).find(button=>button.textContent==='封禁').click()");
-        assert.equal(await run("return $('onlinePenalty').open&&$('onlinePenaltyTarget').textContent.includes('31147')&&$('onlinePenaltyDuration').value==='7'"),true);
+        assert.equal(await run("return $('onlinePenalty').open&&$('onlinePenaltyTarget').textContent.includes('31147')&&$('onlineDuration').querySelector('input').value===''"),true);
         await capture('workspace-player-ban');
         await run("$('cancelOnlinePenalty').click()");
         await retry(()=>run("return !$('onlinePenalty').open&&!$('online').hidden&&$('onlineSearch').value==='31147'"),'cancel stays on the filtered roster');
-        await run("Array.from($('onlineRows').querySelectorAll('button')).find(button=>button.textContent==='警告').click();$('onlinePenaltyReason').value='在线名单入口实测';$('onlinePenaltyForm').requestSubmit()");
+        await run("Array.from($('onlineRows').querySelectorAll('button')).find(button=>button.textContent==='警告').click();const duration=$('onlineDuration').querySelector('input');duration.value='1h';duration.dispatchEvent(new Event('input'));$('onlinePenaltyReason').value='在线名单入口实测';$('onlinePenaltyForm').requestSubmit()");
         await retry(()=>run("return !$('onlinePenalty').open&&$('status').textContent.includes('处罚已登记')"),'submit warning from player roster');
         const warningFrame=(await fixture.policy()).split('\n').find(line=>line.startsWith('C\t')&&line.includes('\twarning\t'));
         assert.match(Buffer.from(warningFrame.split('\t')[6],'base64').toString(),/在线名单入口实测\nExpires: [^\n]+\nAppeal: QQ 1147/);
@@ -1035,6 +1053,8 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await run("$('gameLogUid').value='';$('gameLogKind').value='';$('gameLogForm').requestSubmit()");
         await retry(()=>run("return $('gameLogRows').textContent.includes('倒计时中')"),'restore complete timeline');
         await capture('workspace-game-logs');
+        // Browsing paginated logs on a slower machine may outlast the 20s live snapshot.
+        await fixture.report(await fixture.policy());
         await run("document.querySelector('[data-page=online]').click()");
         await retry(()=>run("return $('onlineRows').textContent.includes('31147')"),'return to roster after game log review');
         await run("$('onlineRows').querySelector('button').click();$('mapTarget').value="+JSON.stringify(fixture.point)+
@@ -1106,7 +1126,7 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await run("$('logout').click()");
         await retry(()=>run("return !$('signIn').hidden&&!$('accountForm').hidden"),'owner logout before center login');
         await run("$('platformEntry').click();$('email').value="+JSON.stringify(first)+";$('password').value="+JSON.stringify(password)+";$('accountForm').requestSubmit()");
-        await retry(()=>run("return !$('console').hidden&&$('contextRole').textContent==='中心平台管理员'"),'center login');
+        await retry(()=>run("return !$('console').hidden&&state.view?.platform===true&&$('contextRole').textContent===loginNames.platform"),'center login');
         await retry(()=>run("return $('homeActions').textContent.includes('排查节点')"),'platform workbench');
         await capture('platform-home');
         await run("document.querySelector('[data-page=review]').click()");
@@ -1194,7 +1214,7 @@ async function browserCheck(fixture,checkCapLayout=false,inviteCode) {
         await cdp('Page.navigate',{url:base+'/v2/fleet.html'});
         await retry(()=>run("return !!$('newOpsTeam')"),'central operations');
         if(process.env.STATION_TEST_SIGNED==='1'){
-            assert.ok(await run("return !!$('pluginMinimum') && !$('forceAll').disabled && !!$('pluginStatus')"))
+            assert.ok(await run("return !!$('pluginMinimum') && $('forceAll').disabled && !!$('pluginStatus')"))
             console.log('PASS: platform plugin minimum, global and individual update controls visible.')
         }
         await capture('v2-fleet-center');
@@ -1216,7 +1236,57 @@ try {
         if(i===44)throw Error('Workspace HTTPS did not become ready');
         await sleep(250);
     }
-    if(process.env.STATION_TEST_QWEN==='1'){
+    for(const [where,marker] of [['/','/home.js'],['/index.html','/network.svg'],['/?scope=platform','/console-ui.js'],['/workspace.html','id="publicAppeal"'],['/appeal.html','id="appealLanguage"']]){
+        const response=await fetch(base+where,{redirect:'manual'});
+        assert.equal(response.status,200,where);
+        assert.ok((await response.text()).includes(marker),where);
+    }
+    console.log('PASS: anonymous home, legacy scoped console, sign-in and multilingual appeal guide.');
+    if(process.env.STATION_TEST_PILOT==='1'){
+        await signup(owner,first,password);await create(owner,'更新验证');
+        await signup(other,second,password);await create(other,'中心验证');
+        execFileSync(dotnet,[dll,'workspace-admin',second],{windowsHide:true});
+        await expect(other,'/workspace/login',{email:second,password,role:'platform'},200);
+        const fleet='/workspace/admin/v2/fleet';
+        const inventory=()=>expect(other,fleet,undefined,200);
+        const {actor,plugin}=await inventory();
+        assert.ok(plugin.digest&&plugin.latest);
+        async function addServer(name){
+            const serverId=randomUUID();
+            const {nodeToken}=await expect(owner,'/workspace/admin/server',{serverId,name,game:'classified'},201);
+            const node=base+'/node/'+serverId+'/';
+            const headers={'Authorization':'Bearer '+nodeToken,'Content-Type':'application/json','X-Station-Process-Owner':'managed'};
+            let tick=0,boot=randomUUID();
+            async function report(version,restart=false){
+                if(restart)boot=randomUUID();
+                const policy=await fetch(node+'policy',{headers});
+                assert.equal(policy.status,200);
+                const digest=createHash('sha256').update(await policy.text()).digest('hex').toUpperCase();
+                const telemetry='station-live-v1\t'+(++tick)+'\t'+Math.floor(Date.now()/1000)+'\t0\t'+version+'\nS\tround\twaiting\n';
+                assert.equal((await fetch(node+'ack',{method:'POST',headers,body:JSON.stringify({boot,digest,telemetry})})).status,204);
+            }
+            await report('0.9.5');
+            return {serverId,report};
+        }
+        const sample=await addServer('单台试用'),next=await addServer('等待扩批');
+        const push=async (action,body,status)=>expect(other,fleet+'/plugin-policy',
+            {action,actor,digest:plugin.digest,revision:(await inventory()).plugin.revision,...body},status);
+        const pilot={pilot:sample.serverId};
+        await push('all',pilot,409);
+        await push('single',{server:sample.serverId},200);
+        await sample.report(plugin.latest);
+        assert.equal((await inventory()).pilot.plugin,null);
+        await push('all',pilot,409);
+        await sample.report(plugin.latest,true);
+        assert.equal((await inventory()).pilot.plugin,sample.serverId);
+        await push('all',{pilot:next.serverId},409);
+        await sample.report('0.9.5',true);
+        await push('all',pilot,409);
+        await sample.report(plugin.latest,true);
+        await push('all',pilot,200);
+        assert.equal((await inventory()).rows.find(s=>s.id===next.serverId).plugin_target,plugin.latest);
+        console.log('PASS: single pilot, prior boot, changed target, rollback, explicit verified expansion.');
+    }else if(process.env.STATION_TEST_QWEN==='1'){
         await signup(owner,first,password);
         await create(owner,'翻译测试');
         await signup(other,second,password);
@@ -1258,7 +1328,7 @@ try {
             assert.match(current.headers.get('Cache-Control')||'',/no-store/);
         }
         for(const suffix of ['Windows.exe','Android.apk']){
-            const name='Station-1147-D.6.1-'+suffix;
+            const name='Station-1147-D.6.4-'+suffix;
             const legacy=await fetch(base+'/downloads/Station-1147-D.5.13-'+suffix,{method:'HEAD',redirect:'manual'});
             assert.equal(legacy.status,302);
             assert.equal(legacy.headers.get('Location'),'/downloads/'+name);
@@ -1268,7 +1338,10 @@ try {
             assert.ok(file.headers.get('Content-Disposition').includes('attachment'));
             const bytes=Buffer.from(await file.arrayBuffer());
             assert.deepEqual(bytes,await readFile(join(dirname(dll),'client-files',name)));
-            assert.ok(page.includes(createHash('sha256').update(bytes).digest('hex')));
+            const meta=await (await fetch(base+'/downloads/client-update/'+suffix.split('.')[0].toLowerCase())).json();
+            assert.equal(meta.sha256,createHash('sha256').update(bytes).digest('hex'));
+            assert.equal(meta.url,'/downloads/'+name);
+            assert.equal(meta.size,bytes.length);
             const partial=await fetch(base+'/downloads/'+name,{headers:{Range:'bytes=0-15'}});
             assert.equal(partial.status,206);
             assert.deepEqual(Buffer.from(await partial.arrayBuffer()),bytes.subarray(0,16));
@@ -2159,6 +2232,34 @@ try {
         assert.equal((await nativeRows(peer,99118)).length,1,'replay must not undo revocation');
         assert.ok(!(await sourceGame.policy()).includes(releaseKey));
         console.log('PASS: native ban fan-out, protected player, stale scope, replay and revocation.');
+        const readNative=async uid=>(await expect(owner,'/workspace/admin/community?view=bans&server='+serverId+'&uid='+uid,undefined,200)).rows[0];
+        await report(6,991181);await report(7,991182);
+        for(const uid of [991181,991182]){
+            const current=await readNative(uid);
+            assert.equal(current.player.split('@')[0],String(uid));
+            await expect(owner,nodeRoute+'revoke',{player:String(uid),penaltyId:current.id},200);
+        }
+        const firstRelease=await sourceGame.policy();
+        const secondRelease=await sourceGame.policy();
+        assert.match(firstRelease,/:991181:/);
+        assert.match(secondRelease,/:991182:/);
+        const secondBatch=(await readNative(991182)).branch_batch;
+        await sourceGame.report(secondRelease,'U\t'+secondBatch+'\tfailed\n');
+        const failed=await readNative(991182);
+        assert.equal(failed.native_release,'failed');
+        const retryRelease={action:'ban.retry',server:serverId,penaltyId:secondBatch,attempt:failed.release_attempt,reason:'核对来源服后重试'};
+        await expect(owner,'/workspace/admin/community',retryRelease,200);
+        await expect(owner,'/workspace/admin/community',retryRelease,409);
+        const retryPayload=await sourceGame.policy();
+        const nextAttempt=(await readNative(991182)).release_attempt;
+        assert.notEqual(nextAttempt,secondBatch);
+        assert.ok(retryPayload.includes(nextAttempt));
+        await sourceGame.report(retryPayload,'U\t'+secondBatch+'\tremoved\n');
+        assert.equal((await readNative(991182)).native_release,'pending');
+        await sourceGame.report(await sourceGame.policy(),'U\t'+nextAttempt+'\tconflict\n');
+        assert.equal((await readNative(991182)).native_release,'conflict');
+        await expect(owner,'/workspace/admin/community',{...retryRelease,attempt:nextAttempt},409);
+        console.log('PASS: pending native ban rotation, controlled retry, late receipts and conflict handling.');
         await expect(owner,peer+'templates',{action:'create',tag:'同步验证',body:'共享模板',kind:'ban'},200);
         assert.ok((await expect(owner,nodeRoute+'templates',undefined,200)).some(t=>t.tag==='同步验证'));
         assert.ok((await expect(owner,peer+'rules',undefined,200)).some(t=>t.action==='ban'));
@@ -2254,6 +2355,12 @@ async function nativeSessions(entry,login,token){
  const v=await expect(browser,'/workspace/send-code',{...entry,capToken:token()},202);
  await expect(browser,'/workspace/signup',{...login,challenge:v.challenge,name:'Native test',code:mail.get(email),capToken:token()},200);
  await expect(browser,renew,{},401);
+ const bundled=client();
+ await expect(bundled,"/workspace/client-login",{...login,remember:true},400);
+ await expect(bundled,"/workspace/client-login",{...login,remember:true,capToken:token()},200);
+ await expect(bundled,renew,{},200);
+ await expect(bundled,"/workspace/logout",{},204);
+ await expect(bundled,renew,{},401);
  async function start(who,remember){
     const verifier=createHash('sha256').update(randomUUID()).digest('hex').toUpperCase();
     const challenge=createHash('sha256').update(verifier).digest('hex').toUpperCase();

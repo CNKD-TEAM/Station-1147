@@ -248,7 +248,10 @@ html:root body #console #home #ownerSteps .setup-step button{border:0;background
 #console #home #ownerSteps button span strong{color:var(--desk-fg);font-size:.95rem;font-weight:500}
 #console #home #ownerSteps button:enabled span small{color:var(--desk-accent)}
 #console #home #ownerSteps button span small{font-size:.875rem;font-weight:400;color:var(--desk-muted);margin:0}
-html:root body #signIn.auth-shell:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;min-height:100dvh;padding:36px 20px;background:var(--desk-bg)}
+/* One document scroller. Auto margins center short forms without pushing long forms above y=0. */
+html:root body #signIn.auth-shell:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:24px;height:auto;min-height:100vh;min-height:100dvh;overflow:visible;padding:24px 16px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--desk-bg)}
+html:root body #signIn.auth-shell .identity-panel{flex:none;margin-top:auto;max-width:100%;overflow-wrap:anywhere}
+html:root body #signIn.auth-shell .auth-main{margin-bottom:auto}
 html:root body #signIn .identity-panel{display:flex;align-items:center;gap:10px;padding:0;background:none;box-shadow:none}
 html:root body #signIn .identity-panel .wordmark{color:var(--desk-fg);font-size:1.25rem;margin:0}
 #signIn .identity-content{display:none}
@@ -290,7 +293,7 @@ html:root :is(body #console,body.station-module) .quick-dock button[aria-current
  html:root :is(body #console,body.station-module):not([hidden]) :is(.side,.module-side){gap:10px;padding:10px 16px;min-height:62px}
  html:root :is(body #console,body.station-module) :is(.side-top,.module-top){width:100%;gap:10px}
  html:root :is(body #console,body.station-module) :is(.side-top,.module-top) button{flex:none;white-space:nowrap;padding-inline:12px}
- html:root body #console:not(.menu-open) .side>:not(.side-top),html:root body.station-module .module-side:not(.expanded)>:not(.module-top){display:none}
+ html:root body #console:not(.menu-open) .side>:not(.side-top),html:root body.station-module .module-side:not(.expanded)>:is(strong,.nav-tools,.module-back,#module-nav){display:none}
  html:root body #console.menu-open #nav,html:root :is(body #console,body.station-module) .module-side.expanded #module-nav{grid-template-columns:repeat(auto-fit,minmax(min(149px,100%),1fr))}
  html:root :is(body #console,body.station-module) .quick-dock button{height:46px;padding-inline:clamp(8px,3vw,14px)}
  html:root :is(body #console,body.station-module) :is(.side,.module-side) .context{max-width:none}

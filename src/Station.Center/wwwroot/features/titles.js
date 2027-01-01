@@ -26,7 +26,7 @@ function showMemberRights(){
     const member=currentHeadMember();
     const hidden=member?.hide_group_title&&member.group_id===group?.id;
     headEditor.fallback=value('headMode')==='personal'&&!hidden?group?.title:null;
-    if(hidden)set('headMemberRights',el('headMemberRights').textContent+' · 组头衔已隐藏，可在头衔列表的「已移除」中恢复。');
+    if(hidden)set('headMemberRights',el('headMemberRights').textContent+' · 组称号已隐藏，可在称号管理的“可恢复”中恢复。');
     headEditor.render();
 }
 function renderHead(){
@@ -39,6 +39,16 @@ function renderHead(){
     el('headGroupName').required=!personal;
     const member=currentHeadMember();
     const group=currentHeadGroup();
+    set('titleEdit',personal?member?'编辑玩家身份':'添加玩家称号':group?'编辑身份组':'新建身份组');
+    const groupSize=group?heads.data.members.filter(m=>m.group_id===group.id).length:0;
+    const external=personal&&externalHead(value('headUid'));
+    set('headSummary',personal?
+        external?'该 UID 已有游戏配置或主服身份。只改显示请返回称号列表。建立本服身份将覆盖来源设置。':
+        member?playerLabel(member.uid,member.nickname)+' · '+(member.group_name||'无身份组')+' · '+(idArray(member.custom_title).length?'个人设置优先':'跟随身份组'):
+        '输入 UID 并填写称号即可。需要授予游戏权限时再展开身份组。':
+        group?'本服共 '+groupSize+' 名成员。更改权限会影响组内成员，个人称号优先。':'先填写组名和称号。新建组默认不授予游戏权限。');
+    el('headBindings').open=!!(member?.group_id||member?.bound_account||member?.suspended);
+    el('headGroupRights').open=!!(group?.panel_access||group?.reserved_slot);
     const waiting=(personal?!member?.title_number:!group)&&!heads.data?.settings?.native_seen;
     options('headAccount',[['',member?.bound_account?'解除绑定并收回游戏身份组':'独立游戏身份（不关联账号）'],
         ...(member?.suspended?[['suspended','原绑定已暂停']]:[]),
@@ -53,6 +63,7 @@ function renderHead(){
     checks('headNativeRights',Object.entries(nativeRightName),group?.rights||[]);
     el('headDelete').hidden=personal||!group;
     headEditor.load(personal?member?.custom_title:group?.title);
+    updateHeadLimit();
     el('headSave').disabled=!heads.data||waiting;
     set('headSave',personal?'保存头衔和所属组':'保存身份组和游戏权限');
     el('headSetup').hidden=!heads.data||!waiting;
@@ -69,17 +80,21 @@ action('refreshHeadDelivery',async()=>{
     const data=await api('/api/servers/'+encodeURIComponent(server)+'/identity');
     if(value('headServer')===server)showHeadDelivery(data.delivery);
 });
+function updateHeadLimit(){
+    set('headLimit',headEditor.glyphs.length+' / 48');
+}
+el('headText').addEventListener('input',updateHeadLimit);
 async function loadHeads(){
     const server=value('headServer');
     const run=++heads.run;
-    if(!server)return;
     heads.data=null;
+    if(!server){el('headSave').disabled=true;return;}
     const edit=heads.nextEdit;
     heads.nextEdit=null;
     if(heads.server!==server)el('headUid').value='';
     renderHead();
     const data=await api('/api/servers/'+encodeURIComponent(server)+'/identity');
-    if(run!==heads.run||value('headServer')!==server)return;
+    if(run!==heads.run||value('headServer')!==server||state.active!=='titles')return;
     heads.server=server;
     heads.data=data;
     showHeadDelivery(data.delivery);
@@ -189,8 +204,11 @@ for(const color of identityColors){
     el('headColors').append(button);
 }
 for(const id of ['headMode','headGroup'])el(id).addEventListener('change',renderHead);
+function externalHead(uid){
+    return heads.data?.nativeTitles?.some(x=>x.uid===uid)||heads.data?.inherited?.some(x=>x.uid===uid);
+}
 el('headUid').addEventListener('change',()=>{
-    if(currentHeadMember()||heads.lastUid)renderHead();
+    if(currentHeadMember()||heads.lastUid||externalHead(value('headUid')))renderHead();
     else showMemberRights();
     heads.lastUid=value('headUid');
 });
@@ -201,6 +219,11 @@ el('headAccount').addEventListener('change',()=>{
 });
 el('headServer').addEventListener('change',()=>loadHeads().catch(error=>set('status',error.message)));
 action('headForm',async()=>{
+    if(!heads.data||heads.server!==value('headServer'))throw Error('正在切换逻辑服，请等待加载完成。');
+    const server=heads.server,run=heads.run;
+    if(value('headMode')==='personal'&&heads.lastUid!==value('headUid')){renderHead();throw Error('UID 已变化，请核对资料后再保存。');}
+    headEditor.update();
+    if(headEditor.glyphs.length>48)throw Error('称号最多 48 个可见字符。');
     const title=headEditor.parts();
     const member=currentHeadMember(), group=currentHeadGroup();
     const personal=value('headMode')==='personal';
@@ -209,6 +232,7 @@ action('headForm',async()=>{
         {action:group?'group.edit':'group.create',groupId:group?.id,name:value('headGroupName').trim(),number:value('headGroupNumber')?el('headGroupNumber').valueAsNumber:null,
             rights:checked('headNativeRights'),panelAccess:el('headPanelAccess').checked,reservedSlot:el('headReservedSlot').checked,title,revision:group?.revision};
     if(personal){
+        if(externalHead(payload.uid)&&!await StationFeedback.decide('建立本服身份','此 UID 已有来源设置。保存将覆盖该 UID 的来源称号和权限。只想修改称号时，请取消并在称号管理中点“修改”。'))return;
         const link=value('headAccount');
         if(link&&link!=='suspended'){
             const account=heads.data.accounts.find(a=>a.account===link);
@@ -221,15 +245,19 @@ action('headForm',async()=>{
             payload.groupId=null;
         }
     }
-    const result=await api('/api/servers/'+encodeURIComponent(heads.server)+'/identity',payload);
+    if(state.active!=='titles'||heads.run!==run||server!==value('headServer'))return;
+    const result=await api('/api/servers/'+encodeURIComponent(server)+'/identity',payload);
+    if(state.active!=='titles'||heads.run!==run||server!==value('headServer'))return;
     await loadHeads();
     if(!personal){el('headGroup').value=result.result.id;renderHead();}
     set('status',personal?'头衔已保存，等待游戏节点同步。':'身份组已保存，等待游戏节点同步。');
 },true);
 action('headDelete',async()=>{
-    const group=currentHeadGroup();
+    const group=currentHeadGroup(),server=heads.server,run=heads.run;
     if(!group||!await StationFeedback.decide('删除身份组','删除 '+group.name+' 并收回其成员的游戏内权限？成员的个人头衔会保留。'))return;
-    await api('/api/servers/'+encodeURIComponent(heads.server)+'/identity',{action:'group.delete',groupId:group.id,revision:group.revision});
+    if(state.active!=='titles'||heads.run!==run||server!==value('headServer'))return;
+    await api('/api/servers/'+encodeURIComponent(server)+'/identity',{action:'group.delete',groupId:group.id,revision:group.revision});
+    if(state.active!=='titles'||heads.run!==run||server!==value('headServer'))return;
     await loadHeads();
     set('status','身份组已删除，等待游戏节点同步撤权。');
 });

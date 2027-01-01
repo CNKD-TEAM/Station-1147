@@ -317,7 +317,7 @@ static class LiveManagement
             ON CONFLICT(server_id,player,nickname) DO UPDATE SET last_seen=greatest(a.last_seen,excluded.last_seen)
             """,server,at);
         if(events.Count>0)await EventIngest.Save(connection,server,boot,events);
-        if(nativeRelease is {} release)await NativeBanSync.ConfirmRelease(connection,server,release.Id,release.Status);
+        if(nativeRelease is {} release)await NativeBanSync.ConfirmRelease(connection,server,boot,release.Id,release.Status);
         foreach(var receipt in receipts)
         {
             var completed=(await Query(connection,"""

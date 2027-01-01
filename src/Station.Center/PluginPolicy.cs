@@ -103,6 +103,7 @@ static class PluginPolicy
             if(Latest==null||Input.Text(body,"digest",64)!=Latest.Digest)throw new Problem(409,"签名版本不可用或已变化，请刷新");
             if(Parse(min)>Parse(Latest.Version))throw new Problem(400,"最低要求不能高于已签名版本");
         }
+        if(action=="all")await BatchPilot.Check(c,body,false);
         if(action=="minimum")await Query(c,"UPDATE station_plugin_policy SET minimum=@p0,actor=@p1 WHERE game='classified'",min,a.Id);
         await Query(c,"UPDATE station_plugin_policy SET revision=revision+1 WHERE game='classified'");
         var rows=await Query(c,"""
@@ -164,10 +165,11 @@ static class PluginPolicy
     static async Task Request(NpgsqlConnection c,Guid id,Guid actor,string source,string? ip,object? previous)
     {
         await Query(c,"""
-            INSERT INTO station_plugin_requirement(server_id,target,actor,source) VALUES(@p0,@p1,@p2,@p3)
+            INSERT INTO station_plugin_requirement(server_id,target,actor,source,initial_boot,requested_digest)
+            VALUES(@p0,@p1,@p2,@p3,(SELECT boot FROM station_live WHERE server_id=@p0),@p4)
             ON CONFLICT(server_id) DO UPDATE SET target=excluded.target,actor=excluded.actor,source=excluded.source,
-              requested=now(),release_id=NULL,verified=NULL
-            """,id,Latest!.Version,actor,source);
+              requested=now(),release_id=NULL,verified=NULL,initial_boot=excluded.initial_boot,requested_digest=excluded.requested_digest
+            """,id,Latest!.Version,actor,source,Latest.Digest);
         bool owner=source=="owner";
         await Audit(c,id,actor.ToString(),owner?"owner":"platform",owner?"plugin.owner.update":"plugin.required",Latest.Version,"",previous,new{source,Latest.Digest},ip);
     }
@@ -178,13 +180,15 @@ static class PluginPolicy
         var v=Parse(version);
         if(v==null)return;
         var p=(await Query(c,"""
-            SELECT p.minimum,p.actor,q.target,q.verified,r.status FROM station_plugin_policy p
+            SELECT p.minimum,p.actor,q.target,q.verified,r.status,
+                   q.initial_boot IS DISTINCT FROM (SELECT boot FROM station_live WHERE server_id=@p0) AS restarted
+            FROM station_plugin_policy p
             JOIN station_server s ON s.game_kind=p.game LEFT JOIN station_plugin_requirement q ON q.server_id=s.id
             LEFT JOIN station_rollout r ON r.server_id=s.id AND r.release_id=q.release_id
             WHERE s.id=@p0 AND s.retired_at IS NULL AND (p.minimum IS NOT NULL OR q.target IS NOT NULL)
             """,id)).SingleOrDefault();
         if(p==null)return;
-        if(v>=Parse(p["target"])&&p["verified"]==null){
+        if(v>=Parse(p["target"])&&p["verified"]==null&&p["restarted"] is true){
             await Query(c,"""
                 UPDATE station_rollout r SET status='cancelled' FROM station_plugin_requirement q
                   WHERE q.server_id=@p0 AND r.server_id=q.server_id AND q.release_id=r.release_id
@@ -231,7 +235,7 @@ static class PluginPolicy
             UPDATE station_server SET terminate_session=game_session,terminate_before=NULL
             WHERE id=@p0 AND process_owner='managed' AND desired_process='running' AND NOT restart_pending
             """,id);
-        await Query(c,"UPDATE station_plugin_requirement SET release_id=@p1,target=@p2 WHERE server_id=@p0",id,release,manifest.Version);
+        await Query(c,"UPDATE station_plugin_requirement SET release_id=@p1,target=@p2,requested_digest=@p3 WHERE server_id=@p0",id,release,manifest.Version,manifest.Digest);
         await Audit(c,id,actor.ToString(),role,"plugin.dispatched",manifest.Version,"",null,new{revision,release,manifest.Digest},null);
     }
 }

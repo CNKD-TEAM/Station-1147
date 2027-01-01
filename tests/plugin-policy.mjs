@@ -21,8 +21,9 @@ export async function verifyPolicy({base,owner,admin,foreign,expect}){
     const {nodeToken}=await expect(owner,'/workspace/admin/server',{name,game:'classified',serverId:id},201)
     const url=base+'/node/'+id+'/'
     const headers={Authorization:'Bearer '+nodeToken,'Content-Type':'application/json','X-Station-Process-Owner':mode}
-    const boot=randomUUID();let tick=0
-    const live=async version=>{
+    let boot=randomUUID(),tick=0
+    const live=async (version,restart=false)=>{
+      if(restart)boot=randomUUID()
       const policy=await fetch(url+'policy',{headers})
       assert.equal(policy.status,200)
       const digest=createHash('sha256').update(await policy.text()).digest('hex').toUpperCase()
@@ -47,13 +48,14 @@ export async function verifyPolicy({base,owner,admin,foreign,expect}){
   assert.equal((await a.read()).plugin_target,null)
   assert.equal((await b.read()).plugin_target,'0.9.7')
   await push('all',{revision:plugin.revision},409)
-  await push('all')
+  await push('all',{},409)
   assert.equal((await b.read()).plugin_target,'0.9.7')
   assert.equal((await high.read()).plugin_target,null)
   assert.equal((await a.read()).plugin_target,null)
   assert.equal((await b.read()).plugin_verified,null)
-  await b.live('0.9.7')
+  await b.live('0.9.7',true)
   assert.ok((await b.read()).plugin_verified)
+  await push('all',{pilot:b.id})
   await a.live('0.9.7')
   await push('minimum',{minimum:'0.9.6'})
   const old=await server('新接入旧版')

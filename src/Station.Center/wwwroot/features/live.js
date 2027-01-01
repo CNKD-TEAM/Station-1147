@@ -10,8 +10,16 @@ const liveActions = { teleport_point:'传送到地图地点',teleport:'传送到
 function renderPlayers(){
     if(el('onlineArchive').open)return;
     const focusedUid=document.activeElement?.dataset?.archiveUid;
-    const needle=value('onlineSearch').toLowerCase();
-    const players=live.players.filter(player=>playerUid(player.Identity).includes(needle)||player.Name?.toLowerCase().includes(needle));
+    const needle=value('onlineSearch').normalize('NFKC').trim().toLowerCase();
+    const uidQuery=needle.match(/^uid\s*[:#]?\s*(\d+)$/)?.[1];
+    const terms=needle.split(/\s+/).filter(Boolean);
+    const players=live.players.filter(player=>{
+        const uid=playerUid(player.Identity);
+        if(uidQuery)return uid===uidQuery;
+        const name=(player.Name||'').normalize('NFKC').toLowerCase();
+        const room=(player.Location||'').normalize('NFKC').toLowerCase();
+        return terms.every(term=>uid.includes(term)||name.includes(term)||room.includes(term));
+    });
     tableAt('onlineRows',['昵称与 UID','当前位置','操作'],players.map(player=>{
         const uid=playerUid(player.Identity);
         const controls=[];
@@ -33,7 +41,7 @@ function renderPlayers(){
             if(has('warning.issue'))controls.push(operationButton('警告',()=>openOnlinePenalty(uid,'warning')));
             if(has('ban.issue'))controls.push(operationButton('封禁',()=>openOnlinePenalty(uid,'ban')));
             if(state.view.workspace?.owns){
-                const title=textNode('button','设置头衔');
+                const title=textNode('button','设置称号');
                 title.onclick=async()=>{
                     const server=value('onlineServer');
                     showScreen('titles');

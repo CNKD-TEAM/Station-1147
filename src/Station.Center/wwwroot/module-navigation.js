@@ -8,7 +8,7 @@
     const model=await response.json();
     const side=document.createElement('div');
     side.className='module-side';
-    side.innerHTML='<div class="module-top"><a href="/workspace.html"><b>11<span>47</span></b> 管理工作台</a><button type="button" aria-expanded="false" aria-controls="module-nav">菜单</button></div><strong></strong><nav id="module-nav" aria-label="管理功能"></nav><a class="module-back" href="/workspace.html">返回工作台</a>';
+    side.innerHTML='<div class="module-top"><a href="/workspace.html"><img width="34" height="34" src="/station-mark.svg" alt="CNKD"> 管理工作台</a><button type="button" aria-expanded="false" aria-controls="module-nav">菜单</button></div><strong></strong><nav id="module-nav" aria-label="管理功能"></nav><a class="module-back" href="/workspace.html">返回工作台</a>';
     side.querySelector('strong').textContent=model.workspace?.name||model.name;
     const nav=side.querySelector('nav'),menu=side.querySelector('button');
     StationPortal.draw(nav,model);

@@ -29,75 +29,6 @@ async function selectedBranch(server){
     const members=group?servers.filter(s=>s.branch_id===group.id):[];
     return {current,group,members,leader:members.find(s=>s.id===group?.leader)};
 }
-const titleListState={run:0,data:null};
-function selectTitleServer(server){
-    el('titleListServer').value=server;
-    el('titleOrigin').value='';
-    el('titleRemoved').setAttribute('aria-pressed','false');
-    el('titleFilter').value='';
-    openScreen('titleList',true);
-}
-function editListedTitle(server,mode='personal',key=''){
-    el('headServer').value=server;
-    heads.nextEdit={server,mode,key};
-    openScreen('titles',true);
-}
-action('browseTitles',()=>selectTitleServer(value('headServer')));
-action('newTitle',()=>editListedTitle(value('titleListServer')));
-el('titleListServer').onchange=()=>loadTitleList().catch(error=>set('status',error.message));
-async function loadTitleList(){
-    const server=value('titleListServer');
-    const run=++titleListState.run;
-    titleListState.data=null;
-    el('titleScope').replaceChildren();
-    set('titleCount','已有头衔');
-    set('titleRows',server?'正在读取头衔…':'请先选择逻辑服');
-    el('newTitle').disabled=!server;
-    if(!server)return;
-    try{
-        const data=await api('/api/servers/'+encodeURIComponent(server)+'/identity');
-        if(run!==titleListState.run||state.active!=='titleList')return;
-        titleListState.data=data;
-        showTitleRows();
-    }catch(error){
-        if(run===titleListState.run)set('titleRows','读取失败，请刷新重试。');
-        return;
-    }
-    await loadTitleSources(server,run).catch(()=>{
-        if(run===titleListState.run)set('titleScope','未能读取原生头衔和同步范围，请刷新重试。');
-    });
-}
-async function loadTitleSources(server,run){
-    const {current,group,members,leader}=await selectedBranch(server);
-    if(run!==titleListState.run||!current||value('titleListServer')!==server)return;
-    const scope=el('titleScope');
-    const active=group?.enabled&&leader&&group.features.includes('titles')&&members.length>1;
-    if(active){
-        const followers=members.filter(s=>s!==leader);
-        if(current===leader)titleListState.data.followers=followers.map(x=>x.name).join('、');
-        scope.append(textNode('strong','头衔单向同步 · '+leader.name+' → '+followers.map(x=>x.name).join('、')));
-        scope.append(textNode('p','分服已有的同 UID 设置优先保留。在分服添加头衔不会传回主服。'));
-        if(!leader.identities&&(!leader.native_count||!group.features.includes('native'))){
-            scope.append(textNode('p','主服目前没有可下发的身份。请在主服录入头衔，或由主服插件或守护上报 admins.ini。'));
-        }
-        const links=textNode('div','','row-actions');
-        for(const s of members.filter(x=>x!==current))
-            links.append(operationButton('查看'+s.name+'头衔',()=>selectTitleServer(s.id)));
-        scope.append(links);
-    }else if(group){
-        scope.append(textNode('p',!group.enabled?'分服同步已暂停。':members.length<2?'分服组还没有其他服。':'此组未开启头衔同步。'));
-    }
-    if(!current.native_seen){
-        scope.append(textNode('small','中心尚未收到本服 admins.ini，暂时无法预览原生头衔。'));
-        return;
-    }
-    const native=titleListState.data.nativeTitles||[];
-    const count=native.filter(n=>idArray(n.effective_title).some(part=>part.text?.trim())).length;
-    const conflicts=Number(titleListState.data.nativeConflicts)||0;
-    scope.append(textNode('small','本服 admins.ini · '+timeLabel(current.native_seen)+' · '+count+' 个非空头衔。修改和删除只影响头衔显示，原文件保留。'+
-        (conflicts?conflicts+' 个 UID 归属多个组，已跳过。':'')));
-    showTitleRows();
-}
 async function showRankScope(server,run){
     const scope=el('rankScope');
     scope.replaceChildren();el('rankTitles').replaceChildren();
@@ -112,122 +43,6 @@ async function showRankScope(server,run){
             textNode('p','统计范围包含 '+members.map(x=>x.name).join('、')+'。同一 UID 的重叠时段只算一次，切换登记服不会拆分榜单。'));
     }else if(current)set('rankScope','统计范围为 '+current.name+'。');
 }
-const quickEditor=new TitleEditor('quick');
-let quickEntry=null,quickSaving=false;
-function openQuickTitle(entry,action){
-    if(quickSaving||value('titleListServer')!==entry.server||titleListState.run!==entry.run)return;
-    const editing=action==='title.set',restore=action==='title.restore';
-    const dialog=el('quickTitle');
-    quickEntry={entry,action};
-    const {name,mode,parts,original}=entry;
-    set('quickHeading',editing?'修改头衔':restore?'恢复默认头衔':'删除头衔');
-    set('quickTarget',el('titleListServer').selectedOptions[0].textContent+' · '+name);
-    const impact=mode==='group'?'这将影响使用该组头衔的所有成员，身份组和权限保留。':
-        mode==='inherited'?'仅修改本服这名玩家的显示，主服和其他分服不变。':
-        (mode==='native'?'只修改该 UID 的显示，原始 admins.ini 保留。':'只修改这名玩家的头衔。');
-    const sync=mode==='inherited'?'':entry.followers?' 同步范围包含 '+entry.followers+'，分服已有的本服设置优先。':' 主服更改会按分服组设置同步。';
-    set('quickImpact',impact+sync+' 不更改管理员权限。'+(restore?' 将重新跟随来源。':!editing?' 确认移除下方头衔？':''));
-    set('quickError','');
-    const sample=restore?original:parts;
-    quickEditor.load(sample);
-    el('quickColor').value=sample[0]?.color||'#33ffff';
-    el('quickEnd').value=sample.at(-1)?.color||'#ffff00';
-    el('quickFields').hidden=!editing;
-    el('quickText').disabled=!editing;
-    el('quickSubmit').className=editing||restore?'primary':'danger';
-    set('quickSubmit',editing?'保存修改':restore?'确认恢复':'确认删除');
-    dialog.showModal();
-    el(editing?'quickText':'quickCancel').focus();
-}
-el('quickCancel').onclick=()=>el('quickTitle').close();
-el('quickTitle').oncancel=e=>{if(quickSaving)e.preventDefault();};
-el('quickTitle').onclose=()=>{quickEntry=null;};
-el('quickSolid').onclick=()=>quickEditor.paint([value('quickColor')]);
-el('quickGradient').onclick=()=>quickEditor.paint([value('quickColor'),value('quickEnd')],true);
-el('quickRainbow').onclick=()=>quickEditor.paint(rainbowColors);
-el('quickForm').onsubmit=async e=>{
-    e.preventDefault();
-    if(quickSaving||!quickEntry)return;
-    const {entry,action}=quickEntry;
-    if(entry.run!==titleListState.run||value('titleListServer')!==entry.server||state.active!=='titleList'){
-        set('quickError','当前列表已变化，请关闭后重新选择。');return;
-    }
-    const body={...entry.request,action,mode:entry.mode};
-    if(action==='title.set'){
-        quickEditor.update();
-        body.title=quickEditor.parts();
-        if(!value('quickText').trim()||quickEditor.glyphs.length>48){
-            set('quickError','请填写 1 至 48 个可见字符。');return;
-        }
-    }
-    quickSaving=el('quickSubmit').disabled=el('quickCancel').disabled=true;
-    set('quickError','');
-    try{
-        await api('/api/servers/'+encodeURIComponent(entry.server)+'/identity',body);
-        el('quickTitle').close();
-        if(state.active==='titleList'&&value('titleListServer')===entry.server){
-            await loadTitleList();
-            set('status',(action==='title.remove'?'头衔已移除':action==='title.restore'?'已恢复来源头衔':'头衔已保存')+'，等待游戏服同步。');
-        }
-    }catch(error){set('quickError',error.message);}
-    finally{quickSaving=el('quickSubmit').disabled=el('quickCancel').disabled=false;}
-};
-el('titleRemoved').onclick=()=>{
-    const b=el('titleRemoved');
-    b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
-    showTitleRows();
-};
-function showTitleRows(){
-    const data=titleListState.data;
-    if(!data)return;
-    const server=value('titleListServer'),origin=value('titleOrigin'),q=value('titleFilter').trim().toLowerCase();
-    const removed=el('titleRemoved').getAttribute('aria-pressed')==='true';
-    const rows=[];
-    let total=0,hidden=0;
-    function add(item,source,mode,base,changed){
-        const original=idArray(base);
-        const parts=idArray(mode==='group'?item.title:item.effective_title);
-        const restorable=changed&&original.some(p=>p.text?.trim());
-        const empty=!parts.some(p=>p.text?.trim());
-        if(empty&&!restorable)return;
-        if(empty)hidden++;
-        if(empty!==removed)return;
-        total++;
-        const name=mode==='group'?item.name:playerLabel(item.uid,item.nickname);
-        if(origin&&mode!==origin)return;
-        const sample=empty?original:parts;
-        if(![name,source,item.group_name,sample.map(p=>p.text).join('')].join(' ').toLowerCase().includes(q))return;
-        const badge=textNode('span','','title-sample');
-        for(const piece of sample){
-            const span=textNode('span',piece.text);
-            if(piece.color)span.style.color=piece.color;
-            badge.append(span);
-        }
-        const request=mode==='group'?{groupId:item.id,revision:item.revision}:mode==='personal'?
-            {uid:item.uid,revision:item.revision}:{uid:item.uid,check:item.check};
-        const entry={request,mode,server,run:titleListState.run,name,original,parts,get followers(){return data.followers}};
-        const buttons=textNode('div','','row-actions');
-        function button(label,action){
-            const b=operationButton(label,()=>openQuickTitle(entry,action));
-            if(action==='title.remove')b.className='danger';
-            buttons.append(b);
-        }
-        if(!empty){button('修改','title.set');button('删除','title.remove');}
-        if(restorable)button('恢复','title.restore');
-        if(!empty&&(mode==='personal'||mode==='group'))buttons.append(operationButton('详细设置',()=>editListedTitle(server,mode,item.uid||item.id)));
-        rows.push([name,badge,source+(changed&&mode!=='personal'?(empty?' · 已移除':' · 本服修改'):''),buttons]);
-    }
-    for(const m of data.members)add(m,(m.suspended?'已暂停 · ':'')+(idArray(m.custom_title).length?'个人头衔':'身份组 · '+(m.group_name||'已移除')),
-        'personal',m.group_title,m.hide_group_title||idArray(m.custom_title).length>0);
-    for(const n of data.nativeTitles||[])add(n,'本服 admins.ini · 组 '+n.number,'native',n.original_title,n.changed);
-    for(const m of data.inherited||[])if(m.titles_enabled!==false)add(m,'来自 '+m.source+(m.group_name?' · '+m.group_name:''),'inherited',m.original_title,m.changed);
-    for(const g of data.groups)add(g,'身份组','group',null,false);
-    set('titleRemoved',removed?'返回头衔列表':'已移除 · '+hidden);
-    set('titleCount',(removed?'可恢复头衔':'已有头衔')+' · '+(origin||q?rows.length+' / ':'')+total+' 条');
-    tableAt('titleRows',['对象',removed?'来源头衔':'头衔预览','来源','操作'],rows,q||origin?'没有匹配的头衔':removed?'暂无可恢复的来源头衔':'暂无可显示的头衔');
-}
-el('titleOrigin').onchange=showTitleRows;
-el('titleFilter').oninput=showTitleRows;
 const communityGet=(view,params={})=>call('admin/community?'+new URLSearchParams({view,...params}));
 const communityPost=(action,server,params)=>call('admin/community',{action,server,...params});
 async function openStaffDialog(email='',space=''){
@@ -258,6 +73,7 @@ action('staffInvite',async()=>{
 },true);
 let communityRun=0, banPageIndex=0;
 const nativeReleaseLabels={
+    offline:'来源服离线，重连后核对',overdue:'超过 60 秒未确认，请核对来源服插件与名单',
     pending:'等待来源服确认',removed:'来源服已移除该条封禁',absent:'来源服已确认该条不存在',
     active:'来源服仍有该批封禁',expired:'来源服封禁已到期',legacy:'旧记录，请在来源服核对',
     detached:'来源服归属已变，请人工核对',conflict:'原生名单不匹配，未移除',failed:'来源服保存失败，请人工核对'
@@ -292,6 +108,19 @@ async function loadCommunity(page){
         for(const s of servers)byServer.append(new Option(s.name,s.id));
         select.replaceChildren(...(groups.size?[byGroup]:[]),byServer);
         if([...select.options].some(o=>o.value===current))select.value=current;
+        const link=new URL(location.href),uid=link.searchParams.get('restriction');
+        if(uid&&/^\d{1,32}$/.test(uid)){
+            const requested=link.searchParams.get('server');
+            link.searchParams.delete('restriction');
+            history.replaceState(history.state,'',link);
+            if(!servers.some(x=>x.id===requested))throw Error('当前无权核对此服的记录。');
+            select.value=requested;
+            el('bansQuery').value=uid;
+            banPageIndex=0;
+            await communityRows();
+            if(communityRun===run+1&&state.active==='bans')await restrictionDetails(uid,{server:requested},communityRun);
+            return;
+        }
     }else options(page+'Server',servers.map(s=>[s.id,s.name]));
 
     banPageIndex=0;
@@ -332,7 +161,13 @@ async function communityRows(){
                 else await serverApi(entry.server,'revoke',body);
                 await communityRows();
             });
-            const toolsFor=entry=>banDeskActions(row,entry,status,canRevoke?actionFor(entry):null);
+            const toolsFor=entry=>{
+                const tools=banDeskActions(row,entry,status,canRevoke?actionFor(entry):null);
+                const box=typeof tools==='string'?textNode('div','','record-actions'):tools;
+                const uid=row.player.split('@')[0];
+                if(/^\d{1,32}$/.test(uid))box.append(operationButton('核对限制',()=>restrictionDetails(uid,grouped?{branch:server.slice(7)}:{server},communityRun)));
+                return box.childElementCount?box:'—';
+            };
             let actions=toolsFor(records[0]);
             if(records.length>1){
                 actions=document.createElement('details');
