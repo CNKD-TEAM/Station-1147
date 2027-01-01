@@ -1328,7 +1328,7 @@ try {
             assert.match(current.headers.get('Cache-Control')||'',/no-store/);
         }
         for(const suffix of ['Windows.exe','Android.apk']){
-            const name='Station-1147-D.6.4-'+suffix;
+            const name='Station-1147-D.6.4.2-'+suffix;
             const legacy=await fetch(base+'/downloads/Station-1147-D.5.13-'+suffix,{method:'HEAD',redirect:'manual'});
             assert.equal(legacy.status,302);
             assert.equal(legacy.headers.get('Location'),'/downloads/'+name);

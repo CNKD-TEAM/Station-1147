@@ -33,6 +33,7 @@ static class ClientLauncher {
 }
 
 sealed class LocalClient:Window {
+    const string CapOrigin="https://cap.example.org";
     const string Default="https://station.example.org";
     static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Station1147","LocalClient");
     static readonly Assembly Self=typeof(LocalClient).Assembly;
@@ -60,7 +61,7 @@ sealed class LocalClient:Window {
         return b;
     }
     public LocalClient(){
-        Title="站点 1147  ·  管理中心  D.6.4";Width=1200;Height=810;MinWidth=650;MinHeight=480;
+        Title="站点 1147  ·  管理中心  D.6.4.2";Width=1200;Height=810;MinWidth=650;MinHeight=480;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
         FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=13;
         var panel=new DockPanel();
@@ -135,13 +136,17 @@ sealed class LocalClient:Window {
         var uri=new Uri(args.Request.Uri);
         if(uri.Scheme=="blob"||uri.Scheme=="data")return;
         var path=uri.AbsolutePath;
+        if(args.ResourceContext!=CoreWebView2WebResourceContext.Document&&
+            uri.GetLeftPart(UriPartial.Authority)==CapOrigin&&
+            (args.Request.Method=="POST"||args.Request.Method=="OPTIONS")&&
+            System.Text.RegularExpressions.Regex.IsMatch(path,"^/[A-Za-z0-9_-]+/(challenge|redeem)$"))return;
         if(Owned(uri)&&args.ResourceContext!=CoreWebView2WebResourceContext.Document&&
             (path.StartsWith("/workspace/")||path.StartsWith("/api/")||path.StartsWith("/cap/")||path.StartsWith("/downloads/Station-1147-D.")||path=="/downloads/client-update/windows"))return;
         var source=Owned(uri)&&args.Request.Method=="GET"?Self.GetManifestResourceStream("web"+path):null;
         var ext=Path.GetExtension(path);
         string type=ext==".js"?"text/javascript":ext==".css"?"text/css":ext==".html"?"text/html":ext==".svg"?"image/svg+xml":ext==".png"?"image/png":ext==".wasm"?"application/wasm":"application/octet-stream";
         args.Response=core.Environment.CreateWebResourceResponse(source,source==null?404:200,source==null?"Missing":"OK",
-            "Content-Type: "+type+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'");
+            "Content-Type: "+type+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: "+CapOrigin+"; frame-src 'none'; object-src 'none'; base-uri 'none'");
     }
     string Bind(int id,uint key,string name,int fallback){
         if(RegisterHotKey(hwnd,id,0x4003,key))return "Ctrl + Alt + "+name;

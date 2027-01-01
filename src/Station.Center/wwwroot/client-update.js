@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 'use strict';
 (function(){
-    const installed='6.4.0';
+    const installed='6.4.2';
     const device=/StationLocal\/(Windows|Android)\b/.exec(navigator.userAgent);
     const manual=document.getElementById('versionPanel');
     const web=document.querySelectorAll('[data-release-platform]');
@@ -38,7 +38,22 @@
     function skip(ver){
         try{return Number(localStorage.getItem(key+'.'+ver))>Date.now()||sessionStorage.getItem(visited)===ver;}catch{return false;}
     }
-    async function download(info,progress,signal){
+    async function installAndroid(bytes,info,signal){
+        const bridge=window.StationFiles;
+        if(!bridge.begin(info.url.split('/').pop(),bytes.length))throw Error('busy');
+        try{
+            for(let pos=0;pos<bytes.length;pos+=49152){
+                if(signal.aborted)throw Error('cancelled');
+                const end=Math.min(pos+49152,bytes.length);
+                let block='';
+                for(let i=pos;i<end;i+=4096)block+=String.fromCharCode(...bytes.subarray(i,Math.min(i+4096,end)));
+                if(!bridge.append(btoa(block)))throw Error('write');
+                if(pos%393216===0)await new Promise(resolve=>setTimeout(resolve,0));
+            }
+            if(signal.aborted||!bridge.installUpdate(info.sha256))throw Error('package');
+        }catch(error){bridge.cancel();throw error;}
+    }
+    async function download(info,progress,signal,install){
         const response=await fetch(info.url,{credentials:'omit',redirect:'error',cache:'no-store',signal});
         if(!response.ok||!response.body)throw Error();
         const reader=response.body.getReader(), bytes=new Uint8Array(info.size);
@@ -52,6 +67,7 @@
         }
         const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
         if(n!==info.size||digest!==info.sha256||signal.aborted)throw Error();
+        if(install)return installAndroid(bytes,info,signal);
         const link=document.createElement('a');
         link.download=info.url.split('/').pop();
         link.href=URL.createObjectURL(new Blob([bytes],{type:platform==='android'?'application/vnd.android.package-archive':'application/octet-stream'}));
@@ -59,7 +75,10 @@
     }
     function updateView(host,info){
         const status=make('p',''), footer=make('footer','');
-        const action=make('button','下载更新 · '+size(info.size));
+        const canInstall=platform==='android'&&typeof window.StationFiles?.installUpdate==='function';
+        const action=make('button',(canInstall?'下载并安装':'下载更新')+' · '+size(info.size));
+        const save=make('button','仅保存安装包');
+        save.hidden=true;
         action.dataset.downloadUpdate='';
         const progress=make('progress','');
         progress.max=info.size;
@@ -79,27 +98,34 @@
         };
         cancel.onclick=later;
         if(!manual)host.oncancel=e=>{e.preventDefault();later();};
-        action.onclick=async()=>{
+        const run=async install=>{
             if(controller)return;
             controller=new AbortController();
             const timer=setTimeout(()=>controller?.abort(),120000);
             progress.value=0;progress.hidden=cancel.hidden=false;
-            action.disabled=true;cancel.textContent='取消下载';
+            action.disabled=save.disabled=true;cancel.textContent='取消下载';
             status.textContent='正在下载，完成后将核对文件大小和 SHA-256。';
             try{
-                await download(info,progress,controller.signal);
-                status.textContent=platform==='android'?'校验通过。请保存 APK，再打开文件确认安装。':'校验通过。请保存新版，退出当前程序后打开新文件。';
+                await download(info,progress,controller.signal,install);
+                status.textContent=install?'校验通过。请在系统页面确认安装。首次更新可能需要允许此来源安装应用。':
+                    platform==='android'?'校验通过。请保存 APK，再打开文件确认安装。':'校验通过。请保存新版，退出当前程序后打开新文件。';
                 if(!manual)try{sessionStorage.setItem(visited,info.version);}catch{}
-                action.textContent='重新下载';
-            }catch{
-                status.textContent=controller.signal.aborted?'下载已取消或超时。':'下载或校验失败，未保存文件。请重试。';
+                action.textContent=canInstall?'重新下载并安装':'重新下载';
+                if(canInstall)save.hidden=false;
+            }catch(error){
+                status.textContent=controller.signal.aborted?'下载已取消或超时。':
+                    error.message==='package'?'安装包的签名或版本不匹配，已停止安装。':
+                    error.message==='busy'?'请先完成当前文件的保存，再重试。':'下载或校验失败，未保存文件。请重试。';
             }finally{
                 clearTimeout(timer);controller=null;
-                progress.hidden=true;action.disabled=false;
-                cancel.hidden=Boolean(manual);cancel.textContent=action.textContent==='重新下载'?'关闭':'稍后提醒';
+                progress.hidden=true;action.disabled=save.disabled=false;
+                cancel.hidden=Boolean(manual);cancel.textContent=action.textContent.startsWith('重新下载')?'关闭':'稍后提醒';
             }
         };
+        action.onclick=()=>run(canInstall);
+        save.onclick=()=>run(false);
         footer.append(cancel,action);
+        if(canInstall)footer.append(save);
         host.replaceChildren(make('h2','发现新版本 '+info.tag),make('small',current),make('p',info.notes),detail,progress,status,footer);
     }
     async function check(){

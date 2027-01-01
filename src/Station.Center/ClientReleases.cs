@@ -5,21 +5,21 @@ using System.Security.Cryptography;
 // Only these two explicitly published files are eligible. Other files may contain server credentials.
 internal static class ClientReleases
 {
-    internal const string Version = "6.4.0";
-    internal const string Tag = "D.6.4";
+    internal const string Version = "6.4.2";
+    internal const string Tag = "D.6.4.2";
     internal static void Map(WebApplication app)
     {
         Register(app, "windows", "Windows.exe", "application/octet-stream",
-            "本地工作台、玩家档案、称号管理和游戏悬浮窗。支持在客户端检查更新。");
+            "修复登录时人机验证连接失败，改进验证重试提示。");
         Register(app, "android", "Android.apk", "application/vnd.android.package-archive",
-            "本地工作台、系统相册多选、文件保存和多语言申诉指引。支持在客户端检查更新。");
+            "修复登录验证和状态栏遮挡。本次请保存并打开 APK，装好后下次更新可直接进入系统安装页。");
     }
     static void Register(WebApplication app,string platform,string suffix,string mime,string notes)
     {
         var name=$"Station-1147-{Tag}-{suffix}";
         var url="/downloads/"+name;
         var path=Path.Combine(AppContext.BaseDirectory,"client-files",name);
-        foreach(var previous in new[]{"D.5.13","D.6.0","D.6.1","D.6.2","D.6.3"})
+        foreach(var previous in new[]{"D.5.13","D.6.0","D.6.1","D.6.2","D.6.3","D.6.4","D.6.4.1"})
             app.MapMethods(url.Replace(Tag,previous),["GET","HEAD"],()=>Results.Redirect(url));
         app.MapGet("/downloads/client-update/"+platform,(HttpContext ctx)=>{
             ctx.Response.Headers.CacheControl="no-store";

@@ -109,6 +109,10 @@ function mountCaptcha(){
         set('capHint','人机验证暂不可用，请刷新页面后重试。');
         return;
     }
+    if(window.StationLocal && ![location.origin,'https://cap.example.org'].includes(new URL(config.endpoint,location.href).origin)){
+        set('capHint','当前客户端不支持该站点的验证地址。请暂用浏览器登录，并联系管理员更新客户端。');
+        return;
+    }
     const widget=document.createElement('cap-widget');
     widget.setAttribute('data-cap-api-endpoint',config.endpoint);
     widget.setAttribute('data-cap-lang','zh');
@@ -123,7 +127,7 @@ function mountCaptcha(){
     widget.addEventListener('error',()=>{
         if(!widget.isConnected)return;
         capToken=null;
-        set('capHint','人机验证失败，请点验证组件重试。');
+        set('capHint','验证未完成。请点“重新加载验证”后再次勾选，已填写的内容会保留。');
     });
     el('capMount').append(widget);
 }

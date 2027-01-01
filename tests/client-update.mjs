@@ -64,7 +64,7 @@ try{
     assert.deepEqual(await readFile(await result.path()),data)
     assert.equal(downloads,1)
     assert.ok(result.suggestedFilename().endsWith(platform==='Windows'?'.exe':'.apk'))
-    for(const candidate of ['6.4.0','6.3.99']){
+    for(const candidate of ['6.4.2','6.4.0','6.3.99']){
       version=candidate;await page.reload()
       await page.waitForSelector('text=当前已是最新版本')
       assert.equal(await page.locator('[data-download-update]').count(),0)
@@ -91,6 +91,7 @@ try{
     if(platform==='Android'){
       // Use a memory sink to verify the exact bytes handed to the app's file picker.
       await page.addInitScript(()=>{
+        if(location.search==='?installer')return
         window.StationFiles={
           begin(name,size){window.saved={name,size,chunks:[]};return true},
           append(chunk){window.saved.chunks.push(chunk);return true},
@@ -106,6 +107,26 @@ try{
       assert.equal(saved.size,data.length)
       assert.ok(saved.chunks.length>1)
       assert.deepEqual(Buffer.concat(saved.chunks.map(s=>Buffer.from(s,'base64'))),data)
+      await page.addInitScript(()=>{
+        window.StationFiles={
+          begin(name,size){window.update={name,size,chunks:[]};return true},
+          append(chunk){window.update.chunks.push(chunk);return true},
+          installUpdate(hash){window.update.digest=hash;return true},
+          finish(){window.update.picker=true},
+          cancel(){window.update=null}
+        }
+      })
+      await page.goto(root+'/client-update.html?installer')
+      await page.getByText(/下载并安装 · /).click()
+      await page.waitForFunction(()=>window.update?.digest)
+      const update=await page.evaluate(()=>window.update)
+      assert.equal(update.digest,digest)
+      assert.equal(update.name,saved.name)
+      assert.equal(update.picker,undefined)
+      assert.deepEqual(Buffer.concat(update.chunks.map(s=>Buffer.from(s,'base64'))),data)
+      await page.getByText('仅保存安装包').click()
+      await page.waitForFunction(()=>window.update?.picker)
+      assert.equal(await page.evaluate(()=>window.update.digest),undefined)
     }
     assert.deepEqual(errors,[])
     console.log('PASS',platform,'automatic prompt, defer, manual, integrity failure, abort, verified download, equal/older, recovery')

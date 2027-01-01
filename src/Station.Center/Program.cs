@@ -107,7 +107,7 @@ builder.Services.AddHttpClient("translator",c=>{
 builder.Services.AddHttpClient<WorkspaceCaptcha>(client=>{
     client.Timeout=TimeSpan.FromSeconds(7);
     client.MaxResponseContentBufferSize=16_384;
-}).ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false});
+}).ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
 builder.Services.AddHostedService<TranslationWorker>();builder.Services.AddHostedService<EvidenceTimeouts>();
 WorkspaceAuth.Configure(builder.Services);
 builder.WebHost.ConfigureKestrel(k=>k.Limits.MaxRequestBodySize=3*1024*1024);

@@ -20,6 +20,20 @@ assert.ok(releases.includes('const string Version = "'+installed+'"'))
 assert.ok((await readFile(join(root,'client-update.js'),'utf8')).includes("const installed='"+installed+"'"))
 const config=await readFile(new URL('../src/Station.Player.Android/AndroidManifest.xml',import.meta.url),'utf8')
 assert.ok(config.includes('android:versionName="'+tag+'"'))
+assert.ok(config.includes('android.permission.REQUEST_INSTALL_PACKAGES'))
+assert.match(config,/<provider[^>]*android:exported="false"[^>]*android:grantUriPermissions="true"/)
+// A widget can render correctly while its API is blocked by either native network filter.
+const login=await readFile(join(root,'workspace.js'),'utf8')
+const android=await readFile(new URL('../src/Station.Player.Android/LocalActivity.java',import.meta.url),'utf8')
+const windows=await readFile(new URL('../src/Station.Workbench.Windows/LocalClient.cs',import.meta.url),'utf8')
+const capOrigin=android.match(/CAP_ORIGIN="([^"]+)"/)?.[1]
+assert.equal(new URL(capOrigin).origin,capOrigin)
+assert.equal(new URL(capOrigin).protocol,'https:')
+assert.ok(login.includes("'"+capOrigin+"'") && windows.includes('CapOrigin="'+capOrigin+'"'))
+for (const [source,symbol] of [[android,'CAP_ORIGIN'],[windows,'CapOrigin']]) {
+  assert.ok(source.includes("connect-src 'self' blob: \"+"+symbol+'+";'))
+  assert.ok(source.includes('/(challenge|redeem)'))
+}
 assert.ok((await readFile(new URL('../src/Station.Workbench.Windows/LocalClient.cs',import.meta.url),'utf8')).includes(tag))
 const builder=await readFile(new URL('../Build-AdminClients.ps1',import.meta.url),'utf8')
 const catalog=await readFile(join(www,'downloads/index.html'),'utf8')

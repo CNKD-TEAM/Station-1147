@@ -4,8 +4,14 @@ package com.station1147.player;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.*;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
@@ -15,7 +21,11 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class LocalActivity extends Activity {
-    private static final int CHOOSE = 31, SAVE = 32;
+    private static final int CHOOSE = 31, SAVE = 32, INSTALL_SOURCE = 33;
+    private static final String CAP_ORIGIN="https://cap.example.org";
+    private static final String APK_TYPE="application/vnd.android.package-archive";
+    private static final String UPDATE_AUTHORITY="com.station1147.player.updates";
+    private String waitingForPermission;
     private WebView view;
     private String origin;
     private ValueCallback<Uri[]> selection;
@@ -26,7 +36,8 @@ public final class LocalActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (Build.VERSION.SDK_INT >= 35) getWindow().setDecorFitsSystemWindows(false);
+        if(state!=null)waitingForPermission=state.getString("pendingUpdate");
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         try {
             JSONObject manifest = new JSONObject(read("client-manifest.json"));
             JSONArray list = manifest.getJSONArray("files");
@@ -35,12 +46,23 @@ public final class LocalActivity extends Activity {
             for(int i=0; i<routes.length(); i++)pages.add(routes.getString(i));
             origin = getSharedPreferences("LocalCenter",MODE_PRIVATE).getString("origin","https://station.example.org");
             view = new WebView(this);
-            setContentView(view);
-            if (Build.VERSION.SDK_INT >= 35) view.setOnApplyWindowInsetsListener((v,insets)->{
-                android.graphics.Insets edges=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
-                return WindowInsets.CONSUMED;
-            });
+            // WebView scrolls its own viewport. Reserve the system bars outside it.
+            FrameLayout frame=new FrameLayout(this);
+            frame.setBackgroundColor(android.graphics.Color.WHITE);
+            frame.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            if (Build.VERSION.SDK_INT >= 30) {
+                frame.setOnApplyWindowInsetsListener((v,insets)->{
+                    android.graphics.Insets edges=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                    v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
+                    return WindowInsets.CONSUMED;
+                });
+            }
+            setContentView(frame);
+            if (Build.VERSION.SDK_INT >= 30) {
+                int lightBars=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                getWindow().getInsetsController().setSystemBarsAppearance(lightBars,lightBars);
+                frame.requestApplyInsets();
+            }
             WebSettings s = view.getSettings();
             s.setJavaScriptEnabled(true);
             s.setDomStorageEnabled(true);
@@ -105,12 +127,15 @@ public final class LocalActivity extends Activity {
         @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r){
             Uri uri=r.getUrl();
             String path=uri.getEncodedPath();
+            if(!r.isForMainFrame()&&CAP_ORIGIN.equals(uri.getScheme()+"://"+uri.getEncodedAuthority())
+                &&("POST".equals(r.getMethod())||"OPTIONS".equals(r.getMethod()))
+                &&path!=null&&path.matches("/[A-Za-z0-9_-]+/(challenge|redeem)"))return null;
             if(own(uri)&&path!=null){
                 if(assets.contains(path)&&"GET".equals(r.getMethod())&&(!r.isForMainFrame()||pages.contains(path))){
                     try{
                         Map<String,String> headers=new HashMap<>();
                         headers.put("Cache-Control","no-store");
-                        headers.put("Content-Security-Policy","default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'");
+                        headers.put("Content-Security-Policy","default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob: "+CAP_ORIGIN+"; frame-src 'none'; object-src 'none'; base-uri 'none'");
                         return new WebResourceResponse(mime(path),"UTF-8",200,"OK",headers,getAssets().open(path.substring(1)));
                     }catch(IOException ignored){}
                 }
@@ -119,6 +144,64 @@ public final class LocalActivity extends Activity {
             return new WebResourceResponse("text/plain","UTF-8",404,"Unavailable",null,new ByteArrayInputStream(new byte[0]));
         }
         @Override public void onPageFinished(WebView w,String url){CookieManager.getInstance().flush();}
+    }
+    private static boolean isUpdateName(String name){
+        return name!=null&&name.matches("Station-1147-D\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?-Android\\.apk");
+    }
+    private static File updateFile(Context context,String name){
+        if(!isUpdateName(name))throw new IllegalArgumentException("Invalid update name");
+        return new File(new File(context.getCacheDir(),"updates"),name);
+    }
+    // Only a specific, verified update is shared with Android's package installer.
+    public static final class UpdateProvider extends ContentProvider {
+        @Override public boolean onCreate(){return true;}
+        private File resolve(Uri uri){
+            if(!UPDATE_AUTHORITY.equals(uri.getAuthority())||uri.getPathSegments().size()!=1)
+                throw new IllegalArgumentException("Invalid update URI");
+            return updateFile(getContext(),uri.getLastPathSegment());
+        }
+        @Override public String getType(Uri uri){resolve(uri);return APK_TYPE;}
+        @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
+            if(!"r".equals(mode))throw new FileNotFoundException();
+            return ParcelFileDescriptor.open(resolve(uri),ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+        @Override public Cursor query(Uri uri,String[] projection,String selection,String[] args,String sort){
+            File file=resolve(uri);
+            String[] columns=projection==null?new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE}:projection;
+            MatrixCursor cursor=new MatrixCursor(columns,1);
+            MatrixCursor.RowBuilder row=cursor.newRow();
+            for(String column:columns){
+                if(OpenableColumns.DISPLAY_NAME.equals(column))row.add(file.getName());
+                else if(OpenableColumns.SIZE.equals(column))row.add(file.length());
+                else row.add(null);
+            }
+            return cursor;
+        }
+        @Override public Uri insert(Uri uri,ContentValues values){throw new UnsupportedOperationException();}
+        @Override public int delete(Uri uri,String s,String[] args){throw new UnsupportedOperationException();}
+        @Override public int update(Uri uri,ContentValues v,String s,String[] args){throw new UnsupportedOperationException();}
+    }
+    private void showInstaller(String name,boolean requestPermission){
+        if(!updateFile(this,name).isFile()){notice("更新包已清理，请重新下载。");return;}
+        try{
+            if(!getPackageManager().canRequestPackageInstalls()){
+                if(!requestPermission){notice("未授权安装。可以重试，或选择仅保存安装包。");return;}
+                waitingForPermission=name;
+                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:"+getPackageName())),INSTALL_SOURCE);
+                return;
+            }
+            Uri apk=new Uri.Builder().scheme("content").authority(UPDATE_AUTHORITY).appendPath(name).build();
+            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(apk,APK_TYPE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        }catch(ActivityNotFoundException|SecurityException e){
+            waitingForPermission=null;
+            notice("无法打开系统安装页，请选择仅保存安装包。");
+        }
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);
+        if(waitingForPermission!=null)state.putString("pendingUpdate",waitingForPermission);
     }
     private final class Files {
         private File file;
@@ -130,7 +213,7 @@ public final class LocalActivity extends Activity {
             try{
                 name=new File(suggested).getName().replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]","_");
                 if(name.isEmpty()||name.length()>150)name="station-download.bin";
-                file=File.createTempFile("station-export-",".tmp",getCacheDir());
+                file=File.createTempFile("station-export-",isUpdateName(name)?".apk":".tmp",getCacheDir());
                 left=bytes;return true;
             }catch(IOException e){return false;}
         }
@@ -141,6 +224,39 @@ public final class LocalActivity extends Activity {
                 if(bytes.length>left)throw new IOException();
                 out.write(bytes);left-=bytes.length;return true;
             }catch(Exception e){clear();return false;}
+        }
+        @JavascriptInterface public synchronized boolean installUpdate(String expectedHash){
+            if(file==null||pending||left!=0||!isUpdateName(name))return false;
+            try{
+                java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+                byte[] block=new byte[65536];
+                try(InputStream in=new FileInputStream(file)){
+                    int n;
+                    while((n=in.read(block))!=-1)digest.update(block,0,n);
+                }
+                StringBuilder hex=new StringBuilder();
+                for(byte b:digest.digest())hex.append(String.format(Locale.ROOT,"%02x",b&255));
+                if(!hex.toString().equals(expectedHash))return false;
+                PackageManager pm=getPackageManager();
+                PackageInfo current=pm.getPackageInfo(getPackageName(),PackageManager.GET_SIGNATURES);
+                PackageInfo next=pm.getPackageArchiveInfo(file.getAbsolutePath(),PackageManager.GET_SIGNATURES);
+                if(next==null||!current.packageName.equals(next.packageName)||next.versionCode<=current.versionCode||
+                    !name.equals("Station-1147-"+next.versionName+"-Android.apk")||
+                    current.signatures==null||current.signatures.length==0||
+                    !Arrays.equals(current.signatures,next.signatures))return false;
+                final String verified=name;
+                File target=updateFile(LocalActivity.this,verified);
+                File dir=target.getParentFile();
+                if(!dir.isDirectory()&&!dir.mkdirs())return false;
+                if(!file.renameTo(target))return false;
+                file=null;
+                File[] previous=dir.listFiles();
+                if(previous!=null)for(File old:previous)
+                    if(!old.equals(target)&&isUpdateName(old.getName()))old.delete();
+                runOnUiThread(()->showInstaller(verified,true));
+                return true;
+            }catch(Exception e){return false;}
+            finally{clear();}
         }
         @JavascriptInterface public synchronized void finish(){
             if(file==null||left!=0||pending)return;
@@ -165,6 +281,12 @@ public final class LocalActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==INSTALL_SOURCE){
+            String name=waitingForPermission;
+            waitingForPermission=null;
+            if(isUpdateName(name))showInstaller(name,false);
+            return;
+        }
         if(request==SAVE){
             Uri target=data==null?null:data.getData();
             if(result==RESULT_OK&&target!=null&&"content".equals(target.getScheme()))io.execute(()->files.save(target));else files.clear();
