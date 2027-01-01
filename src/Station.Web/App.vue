@@ -169,7 +169,7 @@ onUnmounted(()=>{
     <b class="brand"><Network/> CNKD</b><h1>实时玩家</h1>
     <p role="status">{{error||'正在读取授权游戏服…'}}</p>
     <div class="row" v-if="error">
-      <a class="primary btn" href="/workspace.html" target="_blank" rel="noopener">打开工作台登录 <ArrowUpRight/></a>
+      <a class="primary btn" href="/workspace.html"><ArrowLeft/>返回工作台</a>
       <button @click="refresh">重新连接</button>
     </div>
   </section>

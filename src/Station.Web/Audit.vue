@@ -105,7 +105,7 @@ onMounted(init)
 <template>
   <div class="audit-page">
     <div class="row heading">
-      <a class="back" :href="allows('live.read')?'/v2/':'/workspace.html'"><ArrowLeft/>工作台</a>
+      <a class="back" :href="allows('live.read')?'/v2/index.html#/live':'/workspace.html'"><ArrowLeft/>{{allows('live.read')?'实时玩家':'工作台'}}</a>
       <h1>审计日志</h1>
       <span v-if="ctx" class="dim">{{ctx.workspace}} · {{ctx.name}}</span>
       <button :disabled="loading" @click="ctx?load():init()"><RefreshCw/>刷新</button>

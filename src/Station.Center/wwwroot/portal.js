@@ -104,8 +104,10 @@ function available(model){
     if(items.includes('siteAudit'))items.push('trace');
     return items;
 }
-const inLive=/^\/v2\/(index.html)?$/.test(location.pathname);
-const urls={fileDesk:'/v2/fleet.html?area=files',processDesk:'/v2/fleet.html?area=process',fleet:'/v2/fleet.html',live:inLive?'#/live':'/v2/',directory:inLive?'#/players':'/v2/#/players',trace:'/v2/audit.html'};
+// A packaged document has no HTTP directory index. Keep hash changes on the same player page.
+const playerPage=/^\/v2(?:\/(?:index\.html)?)?$/.test(location.pathname)?'':'/v2/index.html';
+const urls={fileDesk:'/v2/fleet.html?area=files',processDesk:'/v2/fleet.html?area=process',fleet:'/v2/fleet.html',
+    live:playerPage+'#/live',directory:playerPage+'#/players',trace:'/v2/audit.html'};
 function draw(nav,model,open){
     const items=available(model);
     const list=[];

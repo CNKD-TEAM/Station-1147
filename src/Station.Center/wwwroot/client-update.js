@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 'use strict';
 (function(){
-    const installed='6.4.3';
+    const installed='6.4.4';
     const device=/StationLocal\/(Windows|Android)\b/.exec(navigator.userAgent);
     const manual=document.getElementById('versionPanel');
     const web=document.querySelectorAll('[data-release-platform]');

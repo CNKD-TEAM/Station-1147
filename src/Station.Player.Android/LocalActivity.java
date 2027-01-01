@@ -104,6 +104,10 @@ public final class LocalActivity extends Activity {
     }
     private void notice(String message){runOnUiThread(()->Toast.makeText(this,message,Toast.LENGTH_LONG).show());}
     private boolean own(Uri uri){return origin.equals(uri.getScheme()+"://"+uri.getEncodedAuthority());}
+    // Resolve old player links for both navigation and asset lookup, without rewriting the URL or its hash.
+    private static String pagePath(String path){
+        return "/v2".equals(path)||"/v2/".equals(path)?"/v2/index.html":path;
+    }
     private static String mime(String path){
         if(path.endsWith(".html"))return "text/html";
         if(path.endsWith(".js"))return "text/javascript";
@@ -117,7 +121,7 @@ public final class LocalActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r){
             Uri uri=r.getUrl();
             if(!r.isForMainFrame())return true;
-            if(own(uri)&&pages.contains(uri.getEncodedPath()))return false;
+            if(own(uri)&&pages.contains(pagePath(uri.getEncodedPath())))return false;
             if(own(uri)&&"/".equals(uri.getEncodedPath())){w.loadUrl(origin+"/workspace.html?client=app");return true;}
             if(r.hasGesture()&&("https".equals(uri.getScheme())||"mailto".equals(uri.getScheme()))){
                 try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException e){notice("未找到可打开链接的应用。");}
@@ -126,7 +130,7 @@ public final class LocalActivity extends Activity {
         }
         @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r){
             Uri uri=r.getUrl();
-            String path=uri.getEncodedPath();
+            String path=r.isForMainFrame()&&own(uri)?pagePath(uri.getEncodedPath()):uri.getEncodedPath();
             if(!r.isForMainFrame()&&CAP_ORIGIN.equals(uri.getScheme()+"://"+uri.getEncodedAuthority())
                 &&("POST".equals(r.getMethod())||"OPTIONS".equals(r.getMethod()))
                 &&path!=null&&path.matches("/[A-Za-z0-9_-]+/(challenge|redeem)"))return null;

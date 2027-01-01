@@ -61,7 +61,7 @@ sealed class LocalClient:Window {
         return b;
     }
     public LocalClient(){
-        Title="站点 1147  ·  管理中心  D.6.4.3";Width=1200;Height=810;MinWidth=650;MinHeight=480;
+        Title="站点 1147  ·  管理中心  D.6.4.4";Width=1200;Height=810;MinWidth=650;MinHeight=480;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
         FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=13;
         var panel=new DockPanel();
@@ -104,12 +104,17 @@ sealed class LocalClient:Window {
                 core.WebResourceRequested+=Resource;
                 core.NavigationStarting+=(sender,a)=>{
                     var uri=new Uri(a.Uri);
-                    if(!Owned(uri)||!pages.Contains(uri.AbsolutePath)){
+                    if(!LocalPage(uri)){
                         a.Cancel=true;
                         if(a.IsUserInitiated)External(uri);
                     }else {epoch++;overlay?.Close();}
                 };
-                core.NewWindowRequested+=(sender,a)=>{a.Handled=true;if(a.IsUserInitiated)External(new Uri(a.Uri));};
+                core.NewWindowRequested+=(sender,a)=>{
+                    a.Handled=true;
+                    if(!a.IsUserInitiated||!Uri.TryCreate(a.Uri,UriKind.Absolute,out var target))return;
+                    if(LocalPage(target))core.Navigate(target.AbsoluteUri);
+                    else External(target);
+                };
                 core.WebMessageReceived+=Receive;
                 core.DownloadStarting+=(sender,a)=>{
                     var picker=new Microsoft.Win32.SaveFileDialog{FileName=Path.GetFileName(a.ResultFilePath)};
@@ -129,13 +134,15 @@ sealed class LocalClient:Window {
         Closed+=(s,e)=>{refresh.Stop();overlay?.Close();UnregisterHotKey(hwnd,1147);UnregisterHotKey(hwnd,1148);browser.Dispose();};
     }
     bool Owned(Uri url)=>url.Scheme==site.Scheme&&url.Authority==site.Authority&&url.UserInfo=="";
+    static string PagePath(string path)=>path=="/v2"||path=="/v2/"?"/v2/index.html":path;
+    bool LocalPage(Uri uri)=>Owned(uri)&&pages.Contains(PagePath(uri.AbsolutePath));
     static void External(Uri url){
         if(url.Scheme=="https"||url.Scheme=="mailto")try{Process.Start(new ProcessStartInfo(url.AbsoluteUri){UseShellExecute=true});}catch{MessageBox.Show("请在系统浏览器中打开链接。");}
     }
     void Resource(object sender,CoreWebView2WebResourceRequestedEventArgs args){
         var uri=new Uri(args.Request.Uri);
         if(uri.Scheme=="blob"||uri.Scheme=="data")return;
-        var path=uri.AbsolutePath;
+        var path=args.ResourceContext==CoreWebView2WebResourceContext.Document&&Owned(uri)?PagePath(uri.AbsolutePath):uri.AbsolutePath;
         if(args.ResourceContext!=CoreWebView2WebResourceContext.Document&&
             uri.GetLeftPart(UriPartial.Authority)==CapOrigin&&
             (args.Request.Method=="POST"||args.Request.Method=="OPTIONS")&&

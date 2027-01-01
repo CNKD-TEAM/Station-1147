@@ -258,6 +258,7 @@
     "tests/chat-test.py": "Apache-2.0",
     "tests/classified-runtime.ps1": "Apache-2.0",
     "tests/client-assets.mjs": "Apache-2.0",
+    "tests/client-navigation.mjs": "Apache-2.0",
     "tests/client-update.mjs": "Apache-2.0",
     "tests/d-android.ps1": "Apache-2.0",
     "tests/d-workbench.mjs": "Apache-2.0",
