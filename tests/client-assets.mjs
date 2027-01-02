@@ -17,7 +17,14 @@ const tag=releases.match(/const string Tag = "(D\.\d+\.\d+(?:\.\d+)?)"/)?.[1]
 assert.ok(tag,'release tag')
 const installed=tag.slice(2)+(tag.split('.').length===3?'.0':'')
 assert.ok(releases.includes('const string Version = "'+installed+'"'))
-assert.ok((await readFile(join(root,'client-update.js'),'utf8')).includes("const installed='"+installed+"'"))
+const updateScript=await readFile(join(root,'client-update.js'),'utf8')
+assert.ok(updateScript.includes("const installed='"+installed+"'"),'client-update.js must match '+tag)
+const workspace=await readFile(join(root,'workspace.html'),'utf8')
+assert.equal(workspace.match(/class="edition-line">[^<]*?(D\.[\d.]+)</)?.[1],tag,'Workspace release label')
+for(const page of ['workspace.html','client-update.html','downloads/index.html']){
+  const html=await readFile(join(www,page),'utf8')
+  assert.ok(html.includes('src="/client-update.js?v='+installed+'"'),page+' update script version must match '+tag)
+}
 const config=await readFile(new URL('../src/Station.Player.Android/AndroidManifest.xml',import.meta.url),'utf8')
 const androidTag=releases.match(/const string AndroidTag = "(D\.\d+\.\d+\.\d+)"/)?.[1]
 assert.ok(androidTag&&config.includes('android:versionName="'+androidTag+'"'))

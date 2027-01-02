@@ -10,6 +10,9 @@ const [library,edge,dir,shots]=process.argv.slice(2)
 const {chromium}=createRequire(import.meta.url)(resolve(library))
 const browser=await chromium.launch({executablePath:edge,headless:true})
 const root='https://station.test'
+const releases=await readFile(new URL('../src/Station.Center/ClientReleases.cs',import.meta.url),'utf8')
+const installed=releases.match(/const string Version = "(\d+\.\d+\.\d+)"/)?.[1]
+assert.ok(installed,'installed client version')
 const data=Buffer.alloc(356000,66)
 const digest=createHash('sha256').update(data).digest('hex')
 try{
@@ -64,7 +67,7 @@ try{
     assert.deepEqual(await readFile(await result.path()),data)
     assert.equal(downloads,1)
     assert.ok(result.suggestedFilename().endsWith(platform==='Windows'?'.exe':'.apk'))
-    for(const candidate of ['6.4.4','6.4.0','6.3.99']){
+    for(const candidate of [installed,'6.4.4','6.4.0','6.3.99']){
       version=candidate;await page.reload()
       await page.waitForSelector('text=当前已是最新版本')
       assert.equal(await page.locator('[data-download-update]').count(),0)

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 'use strict';
 (function(){
-    const installed='6.6.0';
+    const installed='6.8.0';
     const device=/StationLocal\/(Windows|Android)\b/.exec(navigator.userAgent);
     const manual=document.getElementById('versionPanel');
     const web=document.querySelectorAll('[data-release-platform]');
@@ -33,7 +33,7 @@
     const platform=device[1].toLowerCase();
     document.querySelectorAll('[data-client-update]').forEach(n=>n.hidden=false);
     const key='station.update.later.'+platform;
-    const current=device[1]+'　·　当前版本 D.'+installed.replace(/\.0$/,'');
+    const current=device[1]+'　·　当前版本 D.'+installed;
     const visited='station.update.shown.'+platform;
     function skip(ver){
         try{return Number(localStorage.getItem(key+'.'+ver))>Date.now()||sessionStorage.getItem(visited)===ver;}catch{return false;}
