@@ -857,3 +857,36 @@ CREATE OR REPLACE VIEW station_visible_penalty AS SELECT * FROM station_penalty 
 ALTER TABLE station_appeal ADD COLUMN IF NOT EXISTS intake_server uuid REFERENCES station_server;
 ALTER TABLE station_appeal ADD COLUMN IF NOT EXISTS screenshots bytea[] NOT NULL DEFAULT '{}';
 ALTER TABLE station_appeal ADD COLUMN IF NOT EXISTS screenshot_hashes text[] NOT NULL DEFAULT '{}';
+
+-- The node only installs binaries bundled with its own release. The plugin
+-- receives a separate, revocable credential restricted to the voice feed.
+CREATE TABLE IF NOT EXISTS station_extension (
+ server_id uuid NOT NULL REFERENCES station_server(id) ON DELETE CASCADE,
+ plugin text NOT NULL,
+ agent_seen timestamptz, writable boolean NOT NULL DEFAULT false,
+ agent_build text, present boolean NOT NULL DEFAULT false,
+ request_id uuid, requested_at timestamptz, operation text, result text,
+ token_hash text, staged_hash text, staged_until timestamptz,
+ version text, heartbeat timestamptz, listeners integer NOT NULL DEFAULT 0,
+ PRIMARY KEY(server_id,plugin)
+);
+
+CREATE TABLE IF NOT EXISTS station_extension_grant (
+ server_id uuid NOT NULL, plugin text NOT NULL, group_id uuid NOT NULL REFERENCES station_workspace_group(id) ON DELETE CASCADE,
+ permissions text[] NOT NULL,
+ PRIMARY KEY(server_id,plugin,group_id),
+ FOREIGN KEY(server_id,plugin) REFERENCES station_extension(server_id,plugin) ON DELETE CASCADE
+);
+
+-- Moving a server to another workspace must not transfer plugin credentials or queued changes.
+CREATE OR REPLACE FUNCTION station_detach_extension() RETURNS trigger LANGUAGE plpgsql AS $detach$
+BEGIN
+    IF TG_OP='DELETE' OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.server_id IS DISTINCT FROM OLD.server_id THEN
+        DELETE FROM station_extension WHERE server_id=OLD.server_id;
+    END IF;
+    RETURN NULL;
+END
+$detach$;
+CREATE OR REPLACE TRIGGER station_extension_detach
+AFTER UPDATE OF workspace_id,server_id OR DELETE ON station_workspace_server
+FOR EACH ROW EXECUTE FUNCTION station_detach_extension();

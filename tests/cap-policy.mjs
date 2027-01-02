@@ -18,12 +18,11 @@ try{
   {
     const file='Station.Workbench.Windows/LocalClient.cs'
     const native=await readFile(new URL('../src/'+file,import.meta.url),'utf8')
-    const origin=native.match(/CapOrigin="([^"]+)"/)[1]
-    const policy=native.match(/default-src '(?:self|none)';[^\n]+base-uri 'none'/)[0].replace(/"\+CapOrigin\+"/,origin).replace(" 'nonce-\"+nonce+\"'","")
-    assert.match(native,/SecureRandom|RandomNumberGenerator/)
-    assert.ok(native.includes(tag.replaceAll('"','\\"')))
-    assert.ok(native.includes("'wasm-unsafe-eval' 'nonce-\"+nonce+\"'"))
-    assert.ok(native.includes('nonce=\\""+nonce+"\\" "+tag'))
+    assert.doesNotMatch(native,/WebView2|NavigateToString/)
+    assert.match(native,/RandomNumberGenerator/)
+    assert.ok(native.includes('/native-verify.html?app=windows'))
+    // Keep running the old packaged-widget CSP check for already installed legacy clients.
+    const policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: https://cap.example.org; frame-src 'none'; object-src 'none'; base-uri 'none'"
     assert.doesNotMatch(policy.match(/script-src [^;]+/)[0],/unsafe-inline|'unsafe-eval'|nonce-/)
     const page=await browser.newPage()
     let current=''

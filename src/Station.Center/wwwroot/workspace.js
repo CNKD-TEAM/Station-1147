@@ -20,7 +20,7 @@ const initialPage=params.get('page');
 const state = { role:'owner', signup:false, recovering:false, challenge:null, view:null,
     active:Object.hasOwn(screens,initialPage)?initialPage:'home', generation:0 };
 const permissionLabels={
-    'live.read':'查看在线玩家','live.broadcast':'游戏广播','live.kick':'移出玩家','live.teleport':'传送玩家',
+    'live.read':'查看在线玩家','live.broadcast':'文字广播','live.kick':'移出玩家','live.teleport':'传送玩家',
     'penalty.read':'查看本服处罚与玩家档案','warning.read':'查看警告','warning.issue':'下发警告','warning.revoke':'撤销警告',
     'ban.issue':'执行本服封禁','ban.revoke':'解除本服封禁','ban.sync':'合作组联动（还需相应的封禁或解封权限）','audit.read':'查看审计和游戏事件','audit.export':'导出审计',
     'rule.read':'查看规则和处置回执','rule.edit':'编辑警告规则','template.edit':'编辑预设理由模板',
@@ -389,14 +389,15 @@ async function reload() {
     options('memberGroup',model.groups.map(group=>[group.id,group.name]));
     el('memberSave').disabled=!model.groups.length;
     set('memberInviteHelp',model.workspace?.owns&&!model.groups.length?'请先建立一个权限组，再邀请管理成员。':'');
-    options('toolServer',model.servers.map(server=>[server.id,server.name]));
+    options('toolServer',model.servers.map(server=>[server.id,server.name+(server.plugin_online?'':' · 离线')]));
+    if(!value('toolServer')&&model.servers.length)el('toolServer').value=model.servers[0].id;
     options('operationServer',model.servers.map(server=>[server.id,server.name]));
     const toolKinds=[];
     if(has('penalty.read','warning.issue','ban.issue'))toolKinds.push('penalties');
     if(has('warning.read'))toolKinds.push('warnings');
     const onlineEnabled=has('live.read')&&model.servers.length>0;
     const titleServers=owns?model.servers.filter(server=>server.game_kind==='classified'):[];
-    options('onlineServer',model.servers.map(server=>[server.id,server.name]));
+    preferAvailable(model.servers);
     options('titleListServer',titleServers.map(server=>[server.id,server.name]));
     options('headServer',titleServers.map(server=>[server.id,server.name]));
     options('toolKind',toolKinds.map(key=>[key,actions[key][0]]));
@@ -448,11 +449,13 @@ el('contextChoice').addEventListener('change',async()=>{
     catch(error){set('status',error.message);}
 });
 function showScreen(id){
+    if(state.active==='market'&&id!=='market')StationMarket.close();
     if(id!=='botKeys')clearBotKey();
     if(id!=='servers'&&!el('nativeMigration').hidden)closeNativeMigration();
     if(state.active==='servers' && id!=='servers'){clearNode();el('enroll').hidden=true;}
     if(state.active==='review'&&id!=='review'){++proposalQueryVersion;resetProposal();}
-    if(state.active==='online' && id!=='online')cancelOnline();
+    if(state.active==='online' && id!=='online'){cancelOnline();live.pinned=null;}
+    if(id==='online'&&state.active!=='online')preferAvailable(state.view.servers);
     if(state.active==='online' && id!=='online' && el('onlinePenalty').open)el('onlinePenalty').close();
     if(state.active!==id)document.querySelectorAll('.ban-dialog[open]').forEach(d=>d.close());
     if(state.active!==id&&el('onlineArchive').open)el('onlineArchive').close();
@@ -493,6 +496,7 @@ async function loadScreen(){
     }
     if(['bans','staffRank','botKeys'].includes(state.active))await loadCommunity(state.active);
     if(state.active==='home')await loadHome();
+    if(state.active==='market')await StationMarket.open();
     if(state.active==='online')await refreshOnline();
     if(state.active==='titleList')await loadTitleList();
     if(state.active==='titles')await loadHeads();

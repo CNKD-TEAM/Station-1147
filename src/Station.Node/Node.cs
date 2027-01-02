@@ -12,8 +12,8 @@ using System.Text;
 using System.Threading;
 using Station.Local;
 
-[assembly: System.Reflection.AssemblyVersion("5.18.7.0")]
-[assembly: System.Reflection.AssemblyFileVersion("5.18.7.0")]
+[assembly: System.Reflection.AssemblyVersion("5.18.8.0")]
+[assembly: System.Reflection.AssemblyFileVersion("5.18.8.0")]
 
 class Node
 {
@@ -112,6 +112,7 @@ class Node
             new Thread(()=>InstanceFiles.Run(classifiedRoot,new Uri(endpoint,"desk"),token,supervisor)){IsBackground=true}.Start();
             new Thread(()=>ReportNativeGroups(classifiedRoot)){IsBackground=true}.Start();
             new Thread(()=>NativeInventory.Run(classifiedRoot,dir,new Uri(endpoint,"native-inventory"),token)){IsBackground=true}.Start();
+            new Thread(()=>MarketAgent.Run(classifiedRoot,new Uri(endpoint,"market"),token,server)){IsBackground=true}.Start();
             new ClassifiedBridge(classifiedRoot,Transport.Setting("GAME_SID"),()=>snapshot,events,Acknowledge).Run();
             return;
         }

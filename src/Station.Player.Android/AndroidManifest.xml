@@ -1,9 +1,11 @@
 <!-- SPDX-FileCopyrightText: 2026 CNKD -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.station1147.player" android:versionCode="17" android:versionName="D.6.5.1">
+    package="com.station1147.player" android:versionCode="19" android:versionName="D.6.7.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application android:icon="@drawable/cnkd" android:label="站点1147 管理中心" android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">

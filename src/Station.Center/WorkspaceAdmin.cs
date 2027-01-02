@@ -57,6 +57,8 @@ static partial class WorkspaceAdmin
             catch(Problem p){return Results.Json(new{error=p.Message},statusCode:p.Status);}
         });
         workspace.MapGet("/overview",Overview);
+        PluginMarket.Map(app,workspace);
+        VoiceDesk.Map(app,workspace);
         workspace.MapPost("/native-renew",(Delegate)NativeSessions.Renew);
         MapCommunity(app,workspace);
         workspace.MapGet("/branches",BranchOverview);
@@ -174,7 +176,7 @@ static partial class WorkspaceAdmin
                     (@p1 OR EXISTS(SELECT 1 FROM station_workspace_member m
                      JOIN station_effective_group_server g ON g.group_id=m.group_id
                      WHERE m.workspace_id=w.workspace_id AND m.email=@p2 AND g.server_id=s.id))
-                ORDER BY s.name,s.id
+                ORDER BY plugin_online DESC, online DESC, s.name,s.id
                 """,id,isOwner,account.Email,site.NodeOfflineSeconds)).ToArray();
             if(isOwner)
             {

@@ -1,0 +1,36 @@
+{
+  "id": "voice",
+  "name": "游戏语音广播",
+  "version": "1.0.0",
+  "game": "classified",
+  "protocol": 1,
+  "description": "向游戏内发送实时语音、录音、音频文件或文字播报。玩家须加载配套接收插件。",
+  "server": "Station.Voice.Classified.dll",
+  "receiver": true,
+  "permissions": [
+    {
+      "id": "view",
+      "name": "查看广播和接收状态"
+    },
+    {
+      "id": "record",
+      "name": "发送录音"
+    },
+    {
+      "id": "file",
+      "name": "上传文件广播"
+    },
+    {
+      "id": "speech",
+      "name": "文字播报"
+    },
+    {
+      "id": "live",
+      "name": "实时喊话"
+    },
+    {
+      "id": "stop",
+      "name": "停止全服广播"
+    }
+  ]
+}

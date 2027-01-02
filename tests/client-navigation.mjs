@@ -17,10 +17,8 @@ try{
     const ctx=await browser.newContext({viewport:{width,height:820},userAgent:'StationLocal/'+platform,serviceWorkers:'block'})
     const page=await ctx.newPage()
     page.setDefaultTimeout(10000)
-    const wrapper='Station.Workbench.Windows/LocalClient.cs'
-    const source=await readFile(new URL('../src/'+wrapper,import.meta.url),'utf8')
-    const origin=source.match(/(?:CAP_ORIGIN|CapOrigin)="([^"]+)"/)[1]
-    const policy=source.match(/default-src 'self';[^\n]+base-uri 'none'/)[0].replace(/"\+(CAP_ORIGIN|CapOrigin)\+"/,origin)
+    // Compatibility test for the legacy WebView packages, independent of current native code.
+    const policy="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: https://cap.example.org; frame-src 'none'; object-src 'none'; base-uri 'none'"
     const id='00000000-0000-4000-8000-000000000001'
     const server={id,name:'示例服',game_kind:'classified',online:true}
     const permissions=['live.read','penalty.read']

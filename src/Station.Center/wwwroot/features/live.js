@@ -7,6 +7,33 @@ const liveStates = { queued:'已排队',sent:'已送达，等待回执',invoked:
     unknown:'未收到执行结果',protected:'目标受保护',target_left:'目标会话已离开',
     panel_unavailable:'原生面板不可用',location_unavailable:'地点已失效或站立空间不可用',failed:'游戏执行失败' };
 const liveActions = { teleport_point:'传送到地图地点',teleport:'传送到玩家身边',kick:'踢出',broadcast:'广播',warning:'警告' };
+function liveDraft(){
+    return Boolean(live.selected || value('onlineBroadcastText') || el('onlinePenalty').open || el('onlineArchive').open);
+}
+function preferAvailable(servers){
+    const list=servers.filter(s=>s.game_kind==='classified');
+    list.sort((a,b)=>Number(!!b.plugin_online)-Number(!!a.plugin_online)||Number(!!b.online)-Number(!!a.online));
+    const old=value('onlineServer'),selected=list.find(s=>s.id===old);
+    const keep=selected&&(selected.plugin_online||liveDraft()||live.pinned===old);
+    options('onlineServer',list.map(s=>[s.id,s.name+(s.plugin_online?'':s.online?' · 游戏未就绪':' · 离线')]));
+    if(!keep&&list.length)el('onlineServer').value=list[0].id;
+    if(old!==value('onlineServer')){
+        if(old){live.selected=null;live.players=[];live.locations=[];live.boot=null;cancelOnline();}
+        el('onlineBroadcast').reset();
+    }
+    if(!list.length)el('onlineBroadcast').hidden=true;
+}
+async function availableOnFailure(server,view){
+    if(live.pinned===server||liveDraft()||Date.now()<(live.probeAfter||0))return;
+    live.probeAfter=Date.now()+10000;
+    const current=await call('admin/overview');
+    if(view!==state.view||state.active!=='online'||server!==value('onlineServer')||liveDraft()||live.pinned===server)return;
+    const ids=new Set(view.servers.map(s=>s.id));
+    const rows=current.servers.filter(s=>ids.has(s.id));
+    if(rows.some(s=>s.id!==server&&s.plugin_online&&s.game_kind==='classified')){
+        preferAvailable(rows.map(s=>s.id===server?{...s,plugin_online:false}:s));
+    }
+}
 function renderPlayers(){
     if(el('onlineArchive').open)return;
     const focusedUid=document.activeElement?.dataset?.archiveUid;
@@ -182,6 +209,7 @@ async function refreshOnline(){
     if(!server||live.polling)return;
     const view=state.view;
     const classified=serverGame(server)==='classified';
+    el('voiceShortcut').hidden=!classified||!canOpen('market');
     el('onlineBroadcast').hidden=!has('live.broadcast')||!classified;
     if(!classified){
         renderLiveGameState();
@@ -201,6 +229,11 @@ async function refreshOnline(){
         set('onlineState',round==='unavailable'?startupHelp:data.snapshot?.current?live.players.length+' 人在线 · '+live.locations.length+' 个可用地图地点 · 回执 '+new Date(data.snapshot.seen).toLocaleTimeString('zh-CN'):'暂无近期游戏回执');
         renderPlayers();
         updateOnlineAction();
+        el('onlineBroadcast').querySelector('button').disabled=!live.boot;
+        if(!live.boot){
+            if(liveDraft())set('onlineState','当前服不可用，已保留当前目标。请确认后手动切换。');
+            else await availableOnFailure(server,view);
+        }
         tableAt('onlineCommands',['下发时间','操作','目标','目的地','状态'],data.commands.map(command=>[
             timeLabel(command.created),liveActions[command.kind]||command.kind,playerLabel(command.target,command.nickname)||'全服',
             command.kind==='teleport'?(command.destination_label?.endsWith('@classified')?playerLabel(command.destination_label,command.destination_name):'在线玩家'):command.destination_label||'—',
@@ -211,7 +244,9 @@ async function refreshOnline(){
             renderLiveGameState();
             el('onlineCommands').replaceChildren();
             live.players=[];live.locations=[];cancelOnline();renderPlayers();
-            set('onlineState','游戏列表同步失败。');
+            set('onlineState','游戏列表同步失败。');live.boot=null;
+            el('onlineBroadcast').querySelector('button').disabled=true;
+            if(!liveDraft())await availableOnFailure(server,view).catch(()=>{});
         }
         throw error;
     }finally{
@@ -221,6 +256,7 @@ async function refreshOnline(){
 }
 action('onlineRefresh',refreshOnline);
 action('onlineBroadcast',async()=>{
+    if(!live.boot)throw Error('当前游戏不可用，请选择在线服');
     await serverApi(value('onlineServer'),'live',{kind:'broadcast',message:value('onlineBroadcastText'),requestId:crypto.randomUUID()});
     el('onlineBroadcast').reset();
     await refreshOnline();
@@ -230,6 +266,7 @@ action('cancelOnline',cancelOnline);
 for(const id of ['onlineKind','mapTarget','referenceTarget'])el(id).addEventListener('change',updateOnlineAction);
 el('onlineSearch').addEventListener('input',renderPlayers);
 el('onlineServer').addEventListener('change',()=>{
+    live.pinned=value('onlineServer');live.boot=null;el('onlineBroadcast').reset();
     el('onlineCommands').replaceChildren();
     renderLiveGameState();
     live.players=[];live.locations=[];cancelOnline();renderPlayers();

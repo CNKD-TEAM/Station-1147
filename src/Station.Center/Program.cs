@@ -215,7 +215,7 @@ app.MapGet("/node/{id:guid}/policy",async(HttpContext h,Guid id)=>{
     var config=(await Query(c,"SELECT * FROM station_governance_config WHERE singleton")).Single();
     var appeal=LiveManagement.PublicAppeal((string)config["appeal_group"]!);
     var rows=await Query(c,"""
-        SELECT id,player,original,english,expires,proposal_id,custom_message FROM station_penalty
+        SELECT id,player,original,english,expires,proposal_id,custom_message FROM station_visible_penalty
         WHERE ((server_id=@p0 AND ban_group_id IS NULL) OR
                (ban_group_id IN (SELECT group_id FROM station_ban_group_server WHERE server_id=@p0)) OR
                (proposal_id IS NOT NULL AND server_id IN (SELECT id FROM station_server WHERE game_kind=@p1)))

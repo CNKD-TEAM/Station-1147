@@ -4,7 +4,7 @@
  const element=id=>document.getElementById(id);
  const params=new URLSearchParams(location.search);
  const android=params.get('app')==='android';
- const purpose=android?(params.get('purpose')||'login'):'login';
+ const purpose=android||params.get('app')==='windows'?(params.get('purpose')||'login'):'login';
  const labels=new Map([['login','设备登录'],['sendCode','获取注册验证码'],['signup','注册账号'],
    ['recoverySend','获取重置验证码'],['recoveryReset','重置密码']]);
  const challenge=location.hash.slice(1), state=element('state');

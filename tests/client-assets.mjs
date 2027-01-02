@@ -24,18 +24,14 @@ assert.ok(androidTag&&config.includes('android:versionName="'+androidTag+'"'))
 assert.ok(releases.includes('const string AndroidVersion = "'+androidTag.slice(2)+'"'))
 assert.ok(config.includes('android.permission.REQUEST_INSTALL_PACKAGES'))
 assert.match(config,/<provider[^>]*android:exported="false"[^>]*android:grantUriPermissions="true"/)
-// Windows still packages a widget. Android opens the dedicated verification page.
+// Both native clients open the center verification page in the system browser.
 const login=await readFile(join(root,'workspace.js'),'utf8')
 const android=await readFile(new URL('../src/Station.Player.Android/BrowserVerification.java',import.meta.url),'utf8')
 assert.ok(android.includes('"/native-verify.html"'))
 const windows=await readFile(new URL('../src/Station.Workbench.Windows/LocalClient.cs',import.meta.url),'utf8')
-const capOrigin=windows.match(/CapOrigin="([^"]+)"/)?.[1]
-assert.equal(new URL(capOrigin).origin,capOrigin)
-assert.equal(new URL(capOrigin).protocol,'https:')
-assert.ok(login.includes("'"+capOrigin+"'"))
-assert.ok(windows.includes("connect-src 'self' blob: \"+CapOrigin+\";"))
-assert.ok(windows.includes('/(challenge|redeem)'))
-assert.ok((await readFile(new URL('../src/Station.Workbench.Windows/LocalClient.cs',import.meta.url),'utf8')).includes(tag))
+assert.ok(windows.includes('/native-verify.html?app=windows'))
+assert.ok(windows.includes(tag))
+assert.doesNotMatch(windows,/WebView2|NavigateToString/)
 const builder=await readFile(new URL('../Build-AdminClients.ps1',import.meta.url),'utf8')
 const catalog=await readFile(join(www,'downloads/index.html'),'utf8')
 for(const suffix of ['Windows.exe','Android.apk']){

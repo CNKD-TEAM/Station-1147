@@ -89,6 +89,29 @@ namespace Plugin.Station1147
             }
         }
 
+        IEnumerator Market(string root,string url,string token)
+        {
+            Station.Local.MarketFiles files=null;
+            Uri uri=null;Guid server=Guid.Empty;
+            try{files=new Station.Local.MarketFiles(root);uri=new Uri(url);server=new Guid(uri.Segments[2].TrimEnd('/'));}
+            catch{files=null;}
+            if(files==null)yield break;
+            while(Active){
+                int wait=10;UnityWebRequest request=null;
+                try{request=BeginRequest(url+"market",token,files.Report());}catch{wait=30;}
+                if(request!=null)using(request){
+                    while(Active&&!request.isDone)yield return null;
+                    if(!Active)yield break;
+                    try{
+                        if(request.responseCode==200&&request.downloadHandler.data.Length<=1024){
+                            var reply=request.downloadHandler.text;files.Receive(reply,server,uri);
+                            if(reply!="idle")wait=1;
+                        }else wait=30;
+                    }catch{wait=30;}
+                }
+                yield return new WaitForSecondsRealtime(wait);
+            }
+        }
         IEnumerator Direct(string path)
         {
             string url=null,token=null;
@@ -106,6 +129,7 @@ namespace Plugin.Station1147
             // Let the game finish loading its initial network components before starting HTTP.
             yield return new WaitForSecondsRealtime(2);
             if(!Active)yield break;
+            host.StartCoroutine(Market(Path.GetDirectoryName(Path.GetDirectoryName(path)),url,token));
             host.StartCoroutine(ReportAdmins(Path.GetDirectoryName(Path.GetDirectoryName(path)),url,token));
             int wait=1;
             int postWait=1;

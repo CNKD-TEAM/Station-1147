@@ -20,85 +20,33 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public abstract class PlayerActivity extends Activity {
- private int INK=0xff141d2a,MUTED=0xff596879,BLUE=0xff105cb8,GREEN=0xff00785e,WHITE=0xffffffff,BG=0xfff2f4f8,SOFT=0xffe5efff,LINE=0xffdfe5ec,RED=0xffbe3223;
- private static final int HOME=10,TOOLS=11;
- private static final String[] TITLES={"游戏服","实时玩家","玩家目录","封禁管理","管理时长","游戏日志","操作记录","登录设备","全局封禁","申诉记录","工作台","更多","团队与权限","运维告警","分服同步组","称号管理","账号目录","服主空间","站点管理","组封禁","群助手","处罚档案","游戏指令","规则与模板"};
+public abstract class PlayerActivity extends Activity implements Port {
+ private NativeDesk desk;
+ private int roleIndex,generation;
+ private boolean dark,loadingPage;
+ private String pendingDownload;
+ private JSONObject pendingPayload;
+ private int INK=0xff1d1d1f,MUTED=0xff646469,BLUE=0xff0066cc,GREEN=0xff00785e,WHITE=0xffffffff,BG=0xfff5f5f7,SOFT=0xffe6f1ff,LINE=0xffdedee3,RED=0xffbe3223;
  private static final String[] ROLES={"owner","member","platform"};
  private static final String[] NAMES={"服主","管理成员","中心运维"};
  private final Handler ui=new Handler(Looper.getMainLooper());
  private final ExecutorService pool=Executors.newSingleThreadExecutor();
  private StationApi api;
- private String scope="",term="",banFilter="";
  private boolean busy,visible,keep;
- private int page=HOME,days=7,offset=0,roleIndex;
- private long renewed,requestTime;
- private JSONObject me,liveSnapshot;
- private LinearLayout root,content,options,dock,screen;
- private TextView status,heading;
+ private long renewed;
+ private JSONObject me;
+ private LinearLayout root,content,dock;
+ private TextView status;
  private ScrollView scroll;
  private EditText email,password,otp,invite;
  private CheckBox remember;
  private Button login;
  private AlertDialog proof,detail;
- private ListView people;
- private PlayerAdapter adapter;
- private final Map<Integer,String> filters=new HashMap<>();
  private boolean confirmation;
- private final String[] pageSearch=new String[TITLES.length];
  protected abstract void checkUpdates(boolean manual);
  private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
  private GradientDrawable frost(int radius){return bg(BLUE,radius);}
  private String version(){try{String name=getPackageManager().getPackageInfo(getPackageName(),0).versionName;return name==null?"":name;}catch(Exception e){return "";}}
- private boolean has(JSONObject owner,String key,String permission){
-    JSONArray keys=owner==null?null:owner.optJSONArray(key);
-    for(int i=0;keys!=null&&i<keys.length();i++)if(permission.equals(keys.optString(i)))return true;
-    return false;
- }
- private boolean has(String key){return has(me,"granted",key);}
- private boolean canAppeal(){return "owner".equals(s(me,"role"))||member()&&has("appeal.submit");}
- private boolean member(){return "member".equals(s(me,"role"));}
- private boolean platform(){return "platform".equals(s(me,"role"));}
- private boolean allowed(int n){
-    boolean owner="owner".equals(s(me,"role")),center=me.optBoolean("platform");
-    boolean assigned=!rows(me.opt("servers")).isEmpty();
-    switch(n){
-      case 0:return owner||center||!rows(me.opt("duties")).isEmpty();
-      case 1:return !platform()&&assigned&&has("live.read");
-      case 2:return allowed(1)&&has("penalty.read");
-      case 3:return center||owner||assigned&&(has("penalty.read")||has("appeal.submit"));
-      case 4:return center||owner||member()&&assigned;
-      case 5:case 6:return center||me.optBoolean("reviewer")||owner||assigned&&has("audit.read");
-      case 8:return me.optBoolean("reviewer");
-      case 9:return canAppeal()||me.optBoolean("reviewer");
-      case TEAM:case BRANCH:case TITLES_TAB:case GROUPBAN:case BOT:return owner;
-      case ALERTS:return center||owner||has("audit.read");
-      case ACCOUNTS:case SPACES:case SETTINGS:return center;
-      case HISTORY:return center||owner||me.optBoolean("reviewer")||assigned&&has("penalty.read");
-      case COMMANDS:return allowed(1);
-      case RULES:return assigned&&(owner||has("rule.read")||has("rule.edit")||has("template.edit"));
-      case 7:case HOME:case TOOLS:return true;
-      default:return false;
-    }
- }
- private class Glyph extends android.graphics.drawable.Drawable {
-   int index;Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
-   Glyph(int i,int color){index=i;pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeCap(Paint.Cap.ROUND);setBounds(0,0,dp(20),dp(20));}
-   public void draw(Canvas c){
-     int save=c.save();c.scale(dp(20)/24f,dp(20)/24f);
-     if(index==0){for(int y:new int[]{3,14}){c.drawRoundRect(2,y,22,y+7,2,2,pen);c.drawLine(6,y+3.5f,8,y+3.5f,pen);}}
-     else if(index==1){c.drawCircle(12,7,4,pen);c.drawArc(3,14,21,28,180,180,false,pen);}
-     else if(index==2){c.drawCircle(10,10,7,pen);c.drawLine(15,15,21,21,pen);}
-     else if(index==3){c.drawCircle(12,12,9,pen);c.drawLine(6,6,18,18,pen);}
-     else if(index==9){c.drawRoundRect(3,3,21,19,4,4,pen);c.drawLine(7,8,16,8,pen);c.drawLine(7,13,12,13,pen);}
-     else if(index==TOOLS){for(int x:new int[]{4,12,20})c.drawCircle(x,12,1,pen);}
-     else for(int x:new int[]{3,14})for(int y:new int[]{3,14})c.drawRoundRect(x,y,x+7,y+7,2,2,pen);
-     c.restoreToCount(save);
-   }
-   public int getOpacity(){return PixelFormat.TRANSLUCENT;}
-   public void setAlpha(int a){pen.setAlpha(a);}
-   public void setColorFilter(ColorFilter f){pen.setColorFilter(f);}
- }
  private Evidence editor;
  private static Bitmap decode(byte[] data,int target)throws IOException{
    BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
@@ -185,6 +133,23 @@ public abstract class PlayerActivity extends Activity {
  }
  protected void onActivityResult(int code,int result,Intent intent){
    super.onActivityResult(code,result,intent);
+   if(code==635){if(speech!=null&&result==RESULT_OK&&intent!=null&&intent.getData()!=null)speech.file(intent.getData());return;}
+   if(code==634){
+      String path=pendingDownload;JSONObject body=pendingPayload;pendingDownload=null;pendingPayload=null;
+      if(path==null||result!=RESULT_OK||intent==null||intent.getData()==null)return;
+      Uri dest=intent.getData();info("正在下载…");
+      run(()->{
+         File tmp=File.createTempFile("station-export-",".tmp",getCacheDir());
+         try(OutputStream out=getContentResolver().openOutputStream(dest,"wt")){
+             if(out==null)throw new IOException();
+             api.download(path,body,tmp);
+             try(InputStream in=new FileInputStream(tmp)){
+                int n;byte[] buf=new byte[65536];while((n=in.read(buf))!=-1)out.write(buf,0,n);
+             }
+         }finally{tmp.delete();}
+         return ()->{info("文件已保存");if(body!=null&&body.optBoolean("reissue"))desk.open(desk.page);};
+      });return;
+   }
    Evidence edit=editor;if(code!=633||result!=RESULT_OK||edit==null||intent==null)return;
    if(busy){edit.update("请稍后重新选择");return;}
    ClipData clip=intent.getClipData();int count=clip==null?1:clip.getItemCount();
@@ -220,47 +185,6 @@ public abstract class PlayerActivity extends Activity {
      };
    });
  }
- private void recordAction(LinearLayout row,JSONObject r,boolean remove){
-   button(row,remove?"删除误判记录":"提交申诉",false,()->{
-     if(busy)return;
-     ScrollView scrollBox=new ScrollView(this);LinearLayout form=box(false);scrollBox.addView(form);form.setPadding(dp(20),dp(8),dp(20),dp(4));
-     txt(form,remove?"将解除对应处罚并移除同批记录，审计保留。":s(r,"original"),14,MUTED,false);
-     EditText why=new EditText(this);why.setHint(remove?"误判原因":"申诉理由");why.setTextColor(INK);why.setHintTextColor(MUTED);why.setTextSize(16);why.setBackground(bg(BG,12));why.setPadding(dp(12),dp(10),dp(12),dp(10));why.setGravity(Gravity.TOP|Gravity.START);why.setMinLines(3);why.setMaxLines(5);add(form,why,4,false);
-     why.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(remove?500:2000)});
-     Evidence evidence=remove?null:new Evidence(form);editor=evidence;
-     TextView error=txt(form,"",13,0xffb32145,false);
-     AlertDialog d=new AlertDialog.Builder(this).setTitle(player(r)).setView(scrollBox).setNegativeButton("取消",null).setPositiveButton(remove?"确认删除":"提交中心复核",null).create();
-     d.setOnDismissListener(unused->{if(editor==evidence)editor=null;});
-     String request=UUID.randomUUID().toString();d.setCanceledOnTouchOutside(false);d.show();
-     LinearLayout discard=add(form,box(true),4,false);discard.setVisibility(View.GONE);
-     button(discard,"继续编辑",false,()->{discard.setVisibility(View.GONE);error.setText("");why.requestFocus();});
-     button(discard,"放弃草稿",false,()->{if(!busy)d.dismiss();});
-     Runnable cancel=()->{
-       if(busy)return;
-       if(why.length()==0&&(evidence==null||evidence.files.isEmpty())){d.dismiss();return;}
-       error.setText("关闭会清除当前草稿和已选截图。");discard.setVisibility(View.VISIBLE);
-       scrollBox.post(()->scrollBox.fullScroll(View.FOCUS_DOWN));
-     };
-     d.getButton(-2).setOnClickListener(v->cancel.run());
-     d.setOnKeyListener((dialog,key,event)->{if(key!=android.view.KeyEvent.KEYCODE_BACK)return false;if(event.getAction()==android.view.KeyEvent.ACTION_UP)cancel.run();return true;});
-     d.getButton(-2).setTextColor(MUTED);d.getButton(-1).setTextColor(remove?0xffbc2020:BLUE);
-     if(d.getWindow()!=null)d.getWindow().setBackgroundDrawable(bg(WHITE,20));
-     d.getButton(-1).setOnClickListener(v->{
-       if(busy)return;
-       String t=why.getText().toString().trim();if(t.isEmpty()){why.setError("请填写理由");return;}
-       ArrayList<byte[]> files=remove?null:new ArrayList<>(evidence.files);
-       error.setText("正在提交…");
-       run(()->{
-        try{
-         if(remove)call("penalty-remove",obj("penaltyId",s(r,"id"),"player",s(r,"player"),"reason",t));
-         else send("ban-appeal",obj("penaltyId",s(r,"id"),"server",s(r,"server_id"),"requestId",request,"body",t),files);
-        }catch(StationApi.Expired ex){ui.post(d::dismiss);throw ex;}
-        catch(Exception ex){return ()->error.setText(ex instanceof IOException?"网络错误，请重试":ex.getMessage());}
-        return ()->{d.dismiss();if(remove)load(true);else open(9);};
-       });
-     });
-   });
- }
  private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(radius));d.setColor(color);return d;}
  private LinearLayout box(boolean row){LinearLayout l=new LinearLayout(this);l.setOrientation(row?0:1);if(row)l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private <T extends View>T add(LinearLayout p,T x,int gap,boolean flex){
@@ -278,7 +202,25 @@ public abstract class PlayerActivity extends Activity {
    EditText e=new EditText(this);e.setSingleLine();e.setHint(hint);e.setInputType(type);e.setHintTextColor(MUTED);e.setTextColor(INK);e.setTextSize(15);e.setBackground(bg(BG,12));e.setPadding(dp(12),dp(13),dp(12),dp(13));e.setSaveEnabled(false);return add(p,e,8,p.getOrientation()==0);
  }
  private Spinner choose(LinearLayout p,String[] choices,int selected){
-   Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,choices);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+   Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,choices){
+     public View getView(int position,View convert,ViewGroup group){
+        TextView t=(TextView)super.getView(position,convert,group);
+        t.setTextColor(INK);t.setTextSize(14);t.setSingleLine();t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(dp(10),dp(8),dp(8),dp(8));t.setGravity(Gravity.CENTER_VERTICAL);
+        Path path=new Path();path.moveTo(3,5);path.lineTo(8,10);path.lineTo(13,5);
+        android.graphics.drawable.ShapeDrawable arrow=new android.graphics.drawable.ShapeDrawable(new android.graphics.drawable.shapes.PathShape(path,16,16));
+        Paint stroke=arrow.getPaint();stroke.setAntiAlias(true);stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeCap(Paint.Cap.ROUND);stroke.setStrokeJoin(Paint.Join.ROUND);stroke.setColor(MUTED);stroke.setStrokeWidth(1.65f);
+        arrow.setBounds(0,0,dp(16),dp(16));t.setCompoundDrawablesRelative(null,null,arrow,null);
+        return t;
+     }
+     public View getDropDownView(int position,View convert,ViewGroup group){
+        TextView t=(TextView)super.getDropDownView(position,convert,group);
+        t.setTextColor(INK);t.setTextSize(15);t.setMinHeight(dp(48));return t;
+     }
+   };
+   a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+   s.setPopupBackgroundDrawable(bg(WHITE,10));s.setBackground(outline(11,WHITE));
    s.setAdapter(a);s.setMinimumHeight(dp(44));s.setSelection(selected);return add(p,s,5,p.getOrientation()==0);
  }
  private void onChoice(Spinner spinner,java.util.function.IntConsumer change){
@@ -289,21 +231,6 @@ public abstract class PlayerActivity extends Activity {
    });
  }
  private LinearLayout card(LinearLayout p,int color){LinearLayout l=box(false);l.setBackground(bg(color,16));l.setPadding(dp(16),dp(13),dp(16),dp(13));return add(p,l,10,false);}
- private LinearLayout actionRow(String title,String detail,String tail){
-   LinearLayout tile=card(content,WHITE);
-   android.content.res.Configuration config=getResources().getConfiguration();
-   boolean wide=config.screenWidthDp>=360&&config.fontScale<=1.2f;
-   if(wide){tile.setOrientation(0);tile.setGravity(Gravity.CENTER_VERTICAL);}
-   LinearLayout info=add(tile,box(false),wide?8:0,wide);
-   txt(info,title,16,INK,true).setTextIsSelectable(true);
-   txt(info,detail,14,MUTED,false).setTextIsSelectable(true);
-   if(!tail.isEmpty())txt(info,tail,14,GREEN,true);
-   LinearLayout actions=add(tile,box(false),0,false);actions.setGravity(Gravity.END);return actions;
- }
- private LinearLayout item(String title,String detail,String tail){
-   LinearLayout l=card(content,WHITE);txt(l,title,17,INK,true).setTextIsSelectable(true);txt(l,detail,14,MUTED,false).setTextIsSelectable(true);
-   if(!tail.isEmpty())txt(l,tail,14,GREEN,true);return l;
- }
  private HorizontalScrollView strip(LinearLayout p,LinearLayout line){HorizontalScrollView s=new HorizontalScrollView(this);s.setHorizontalScrollBarEnabled(false);s.addView(line);return add(p,s,5,false);}
  private static JSONObject obj(Object... kv)throws Exception{JSONObject o=new JSONObject();for(int i=0;i<kv.length;i+=2)o.put((String)kv[i],kv[i+1]);return o;}
  private static String val(JSONObject r,String key,String def){return r==null||r.isNull(key)||r.optString(key).isEmpty()?def:r.optString(key);}
@@ -341,7 +268,7 @@ public abstract class PlayerActivity extends Activity {
  private void error(String text){if(status!=null){status.setTextColor(RED);status.setText(text);status.setVisibility(View.VISIBLE);}}
  private void info(String text){if(status!=null){status.setTextColor(MUTED);status.setText(text);status.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);}}
  private void forget(){
-    me=null;api.clear();liveSnapshot=null;editor=null;filters.clear();Arrays.fill(pageSearch,null);
+    me=null;api.clear();editor=null;desk=null;
     if(detail!=null)detail.dismiss();
  }
  interface Job{Runnable run()throws Exception;}
@@ -351,17 +278,16 @@ public abstract class PlayerActivity extends Activity {
     pool.execute(()->{
         try{
             Runnable response=job.run();
-            ui.post(()->{if(runId!=generation)return;busy=false;inFlightList=false;if(!isDestroyed()&&!isFinishing())response.run();});
+            ui.post(()->{if(runId!=generation)return;busy=false;loadingPage=false;if(!isDestroyed()&&!isFinishing())response.run();});
         }catch(Exception ex){
             ui.post(()->{
                if(runId!=generation)return;
-               inFlightList=false;busy=false;confirmation=false;if(isDestroyed()||isFinishing())return;
+               busy=false;loadingPage=false;confirmation=false;if(isDestroyed()||isFinishing())return;
                clearProof();
                if(ex instanceof StationApi.Expired){forget();showLogin("登录已过期，请重新登录。");return;}
                if(detail!=null)detail.dismiss();
+               if(desk!=null)desk.loadFailed();
                if(login!=null){if(!accountEntry)login.setText("登录");login.setEnabled(true);}
-               if((page==1||page==2)&&adapter!=null){liveSnapshot=null;adapter.clear();}
-               if(me!=null&&page==HOME&&onlineTotal!=null){onlineTotal.setText("暂无最新数据");onlineHint.setText("点刷新重试");}
                String message=ex instanceof IOException?"无法连接中心，请检查网络后重试。":ex instanceof JSONException?"中心响应不完整，请更新后重试。":ex.getMessage();
                error(message==null?"操作失败，请稍后再试。":message);
                if(otp!=null&&message!=null&&message.contains("动态码")){otp.setVisibility(View.VISIBLE);otp.requestFocus();}
@@ -374,11 +300,11 @@ public abstract class PlayerActivity extends Activity {
  StationApi createApi(){return new StationApi();}
  @Override public void onCreate(Bundle state){
     super.onCreate(state);
-    boolean dark=(getResources().getConfiguration().uiMode&48)==32;
+    dark=getPreferences(0).getBoolean("dark",(getResources().getConfiguration().uiMode&48)==32);
     if(dark){
        setTheme(android.R.style.Theme_Material_NoActionBar);
-       INK=0xfff5f7fa;MUTED=0xffaebacd;BLUE=0xff72b3ff;GREEN=0xff6cd5b1;WHITE=0xff20252e;
-       BG=0xff11151d;SOFT=0xff253652;LINE=0xff333945;RED=0xffff857a;
+       INK=0xfff5f7fa;MUTED=0xffaebacd;BLUE=0xff72b3ff;GREEN=0xff6cd5b1;WHITE=0xff1c1c1e;
+       BG=0xff101011;SOFT=0xff193351;LINE=0xff363638;RED=0xffff857a;
     }
     getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
     if(Build.VERSION.SDK_INT>=30){
@@ -415,17 +341,17 @@ public abstract class PlayerActivity extends Activity {
     resumeProof();
     ui.postDelayed(tick,900);
  }
- @Override protected void onPause(){visible=false;ui.removeCallbacks(tick);ui.removeCallbacks(checkProof);super.onPause();}
- @Override protected void onDestroy(){
+ @Override protected void onPause(){if(speech!=null){speech.held=false;speech.stopPlayer();}visible=false;ui.removeCallbacks(tick);ui.removeCallbacks(checkProof);super.onPause();}
+ @Override protected void onDestroy(){releaseVoice();
     clearProof();
     if(detail!=null)detail.dismiss();
-    ui.removeCallbacksAndMessages(null);pool.shutdownNow();super.onDestroy();
+    ui.removeCallbacksAndMessages(null);pool.shutdownNow();pendingDownload=null;pendingPayload=null;super.onDestroy();
  }
  private final Runnable tick=new Runnable(){public void run(){
     if(!visible)return;
-    if(!busy&&!confirmation&&editor==null&&detail==null&&hasWindowFocus()){
+    if(!busy&&!confirmation&&pendingDownload==null&&editor==null&&detail==null&&hasWindowFocus()){
        if(me!=null){
-          if(page==HOME&&(allowed(1)||me.optBoolean("platform"))||page==1||page==0)load(false);
+          if(desk!=null&&desk.autoRefresh&&!desk.editing&&("home".equals(desk.page)||"live".equals(desk.page))&&!(getCurrentFocus() instanceof EditText))desk.refresh();
           else if(keep&&SystemClock.elapsedRealtime()-renewed>=3600000)PlayerActivity.this.run(()->{renew();return ()->{};});
        }
     }
@@ -435,7 +361,7 @@ public abstract class PlayerActivity extends Activity {
     if(call("native-renew",new JSONObject())==null)keep=false;
     renewed=SystemClock.elapsedRealtime();
  }
- private void signOut(){
+ private void signOut(){releaseVoice();
     if(busy)return;
     new AlertDialog.Builder(this).setTitle("退出此设备？").setMessage("下次使用需要重新登录。")
       .setNegativeButton("取消",null).setPositiveButton("退出",(d,w)->run(()->{
@@ -446,7 +372,7 @@ public abstract class PlayerActivity extends Activity {
       })).show();
  }
  private void showLogin(String hint){
-    accountEntry=false;page=HOME;layout();screen=null;adapter=null;people=null;
+    accountEntry=false;layout();
     ScrollView outer=add(root,new ScrollView(this),0,true);outer.setFillViewport(true);
     LinearLayout center=box(false);center.setGravity(Gravity.CENTER);outer.addView(center);
     LinearLayout pane=box(false);pane.setPadding(dp(20),dp(22),dp(20),dp(18));
@@ -650,1008 +576,471 @@ public abstract class PlayerActivity extends Activity {
        };
     });
  }
- private void copy(String text){
+ public void copy(String text){
     if(text.isEmpty())return;
     getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("站点 1147",text));toast("已复制");
  }
-
-
- private static final int TEAM=12,ALERTS=13,BRANCH=14,TITLES_TAB=15,ACCOUNTS=16,SPACES=17,SETTINGS=18,GROUPBAN=19,BOT=20,HISTORY=21,COMMANDS=22,RULES=23;
- private int parentPage;
  private void home(JSONObject model){
-    accountEntry=false;me=model;password=email=otp=invite=null;login=null;
-    layout();
-    LinearLayout title=add(root,box(true),0,false);
-    title.setPadding(dp(14),dp(6),dp(8),dp(6));
-    heading=txt(title,"",22,INK,true);heading.setSingleLine();heading.setEllipsize(TextUtils.TruncateAt.END);
-    heading.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-    plain(title,"刷新",()->{if(!busy)load(false);});
-    Button more=plain(title,"我的",this::accountMenu);
-    more.setContentDescription("我的账号和更新");
-    screen=add(root,box(false),0,true);
-    screen.setPadding(dp(15),0,dp(15),0);
-    dock=add(root,box(true),0,false);dock.setBackgroundColor(WHITE);
-    dock.setPadding(dp(4),dp(6),dp(4),dp(5));dock.setElevation(dp(2));
-    open(HOME);
+    me=model;password=null;otp=null;login=null;
+    desk=new NativeDesk(this,new V(me));desk.open("home");
  }
- private void accountMenu(){
-    if(busy||me==null)return;
-    ArrayList<String> labels=new ArrayList<>(Arrays.asList("登录设备","检查更新   "+version(),"退出登录"));
-    if(member()&&!rows(me.opt("choices")).isEmpty())labels.add(0,"切换管理空间");
-    new AlertDialog.Builder(this).setTitle(s(me,"name")).setItems(labels.toArray(new String[0]),(d,i)->{
-      String label=labels.get(i);
-      if(label.startsWith("检查"))checkUpdates(true);
-      else if(label.startsWith("切换"))spaces();
-      else if(label.startsWith("退出"))signOut();else open(7);
-    }).show();
+ public void request(String path,V payload,boolean images,Done success){
+    if(busy){toast("请稍候");return;}
+    loadingPage=payload==null;
+    JSONObject body=payload==null?null:(JSONObject)payload.data;
+    ArrayList<byte[]> files=images&&editor!=null?new ArrayList<>(editor.files):null;
+    run(()->{
+       if(keep&&SystemClock.elapsedRealtime()-renewed>=3600000)renew();
+       Object value=files==null?call(path,body):send(path,body,files);
+       return ()->{info("");success.accept(new V(value));};
+    });
  }
- private void spaces(){
-    List<JSONObject> spaces=rows(me.opt("choices"));
-    String[] names=new String[spaces.size()];
-    for(int i=0;i<names.length;i++)names[i]=s(spaces.get(i),"name");
-    new AlertDialog.Builder(this).setTitle("选择管理空间").setItems(names,(d,i)->run(()->{
-       call("context",obj("context",s(spaces.get(i),"id")));
-       JSONObject switched=get("overview");return ()->{filters.clear();Arrays.fill(pageSearch,null);home(switched);};
-    })).show();
+ public void download(String path,V payload,String name){
+    if(busy||pendingDownload!=null)return;
+    pendingDownload=path;pendingPayload=payload==null?null:(JSONObject)payload.data;
+    Intent choose=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+       .setType(name.endsWith(".csv")?"text/csv":name.endsWith(".zip")?"application/zip":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,name);
+    try{startActivityForResult(choose,634);}catch(ActivityNotFoundException e){pendingDownload=null;pendingPayload=null;error("未找到系统文件选择器");}
  }
- private void drawDock(){
-    dock.removeAllViews();
-    int[] candidates={HOME,1,2,3,0,7};
-    List<Integer> tabs=new ArrayList<>();
-    for(int k:candidates)if(allowed(k)&&tabs.size()<4)tabs.add(k);
-    tabs.add(TOOLS);
-    for(int k:tabs){
-       boolean selected=k==page||k==TOOLS&&!tabs.contains(page);
-       String text=k==1?"玩家":k==2?"目录":k==3?"封禁":k==7?"设备":TITLES[k];
-       Button b=button(dock,text,false,()->{if(k!=page)open(k);});
-       b.setPadding(0,dp(6),0,dp(5));b.setTextSize(12);
-       b.setSelected(selected);b.setContentDescription(TITLES[k]);b.setSingleLine();
-       b.setTextColor(selected?BLUE:MUTED);
-       b.setBackground(ripple(selected?SOFT:Color.TRANSPARENT,15));
-       b.setCompoundDrawables(null,new Glyph(k,selected?BLUE:MUTED),null,null);
-       b.setCompoundDrawablePadding(dp(2));
-       b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(60),1));
-    }
+ public void picture(String path){
+    run(()->{
+       byte[] data=path.startsWith("appeal-image/")?Base64.getDecoder().decode(get(path).getString("image")):api.evidence(path);
+       return ()->preview(data);
+    });
  }
- private void open(int n){
-    if(me==null||!allowed(n))return;
-    if(busy){if(inFlightList){generation++;busy=false;inFlightList=false;}else{toast("正在提交，请稍候");return;}}
-    hideKeyboard();
-    if(searchLater!=null)ui.removeCallbacks(searchLater);
-    parentPage=n==HOME||n==TOOLS?HOME:page==TOOLS?TOOLS:HOME;
-    page=n;term=pageSearch[n]==null?"":pageSearch[n];scope="";offset=0;days=7;banFilter="";
-    liveSnapshot=null;adapter=null;people=null;screen.removeAllViews();
-    heading.setText(n==9&&me.optBoolean("reviewer")?"申诉工单":TITLES[n]);
-    drawDock();
-    options=add(screen,box(false),0,false);
-    status=txt(screen,"",12,MUTED,false);info("");
-    if(n==1||n==2){
-       playerPage();return;
-    }
-    scroll=add(screen,new ScrollView(this),0,true);content=box(false);
-    content.setPadding(0,0,0,dp(18));scroll.addView(content);
-    if(n==TOOLS){tools();return;}
-    if(n==HOME){dashboard();load(true);return;}
-    if(n==3||n==4||n==6&&member()){
-       query(()->{
-          List<JSONObject> choices=n==6?rows(me.opt("servers")):rows(call("community?view=servers&for="+(n==4?"staffRank":"bans"),null));
-          LinkedHashMap<String,String> names=new LinkedHashMap<>();
-          for(JSONObject r:choices){
-             if(n==4&&!"classified".equals(s(r,"game_kind")))continue;
-             names.put("server="+s(r,"id"),s(r,"name"));
-             if(n==3&&!s(r,"branch_id").isEmpty())names.put("branch="+s(r,"branch_id"),"分服组 · "+s(r,"branch_name"));
-          }
-          return ()->{
-             if(names.isEmpty()){info("暂无可查看的服务器");return;}
-             LinearLayout line=add(options,box(true),0,false);
-             String[] ids=names.keySet().toArray(new String[0]);scope=ids[0];
-             onChoice(choose(line,names.values().toArray(new String[0]),0),i->{scope=ids[i];offset=0;load(true);});
-             if(n==3)onChoice(choose(line,new String[]{"全部状态","有效","已到期","已解除"},0),i->{banFilter=new String[]{"","active","expired","revoked"}[i];offset=0;load(true);});
-             if(n==4)onChoice(choose(line,new String[]{"近 1 天","近 7 天","近 30 天"},1),i->{days=new int[]{1,7,30}[i];load(true);});
-             search();
-          };
-       });return;
-    }
-    if(n==TITLES_TAB||n==COMMANDS||n==RULES){
-       List<JSONObject> servers=rows(me.opt("servers"));
-       servers.removeIf(r->!"classified".equals(s(r,"game_kind")));
-       if(servers.isEmpty()){info("暂无可用的游戏服");return;}
-       String[] labels=new String[servers.size()];
-       for(int i=0;i<labels.length;i++)labels[i]=s(servers.get(i),"name");
-       scope=s(servers.get(0),"id");
-       onChoice(choose(options,labels,0),i->{scope=s(servers.get(i),"id");load(true);});
-    }
-    search();
+ public void confirm(String title,String detailText,Runnable yes){
+    if(busy||confirmation)return;confirmation=true;
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(detailText)
+       .setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->yes.run()).create();
+    dialog.setOnDismissListener(d->confirmation=false);dialog.show();
  }
- private void search(){
-    if(page==0||page==3||page==5||page==6||page==8||page==ACCOUNTS||page==SPACES||page==TITLES_TAB||page==HISTORY){
-       LinearLayout line=add(options,box(true),0,false);
-       EditText text=field(line,page==0?"服务器名称":page==5||page==6?"完整玩家 UID":page==ACCOUNTS?"账号或邮箱":"昵称或 UID",InputType.TYPE_CLASS_TEXT);
-       text.setBackground(bg(WHITE,13));text.setText(term);
-       Runnable go=()->{if(!busy){hideKeyboard();term=text.getText().toString().trim();pageSearch[page]=term;offset=0;load(true);}};
-       button(line,"查询",true,go);
-       text.setImeOptions(EditorInfo.IME_ACTION_SEARCH);text.setOnEditorActionListener((v,action,e)->{go.run();return true;});
-    }
-    load(true);
- }
- private void section(String label){
-    txt(content,label,15,MUTED,true).setPadding(dp(3),dp(19),0,dp(2));
- }
- private void link(String label,String hint,Runnable click){
-    LinearLayout line=add(content,box(true),4,false);line.setPadding(dp(15),dp(12),dp(14),dp(12));
-    line.setBackground(ripple(WHITE,14));line.setMinimumHeight(dp(54));
-    LinearLayout left=add(line,box(false),8,true);
-    txt(left,label,16,INK,true);
-    if(!hint.isEmpty())txt(left,hint,13,MUTED,false);
-    txt(line,"›",21,MUTED,false);
-    line.setOnClickListener(v->click.run());
- }
- private void feature(int id,String hint){if(allowed(id))link(TITLES[id],hint,()->open(id));}
- private TextView onlineTotal,onlineHint;
- private void dashboard(){
-    content.removeAllViews();
-    JSONObject workspace=me.optJSONObject("workspace");
-    String name=val(workspace,"name",me.optBoolean("platform")?"站点中心":s(me,"name"));
-    LinearLayout intro=card(content,WHITE);
-    txt(intro,name,19,INK,true);
-    txt(intro,s(me,"name")+"  ·  "+(member()?"管理成员":platform()?"中心运维":"服主"),14,MUTED,false);
-    if(member()&&!rows(me.opt("choices")).isEmpty())plain(intro,"切换管理空间",this::spaces);
-    onlineTotal=txt(intro,"",27,BLUE,true);
-    onlineHint=txt(intro,"",13,MUTED,false);
-    onlineTotal.setText(rows(me.opt("servers")).size()+" 个授权服");
-    onlineHint.setText(allowed(1)?"正在读取在线名单…":"可在下方查看当前授权功能");
-    if(allowed(1))intro.setOnClickListener(v->open(1));
-    section("常用功能");
-    feature(1,"筛选在线名单、查看档案与处理违规");
-    feature(2,"搜索昵称、曾用名或 UID");
-    feature(0,"节点状态与进程控制");
-    feature(3,"查询处罚、核对范围与提交申诉");
-    if(me.optBoolean("reviewer")){feature(8,"查看提案与证据");feature(9,"复核申诉");}
-    feature(13,"查看需要处理的事件");
-    feature(TOOLS,"");
- }
- private void tools(){
-    content.removeAllViews();
-    section("玩家与治理");
-    for(int i:new int[]{1,2,3,HISTORY,COMMANDS,9,8,GROUPBAN})feature(i,"");
-    section("服务器与团队");
-    for(int i:new int[]{0,ALERTS,TEAM,4,BRANCH,TITLES_TAB,RULES,5,6,BOT})feature(i,"");
-    if(me.optBoolean("platform")){section("中心管理");feature(ACCOUNTS,"");feature(SPACES,"");feature(SETTINGS,"");}
-    section("我的");
-    feature(7,"");link("申诉联系方式","",this::contacts);
-    link("检查更新",version(),()->checkUpdates(true));link("退出登录","",this::signOut);
- }
+ public void message(String text){toast(text);}
+ public void logout(){signOut();}
+ public void updates(){checkUpdates(true);}
+ public void theme(){getPreferences(0).edit().putBoolean("dark",!dark).apply();recreate();}
+ public String read(String k){return getPreferences(0).getString(k,"");}
+ public void store(String k,String value){getPreferences(0).edit().putString(k,value).apply();}
+ public int images(){return editor==null?0:editor.files.size();}
  @Override public void onBackPressed(){
-    if(accountEntry){if(!busy)showLogin("");return;}
-    if(me!=null&&page!=HOME){open(parentPage);return;}
+    if(busy){toast("请求处理中，请稍候");return;}
+    if(desk!=null&&(desk.editing||!"home".equals(desk.page))){desk.back();return;}
+    if(accountEntry){showLogin("");return;}
     super.onBackPressed();
  }
- private int generation;
- private boolean inFlightList;
- private void query(Job job){if(busy)return;inFlightList=true;run(job);}
- private void load(boolean top){
-    if(me==null||busy)return;
-    if(page==TOOLS){open(TOOLS);return;}
-    final int current=page;
-    if(current==HOME&&!allowed(1)&&!me.optBoolean("platform")){
-       if(!top)refreshModel();return;
-    }
-    if(current==HOME&&me.optBoolean("platform")){
-       query(()->{
-         JSONObject r=get("/api/platform/overview");return ()->{
-            onlineTotal.setText(rows(r.opt("servers")).size()+" 个逻辑服");
-            JSONObject counts=r.optJSONObject("totals");
-            onlineHint.setText("待审核 "+val(counts,"proposals","0")+" 项    待处理申诉 "+val(counts,"appeals","0")+" 项");
-         };
-       });return;
-    }
-    if(top)info("正在读取…");
-    String q=Uri.encode(term);
-    String[] paths={"v2/fleet","v2/live","v2/players?q="+q+"&offset="+offset+"&server="+Uri.encode(filters.getOrDefault(2,""))+"&status="+directoryStatus,
-       "community?view=bans&status="+banFilter+"&"+scope+"&q="+q+"&page="+offset,
-       "community?view=rank&"+scope+"&days="+days,"game-logs?player="+q,"audit?player="+q+"&"+scope,"sessions","/api/reviews?q="+q,
-       me.optBoolean("reviewer")?"/api/appeals":"ban-appeals","v2/live","overview","overview","alerts","branches","/api/servers/"+scope+"/identity",
-       "accounts?q="+q+"&page="+offset,"/api/platform/workspaces?q="+q+"&page="+offset,"site-settings","ban-groups","community?view=keys","player-directory?q="+q,
-       "/api/servers/"+scope+"/live","/api/servers/"+scope+(has("rule.read")||has("rule.edit")?"/rules":"/templates")};
-    String path=paths[current];
-    query(()->{
-       if(keep&&SystemClock.elapsedRealtime()-renewed>=3600000)renew();
-       long sent=SystemClock.elapsedRealtime();
-       Object result=call(path,null);
-       if(current==RULES){
-          boolean rules=path.endsWith("/rules");
-          Object templates=!rules?result:has("template.edit")||has("penalty.read")?call("/api/servers/"+scope+"/templates",null):null;
-          result=obj("rules",rules?result:null,"templates",templates);
+ private void go(Runnable action){
+    if(busy&&loadingPage){generation++;busy=false;loadingPage=false;}
+    if(busy){toast("请稍候");return;}hideKeyboard();action.run();
+ }
+ private GradientDrawable outline(int radius,int bgColor){
+    GradientDrawable d=bg(bgColor,radius);d.setStroke(Math.max(1,dp(1)),LINE);return d;
+ }
+ private LinearLayout area(LinearLayout parent){
+    LinearLayout pane=add(parent,box(false),13,false);pane.setBackground(outline(19,WHITE));
+    pane.setPadding(dp(15),dp(13),dp(15),dp(13));return pane;
+ }
+ private void rule(LinearLayout parent){
+    View line=add(parent,new View(this),8,false);line.setBackgroundColor(LINE);line.getLayoutParams().height=Math.max(1,dp(1));
+ }
+ private void icon(LinearLayout parent,String key,int color,int size){
+    String filename="nav_"+("find".equals(key)?"directory":key).toLowerCase(Locale.ROOT);
+    int res=getResources().getIdentifier(filename,"drawable",getPackageName());
+    if(res==0)return;
+    ImageView v=new ImageView(this);v.setImageResource(res);v.setColorFilter(color);
+    parent.addView(v,dp(size),dp(size));
+ }
+ private TextView grow(LinearLayout parent,String label,int size,int color,boolean bold){
+    TextView t=txt(parent,label,size,color,bold);t.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));return t;
+ }
+ private void tag(LinearLayout line,String text){
+    if(text.isEmpty())return;
+    boolean good=Arrays.asList("正常","运行正常","已连接","在线","已启用","同步中").contains(text);
+    TextView badge=txt(line,text,12,good?GREEN:BLUE,true);badge.setBackground(bg(good?(dark?0xff123832:0xffe7f6ef):SOFT,16));
+    badge.setMaxWidth(dp(145));badge.setPadding(dp(9),dp(5),dp(9),dp(5));
+ }
+ private void watcher(EditText input,Block item){
+    input.addTextChangedListener(new TextWatcher(){
+       public void beforeTextChanged(CharSequence v,int a,int b,int c){}
+       public void onTextChanged(CharSequence v,int a,int b,int c){}
+       public void afterTextChanged(Editable v){
+           item.data.put(item.key,v.toString());
+           if("search".equals(item.type))filterMenu(v.toString());
        }
-       final Object payload=result;
-       return ()->{
-          if(current==HOME||current==1){
-             liveSnapshot=(JSONObject)payload;requestTime=sent;renderPlayers(top);
-          }else if(current==2)renderDirectory((JSONObject)payload);
-          else if(current>=TEAM)renderTools(payload);
-          else render(payload);
-          if(top&&current!=1&&current!=2)scroll.scrollTo(0,0);
-       };
     });
  }
- private void refreshModel(){query(()->{JSONObject x=get("overview");return ()->home(x);});}
-
-
- private String directoryStatus="";
- private Button next,prev;
- private TextView pageInfo;
- private Runnable searchLater;
- private void playerPage(){
-    LinearLayout bar=add(options,box(true),0,false);
-    EditText search=field(bar,page==1?"昵称、UID、角色或房间":"昵称、曾用名或 UID",InputType.TYPE_CLASS_TEXT);
-    search.setBackground(bg(WHITE,12));search.setText(term);search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-    plain(bar,"清空",()->search.setText(""));
-    LinearLayout selects=add(options,box(true),0,false);
-    List<JSONObject> servers=rows(me.opt("servers"));
-    String[] names=new String[servers.size()+1];names[0]="全部授权服";int at=0;
-    for(int i=0;i<servers.size();i++){names[i+1]=s(servers.get(i),"name");if(s(servers.get(i),"id").equals(filters.get(page)))at=i+1;}
-    if(at==0)filters.remove(page);
-    onChoice(choose(selects,names,at),i->{
-       filters.put(page,i==0?"":s(servers.get(i-1),"id"));offset=0;
-       if(page==1)renderPlayers(true);else load(true);
-    });
-    if(page==2){
-       String[] states={"","online","offline","unknown"};
-       onChoice(choose(selects,new String[]{"全部状态","在线","离线","状态未知"},Arrays.asList(states).indexOf(directoryStatus)),
-          i->{directoryStatus=states[i];offset=0;load(true);});
+ private final Map<View,String> links=new LinkedHashMap<>();
+ private void filterMenu(String search){
+    for(Map.Entry<View,String> e:links.entrySet())e.getKey().setVisibility(V.match(e.getValue(),search.trim())?View.VISIBLE:View.GONE);
+    for(int i=0;i<content.getChildCount();i++){
+       View pane=content.getChildAt(i);if(!(pane instanceof LinearLayout))continue;
+       LinearLayout p=(LinearLayout)pane;int count=0,visibleCount=0;
+       for(int j=0;j<p.getChildCount();j++)if(links.containsKey(p.getChildAt(j))){count++;if(p.getChildAt(j).getVisibility()==View.VISIBLE)visibleCount++;}
+       if(count>0)p.setVisibility(visibleCount>0?View.VISIBLE:View.GONE);
     }
-    people=add(screen,new ListView(this),2,true);
-    people.setDivider(new android.graphics.drawable.ColorDrawable(BG));people.setDividerHeight(dp(7));
-    people.setPadding(0,dp(5),0,dp(8));people.setClipToPadding(false);
-    people.setVerticalScrollBarEnabled(false);adapter=new PlayerAdapter();
-    people.setAdapter(adapter);
-    people.setOnItemClickListener((p,v,i,id)->{if(!busy||inFlightList)profile(adapter.getItem(i));});
-    people.setOnTouchListener(new View.OnTouchListener(){
-       float start=-1;
-       public boolean onTouch(View v,MotionEvent e){
-         if(e.getActionMasked()==MotionEvent.ACTION_DOWN)start=v.canScrollVertically(-1)?-1:e.getY();
-         if(start>=0&&e.getActionMasked()==MotionEvent.ACTION_UP&&e.getY()-start>=dp(84)&&!busy){start=-1;info("正在刷新…");load(false);}
-         return false;
+ }
+ private boolean buttonKind(Block b){return "button".equals(b.type)||"danger".equals(b.type)||"primary".equals(b.type);}
+ private Button renderButton(LinearLayout p,Block b,boolean tight){
+    boolean primary=b.type.equals("primary");
+    Button t=tight&&!primary?plain(p,b.title,()->go(b.action)):button(p,b.title,primary,()->go(b.action));
+    if(b.type.equals("danger"))t.setTextColor(RED);
+    if(tight){t.setTextSize(14);t.setPadding(dp(7),0,dp(7),0);t.setMinimumWidth(dp(44));t.setMinWidth(dp(44));}
+    return t;
+ }
+ private void render(LinearLayout parent,Block b){
+    if(b.type.equals("voice")){speech=new SpeechPanel(parent,b.data);return;}
+    String kind=b.type;
+    if(buttonKind(b)){renderButton(parent,b,false);return;}
+    if(kind.equals("columns")){for(Block c:b.children)render(parent,c);return;}
+    if(kind.equals("metrics")){
+       LinearLayout area=b.action==null?parent:area(parent);
+       LinearLayout line=add(area,box(true),b.action==null?14:1,false);
+       for(Block item:b.children){
+          if(line.getChildCount()>0){View v=new View(this);v.setBackgroundColor(LINE);line.addView(v,dp(1),dp(37));}
+          LinearLayout cell=add(line,box(false),0,true);cell.setPadding(dp(9),0,dp(4),0);
+          txt(cell,item.title,12,MUTED,false);TextView value=txt(cell,item.text,22,INK,true);
+          value.setSingleLine();value.setAutoSizeTextTypeUniformWithConfiguration(11,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
        }
-    });
-    if(page==2){
-       LinearLayout pager=add(screen,box(true),2,false);
-       prev=plain(pager,"上一页",()->{if(!busy){offset=Math.max(0,offset-Math.max(1,elapsedPage));load(true);}});
-       pageInfo=txt(pager,"",13,MUTED,false);pageInfo.setGravity(Gravity.CENTER);
-       pageInfo.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-       next=plain(pager,"下一页",()->{if(!busy){elapsedPage=adapter.getCount();offset+=elapsedPage;load(true);}});
-       prev.setEnabled(false);next.setEnabled(false);
+       if(b.action==null)rule(parent);else{LinearLayout bottom=add(area,box(true),2,false);bottom.setGravity(Gravity.END);plain(bottom,"节点详情 ↗",()->go(b.action));}return;
     }
-    searchLater=()->{if(page==2&&detail==null){
-       if(inFlightList){generation++;busy=inFlightList=false;}
-       offset=0;load(true);
-    }};
-    search.addTextChangedListener(new TextWatcher(){
-       public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-       public void onTextChanged(CharSequence s,int start,int before,int count){}
-       public void afterTextChanged(Editable e){
-          term=e.toString().trim();pageSearch[page]=term;
-          if(page==1)renderPlayers(true);
+    if(kind.equals("filter")&&(desk.page.equals("directory")||desk.page.equals("live"))){
+       LinearLayout body=area(parent);
+       LinearLayout search=add(body,box(true),6,false);
+       for(Block c:b.children)if("q".equals(c.key)){
+          EditText q=field(search,c.title,InputType.TYPE_CLASS_TEXT);q.setText(c.data.s(c.key));watcher(q,c);q.setBackground(outline(12,WHITE));
+          q.setImeOptions(EditorInfo.IME_ACTION_SEARCH);q.setOnEditorActionListener((v,action,e)->{
+             if(action!=EditorInfo.IME_ACTION_SEARCH)return false;
+             go(()->{desk.f.put("offset",0);desk.refresh();});return true;
+          });
+       }
+       for(Block c:b.children)if("primary".equals(c.type)){
+          Button submit=renderButton(search,c,false);
+          ((LinearLayout.LayoutParams)submit.getLayoutParams()).setMarginEnd(0);
+       }
+       LinearLayout line=null;int index=0;
+       for(Block c:b.children)if("pick".equals(c.type)||"button".equals(c.type)){
+          if(index++%2==0)line=add(body,box(true),6,false);
+          LinearLayout cell=add(line,box(false),index%2==1?8:0,true);
+          if(buttonKind(c))renderButton(cell,c,true);
           else{
-             if(inFlightList){generation++;inFlightList=false;busy=false;}
-             ui.removeCallbacks(searchLater);ui.postDelayed(searchLater,320);
+             String[] keys=c.choices.keys(),names=new String[keys.length];
+             for(int i=0;i<keys.length;i++)names[i]=c.choices.s(keys[i]);
+             Spinner picker=choose(cell,names,Math.max(0,Arrays.asList(keys).indexOf(c.data.s(c.key))));
+             picker.setContentDescription(c.title);
+             onChoice(picker,i->{if(i>=0&&i<keys.length){c.data.put(c.key,keys[i]);desk.f.put("offset",0);go(desk::refresh);}});
           }
        }
-    });
-    search.setOnEditorActionListener((v,a,e)->{hideKeyboard();ui.removeCallbacks(searchLater);if(page==2)searchLater.run();return true;});
-    load(true);
- }
- private int elapsedPage=25;
- private static class Person {
-    final JSONObject record,server;
-    final long expires;
-    Person(JSONObject p,JSONObject host,long expiry){record=p;server=host;expires=expiry;}
-    boolean current(){return server!=null&&SystemClock.elapsedRealtime()<expires;}
- }
- private final class PlayerAdapter extends BaseAdapter {
-    final ArrayList<Person> items=new ArrayList<>();
-    public int getCount(){return items.size();}
-    public Person getItem(int i){return items.get(i);}
-    public long getItemId(int i){return i;}
-    void clear(){items.clear();notifyDataSetChanged();}
-    void replace(ArrayList<Person> list,boolean top){
-       int pos=people.getFirstVisiblePosition(),y=people.getChildCount()==0?0:people.getChildAt(0).getTop();
-       Person before=pos>=0&&pos<items.size()?items.get(pos):null;
-       items.clear();items.addAll(list);notifyDataSetChanged();
-       if(top){people.setSelection(0);return;}
-       if(before!=null)for(int i=0;i<items.size();i++){
-          Person after=items.get(i);
-          if(s(after.record,"uid").equals(s(before.record,"uid"))&&s(after.server,"id").equals(s(before.server,"id"))){
-            people.setSelectionFromTop(i,y-people.getPaddingTop());break;
+       return;
+    }
+    if(kind.equals("group")||kind.equals("filter")||kind.equals("actions")){
+       LinearLayout panel=area(parent);LinearLayout head=null;
+       if(!b.title.isEmpty()){
+          head=add(panel,box(true),0,false);grow(head,b.title,18,INK,true);tag(head,b.tag);
+       }
+       if(!b.text.isEmpty())txt(panel,b.text,14,MUTED,false);
+       boolean rowSeen=false;int actions=0;
+       for(Block c:b.children)if(buttonKind(c))actions++;
+       for(Block c:b.children){
+          if(head!=null&&actions==1&&buttonKind(c)&&c.title.length()<=5&&c.type.equals("button")){renderButton(head,c,true);continue;}
+          if(c.type.equals("row")||c.type.equals("link")){
+             if(rowSeen)rule(panel);rowSeen=true;
           }
+          render(panel,c);
+       }
+       if(b.children.isEmpty()&&b.text.isEmpty()&&b.tag.isEmpty())txt(panel,"暂无记录",14,MUTED,false);
+       return;
+    }
+    if(kind.equals("link")){
+       LinearLayout line=add(parent,box(true),3,false);line.setMinimumHeight(dp(48));line.setBackground(ripple(WHITE,10));
+       icon(line,b.icon,INK,21);LinearLayout names=add(line,box(false),0,true);names.setPadding(dp(10),dp(5),dp(5),dp(5));
+       txt(names,b.title,15,INK,true);if(!b.text.isEmpty())txt(names,b.text,12,MUTED,false);
+       txt(line,"›",20,MUTED,false);line.setOnClickListener(v->go(b.action));line.setFocusable(true);
+       links.put(line,b.title+" "+b.text);return;
+    }
+    if(kind.equals("row")){
+       if(!desk.editing&&b.data!=null&&(desk.page.equals("live")||desk.page.equals("directory"))){
+          LinearLayout block=add(parent,box(false),7,false),top=add(block,box(true),1,false);
+          String nick=b.data.s("nickname",b.data.s("uid","—"));
+          TextView avatar=txt(top,nick.substring(0,nick.offsetByCodePoints(0,1)),15,BLUE,true);
+          avatar.setBackground(bg(SOFT,22));avatar.setGravity(Gravity.CENTER);avatar.setLayoutParams(new LinearLayout.LayoutParams(dp(38),dp(38)));
+          LinearLayout who=add(top,box(false),0,true);who.setPadding(dp(10),0,dp(4),0);
+          txt(who,nick,16,BLUE,true);txt(who,"UID "+b.data.s("uid"),13,MUTED,false);
+          tag(top,b.tag);LinearLayout info=add(block,box(true),9,false);
+          boolean live=desk.page.equals("live");
+          LinearLayout left=add(info,box(false),6,true),right=add(info,box(false),0,true);
+          txt(left,live?"所在服":"最近所在服",13,MUTED,false);txt(left,live?b.key:b.data.s("server_name","—"),15,INK,false);
+          txt(left,live?b.data.s("location","位置未上报"):V.time(b.data.s("last_seen")),13,MUTED,false);
+          txt(right,live?"阵营 / 角色":"警告 / 封禁",13,MUTED,false);
+          txt(right,live?b.data.s("team","—"):b.data.s("warnings","0")+" / "+b.data.s("bans","0"),15,INK,false);
+          if(live)txt(right,b.data.s("role","—"),13,MUTED,false);
+          rule(block);LinearLayout commands=add(block,box(true),2,false);commands.setGravity(Gravity.END);
+          for(Block child:b.children)if(buttonKind(child)){
+             if(child.title.equals("复制 UID")&&live){
+                who.setOnLongClickListener(v->{child.action.run();return true;});who.setContentDescription(nick+"，长按复制 UID");continue;
+             }
+             Button command=renderButton(commands,child,true);
+             if(live)command.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+          }
+          return;
+       }
+       LinearLayout panel=parent==content?area(parent):add(parent,box(false),7,false);
+       LinearLayout line=add(panel,box(true),0,false);
+       if(!b.icon.isEmpty())icon(line,b.icon,BLUE,21);
+       LinearLayout desc=add(line,box(false),0,true);desc.setPadding(b.icon.isEmpty()?0:dp(9),0,dp(5),0);
+       txt(desc,b.title,16,INK,true);if(!b.text.isEmpty())txt(desc,b.text,13,MUTED,false);
+       int count=0,total=0;for(Block c:b.children)if(buttonKind(c)){count++;total+=c.title.length();}
+       tag(line,b.tag);
+       for(Block c:b.children)if(!buttonKind(c))render(panel,c);
+       if(count>0){
+          boolean side=count<=2&&total<=6&&b.tag.isEmpty()&&getResources().getConfiguration().screenWidthDp>=350;
+          LinearLayout buttons=side?line:box(true);
+          if(!side){
+             HorizontalScrollView wrap=strip(panel,buttons);wrap.setFillViewport(true);
+             buttons.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+          }
+          for(Block child:b.children)if(buttonKind(child))renderButton(buttons,child,true);
+       }
+       return;
+    }
+    if(kind.equals("line")){
+       LinearLayout p=add(parent,box(true),6,false);TextView label=txt(p,b.title,13,MUTED,false);label.setWidth(dp(92));
+       TextView value=grow(p,b.text,14,INK,false);value.setTextIsSelectable(true);return;
+    }
+    if(kind.equals("title")){
+       SpannableStringBuilder styled=new SpannableStringBuilder();
+       for(V part:b.data.all()){
+          int at=styled.length();styled.append(part.s("text"));
+          try{styled.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor(part.s("color"))),at,styled.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}catch(Exception ignored){}
+       }
+       TextView t=txt(parent,"",15,INK,true);
+       if(styled.length()==0)t.setText("未设称号");else{t.setText(styled);t.setBackground(bg(0xff202128,9));t.setPadding(dp(10),dp(8),dp(10),dp(8));}
+       return;
+    }
+    if(kind.equals("images")){txt(parent,b.text,13,MUTED,false);editor=new Evidence(parent);return;}
+    if(kind.equals("check")){
+       CheckBox t=add(parent,new CheckBox(this),4,false);t.setText(b.title);t.setTextColor(INK);t.setMinimumHeight(dp(44));t.setChecked(b.data.b(b.key));
+       t.setOnCheckedChangeListener((v,c)->{b.data.put(b.key,c);if(b.action!=null)go(b.action);});return;
+    }
+    if(!kind.equals("search"))txt(parent,b.title,13,MUTED,false).setPadding(0,dp(12),0,0);
+    String value=b.data.s(b.key);
+    if(kind.equals("pick")){
+       String[] keys=b.choices.keys(),names=new String[keys.length];
+       for(int i=0;i<keys.length;i++)names[i]=b.choices.s(keys[i]);
+       Spinner spinner=choose(parent,names,Math.max(0,Arrays.asList(keys).indexOf(value)));
+       spinner.setContentDescription(b.title);
+       onChoice(spinner,i->{if(i>=0&&i<keys.length){b.data.put(b.key,keys[i]);if(b.action!=null)go(b.action);}});return;
+    }
+    boolean multi=kind.equals("memo");
+    EditText input=field(parent,b.title,kind.equals("secret")?129:kind.equals("number")?InputType.TYPE_CLASS_NUMBER:multi?InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE:InputType.TYPE_CLASS_TEXT);
+    if(multi){input.setSingleLine(false);input.setHorizontallyScrolling(false);input.setMinLines(3);input.setGravity(Gravity.TOP);}
+    input.setBackground(outline(12,WHITE));input.setText(value);watcher(input,b);
+ }
+ public void draw(Block view,boolean reset){releaseVoice();
+    int y=scroll!=null&&!reset?scroll.getScrollY():0;editor=null;links.clear();hideKeyboard();layout();
+    LinearLayout head=add(root,box(true),0,false);head.setBackgroundColor(WHITE);head.setPadding(dp(14),dp(7),dp(11),dp(7));
+    if(desk.editing)plain(head,"‹ 返回",()->go(desk::back));else txt(head,"1147",20,INK,true);
+    TextView brand=grow(head,"  │  站点 1147",16,INK,true);brand.setSingleLine();brand.setEllipsize(TextUtils.TruncateAt.END);
+    Button all=plain(head,"全部功能",()->go(()->desk.open("menu")));all.setTextColor(INK);all.setBackground(outline(15,WHITE));
+    View sep=add(root,new View(this),0,false);sep.setBackgroundColor(LINE);sep.getLayoutParams().height=dp(1);
+    status=txt(root,"",14,MUTED,false);status.setPadding(dp(15),dp(7),dp(15),dp(7));status.setVisibility(View.GONE);
+    scroll=add(root,new ScrollView(this),0,true);scroll.setFillViewport(true);
+    content=box(false);content.setPadding(dp(14),dp(15),dp(14),dp(20));scroll.addView(content);content.setFocusableInTouchMode(true);content.requestFocus();
+    LinearLayout title=add(content,box(true),0,false);grow(title,view.title,24,INK,true);
+    if(!desk.editing&&!"loading".equals(view.type)&&desk.page.equals("live")){
+       CheckBox refresh=add(title,new CheckBox(this),5,false);refresh.setText("自动刷新");refresh.setTextSize(12);
+       refresh.setButtonTintList(ColorStateList.valueOf(BLUE));refresh.setTextColor(MUTED);refresh.setChecked(desk.autoRefresh);refresh.setOnCheckedChangeListener((v,checked)->desk.autoRefresh=checked);
+    }
+    if(!desk.editing)plain(title,"刷新",()->go(desk::refresh)).setBackground(outline(12,WHITE));
+    if(!desk.editing&&!"loading".equals(view.type)&&desk.page.equals("live"))txt(content,"名单更新于 "+android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis()),13,MUTED,false).setGravity(Gravity.END);
+    if(!view.text.isEmpty())txt(content,view.text,14,MUTED,false);
+    for(Block b:view.children)render(content,b);
+    if(view.children.isEmpty()&&view.text.isEmpty())txt(content,"暂无记录",14,MUTED,false);
+    if(!desk.editing){
+       dock=box(true);dock.setBackground(outline(35,WHITE));dock.setPadding(dp(7),dp(6),dp(7),dp(6));
+       LinearLayout.LayoutParams spec=new LinearLayout.LayoutParams(-1,-2);spec.setMargins(dp(16),dp(4),dp(16),dp(10));root.addView(dock,spec);
+       for(String id:desk.dock()){
+          boolean active=id.equals(desk.page);
+          LinearLayout tab=add(dock,box(true),0,true);tab.setGravity(Gravity.CENTER);tab.setMinimumHeight(dp(46));
+          ((LinearLayout.LayoutParams)tab.getLayoutParams()).weight=active?1.9f:1;
+          tab.setContentDescription(desk.dockName(id));tab.setSelected(active);tab.setFocusable(true);tab.setBackground(ripple(active?SOFT:WHITE,26));
+          icon(tab,id,active?BLUE:INK,21);
+          if(active)txt(tab," "+desk.dockName(id),13,BLUE,true);
+          tab.setOnClickListener(v->go(()->desk.open(id)));
        }
     }
-    public View getView(int i,View recycled,ViewGroup parent){
-       Person person=getItem(i);JSONObject p=person.record,server=person.server;
-       LinearLayout card;TextView[] fields;
-       if(recycled==null){
-          card=box(true);card.setPadding(dp(14),dp(12),dp(12),dp(12));card.setBackground(ripple(WHITE,15));
-          LinearLayout main=add(card,box(false),4,true);
-          fields=new TextView[]{txt(main,"",17,INK,true),txt(main,"",13,MUTED,false),txt(main,"",13,MUTED,false),txt(card,"",13,BLUE,true)};
-          fields[0].setMaxLines(2);fields[0].setEllipsize(TextUtils.TruncateAt.END);
-          fields[3].setGravity(Gravity.END);fields[3].setMaxWidth(dp(94));
-          card.setTag(fields);
-       }else{card=(LinearLayout)recycled;fields=(TextView[])card.getTag();}
-       fields[0].setText(val(p,"nickname","未命名玩家"));
-       String state=s(p,"status");
-       fields[1].setText("UID "+s(p,"uid")+"    "+(server==null?s(p,"server_name"):s(server,"name")));
-       fields[2].setText(server==null?"警告 "+p.optInt("warnings")+"    封禁 "+p.optInt("bans")+"    "+date(p,"last_seen"):
-          String.join("  ·  ",val(p,"role",val(p,"team","角色未知")),val(p,"location","位置未知"))+
-          (p.isNull("latencyMs")?"":"  "+p.optInt("latencyMs")+" ms"));
-       fields[3].setTextColor(server!=null&&p.optBoolean("isProtected")?MUTED:BLUE);
-       fields[3].setText(server==null?("online".equals(state)?"在线":"offline".equals(state)?"离线":"未知")+"  ›":
-          (p.optBoolean("isProtected")?"管理保护":p.optBoolean("ambiguous")?"多会话":"详情")+"  ›");
-       return card;
-    }
- }
- private void renderPlayers(boolean top){
-    if(liveSnapshot==null)return;
-    ArrayList<Person> list=new ArrayList<>();
-    int valid=0,count=0,total=0;
-    long now=SystemClock.elapsedRealtime();
-    for(JSONObject server:rows(liveSnapshot.opt("servers"))){
-       String filter=page==1?filters.getOrDefault(1,""):"";
-       if(!filter.isEmpty()&&!filter.equals(s(server,"id")))continue;
-       total++;
-       long expires=requestTime+server.optLong("ttl");
-       if(expires<=now||server.isNull("seen"))continue;
-       valid++;
-       for(JSONObject p:rows(server.opt("players"))){
-          count++;
-          if(page==1&&match(player(p)+s(server,"name")+s(p,"team")+s(p,"role")+s(p,"location")))
-             list.add(new Person(p,server,expires));
-       }
-    }
-    String summary="名单 "+valid+" / "+total+" 服";
-    if(page==HOME){
-       onlineTotal.setText(valid==0?"暂无实时名单":count+" 人在线");
-       onlineHint.setText(summary+"    查看玩家  ›");
-       info("");
-    }else{
-       adapter.replace(list,top);
-       info((valid==0?"暂无有效名单":list.isEmpty()?"没有匹配的玩家":list.size()+" 人")+"    "+summary+"    "+clock());
-    }
- }
- private String clock(){return java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));}
- private void renderDirectory(JSONObject data){
-    ArrayList<Person> entries=new ArrayList<>();
-    for(JSONObject r:rows(data.opt("rows")))entries.add(new Person(r,null,0));
-    adapter.replace(entries,true);
-    next.setEnabled(data.optBoolean("more")&&!entries.isEmpty());prev.setEnabled(offset>0);
-    pageInfo.setText(entries.isEmpty()?"暂无记录":(offset+1)+" – "+(offset+entries.size()));
-    info(entries.isEmpty()?"没有匹配的玩家":"点击玩家查看档案");
- }
- private void profile(Person row){
-    if(inFlightList){generation++;inFlightList=false;busy=false;}
-    if(busy||detail!=null)return;
-    hideKeyboard();
-    JSONObject p=row.record;
-    String uid=s(p,"uid");
-    ScrollView pane=new ScrollView(this);
-    LinearLayout box=box(false);box.setPadding(dp(20),dp(6),dp(20),dp(14));pane.addView(box);
-    txt(box,"UID "+uid,15,INK,true).setTextIsSelectable(true);
-    txt(box,row.server!=null?s(row.server,"name")+"  ·  "+s(p,"role")+"  "+s(p,"location"):s(p,"server_name"),14,MUTED,false);
-    if(row.server!=null){
-       if(!row.current()||p.optBoolean("ambiguous")||s(p,"session").isEmpty())txt(box,"会话不可用，请关闭并刷新名单。",14,MUTED,false);
-       else if(p.optBoolean("isProtected"))txt(box,"管理保护中，无法执行处罚",14,MUTED,false);
-       else{
-         LinearLayout actions=add(box,box(true),8,false);
-         String[] names={"警告","踢出","封禁"},keys={"warning.issue","live.kick","ban.issue"};
-         for(int i=0;i<3;i++)if(has(liveSnapshot,"permissions",keys[i])){
-            final int op=i;
-            Button b=button(actions,names[i],false,()->{if(!busy)moderate(row,op);});
-            if(i>0)b.setTextColor(RED);
-            b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(48),1));
-         }
-       }
-    }
-    TextView stats=txt(box,"",14,MUTED,false);stats.setPadding(0,dp(16),0,dp(12));
-    detail=new AlertDialog.Builder(this).setTitle(val(p,"nickname","玩家档案")).setView(pane)
-       .setPositiveButton("关闭",null).setNeutralButton("复制 UID",(d,w)->copy(uid)).create();
-    detail.setOnDismissListener(d->{detail=null;if(inFlightList){generation++;busy=inFlightList=false;}});detail.show();
-    if(!has("penalty.read")||uid.isEmpty())return;
-    String path="v2/players/"+Uri.encode(uid);
-    LinearLayout items=box(true);strip(box,items);
-    LinearLayout history=add(box,box(false),2,false);
-    for(String section:new String[]{"sessions","warning","ban"}){
-       plain(items,section.equals("sessions")?"进出服":section.equals("warning")?"警告记录":"封禁记录",()->{
-          if(busy)return;
-          query(()->{
-             JSONObject list=get(section.equals("sessions")?path+"?section=sessions":"player-archive?game=classified&kind="+section+"&player="+Uri.encode(uid));
-             return ()->{history.removeAllViews();
-                for(JSONObject r:rows(list.opt("rows"))){
-                   txt(history,val(r,"server",s(r,"server_name"))+"  "+date(r,section.equals("sessions")?"entered":"at"),13,MUTED,false);
-                   txt(history,section.equals("sessions")?(r.optBoolean("current")?"在线":"离开  "+date(r,"exited")):s(r,"original"),14,INK,false);
-                }
-                if(history.getChildCount()==0)txt(history,"暂无记录",14,MUTED,false);
-             };
-          });
-       });
-    }
-    stats.setText("正在读取档案…");
-    query(()->{
-       JSONObject data=get(path),summary=data.getJSONObject("summary");
-       return ()->stats.setText("警告 "+summary.optInt("warnings")+" 次     封禁 "+summary.optInt("bans")+" 次\n首次出现  "+date(summary,"first_seen")+"\n最近出现  "+date(summary,"last_seen"));
-    });
- }
- private void moderate(Person row,int op){
-    if(!row.current()){toast("名单已过期，请先刷新");return;}
-    String action=new String[]{"warning","kick","ban"}[op],label=new String[]{"警告","踢出","封禁"}[op];
-    String base="/api/servers/"+s(row.server,"id");
-    String actor=s(liveSnapshot,"actor");
-    detail.dismiss();confirmation=true;
-    run(()->{
-       JSONObject range=op==2?get(base+"/ban-scope"):null;
-       return ()->{
-          LinearLayout form=box(false);form.setPadding(dp(20),0,dp(20),0);
-          txt(form,s(row.server,"name")+"   UID "+s(row.record,"uid"),14,MUTED,false);
-          String warning=op==1?"玩家将立即断开连接":op==0?"警告可能触发自动处罚":"封禁会对该服生效";
-          if(range!=null&&range.optJSONArray("branches")!=null&&range.optJSONArray("branches").length()>0)
-             warning="同步范围  "+range.optJSONArray("branches").toString();
-          txt(form,warning,14,RED,true);
-          EditText why=field(form,"填写"+label+"原因",InputType.TYPE_CLASS_TEXT);
-          EditText time=op==1?null:field(form,"时长，如 30m、1d 或永久",InputType.TYPE_CLASS_TEXT);
-          String request=UUID.randomUUID().toString();
-          AlertDialog dialog=new AlertDialog.Builder(this).setTitle(label+" · "+s(row.record,"nickname")).setView(form)
-             .setNegativeButton("取消",null).setPositiveButton("确认"+label,null).create();
-          dialog.setOnDismissListener(d->confirmation=false);
-          dialog.show();
-          dialog.getButton(-1).setOnClickListener(v->{
-             String reason=why.getText().toString().trim(),duration=time==null?"":time.getText().toString().trim();
-             if(reason.isEmpty()||reason.length()>180){why.setError("请填写 1 至 180 字");return;}
-             if(time!=null&&!duration.matches("永久|[0-9]+|([0-9]+[dhms])+")){time.setError("请填写有效时长");return;}
-             if(!row.current()){dialog.dismiss();toast("名单已过期，请刷新后核对玩家");load(true);return;}
-             dialog.dismiss();
-             run(()->{
-                JSONObject data=obj("kind",action,"requestId",request,"player",s(row.record,"uid"),"boot",s(row.server,"boot"),
-                   "session",s(row.record,"session"),"expectedActor",actor);
-                if(op==1)data.put("message",reason);else data.put("original",reason).put("duration",duration);
-                if(range!=null)data.put("branchStamp",s(range,"branchStamp"));
-                call(base+(op==1?"/live":"/penalties"),data);
-                return ()->{toast(label+"已提交，请核对执行回执");load(false);};
-             });
-          });
-       };
-    });
+    String search=desk.f.s("q");if(desk.page.equals("menu")||desk.page.equals("find"))filterMenu(search);
+    ScrollView pane=scroll;pane.post(()->pane.scrollTo(0,y));
  }
 
-
- private interface Written { Job submit(String text); }
- private void prompt(String title,String hint,String context,Written submit){
-    if(busy)return;
-    LinearLayout form=box(false);form.setPadding(dp(20),dp(6),dp(20),dp(4));
-    txt(form,context,14,MUTED,false);
-    EditText text=field(form,hint,InputType.TYPE_CLASS_TEXT);
-    text.setSingleLine(false);text.setMaxLines(4);
-    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(form)
-        .setNegativeButton("取消",null).setPositiveButton("继续",null).create();
-    confirmation=true;dialog.setOnDismissListener(d->confirmation=false);dialog.show();
-    dialog.getButton(-1).setOnClickListener(v->{
-       String value=text.getText().toString().trim();
-       if(value.isEmpty()){text.setError(hint);return;}
-       new AlertDialog.Builder(this).setTitle("确认"+title+"？").setMessage(context+"\n\n"+value)
-          .setNegativeButton("返回修改",null).setPositiveButton("确认",(d,w)->{
-             if(busy)return;
-             dialog.dismiss();run(submit.submit(value));
-          }).show();
-    });
- }
- private Runnable saved(){return ()->{toast("中心已接收");load(false);};}
-
- private void banActions(LinearLayout row,JSONObject r,boolean active){
-    List<JSONObject> copies=rows(r.opt("records"));
-    if(copies.size()>1){
-       button(row,"选择批次 ("+copies.size()+")",false,()->{
-          String[] labels=new String[copies.size()];
-          for(int i=0;i<labels.length;i++)labels[i]="第 "+(i+1)+" 批   "+date(copies.get(i),"at");
-          new AlertDialog.Builder(this).setTitle(player(r)).setItems(labels,(d,i)->{
-             try{
-                JSONObject selected=new JSONObject(r.toString()),entry=copies.get(i);
-                selected.put("id",entry.get("id")).put("server_id",entry.get("server")).put("at",entry.get("at"));
-                row.removeAllViews();
-                plain(row,"重选批次",()->{row.removeAllViews();banActions(row,r,active);});
-                txt(row,labels[i],13,MUTED,true);
-                singleBan(row,selected,active);
-             }catch(JSONException ex){toast("请刷新后重新选择");}
-          }).show();
-       });
-    }else singleBan(row,r,active);
- }
- private void singleBan(LinearLayout row,JSONObject r,boolean active){
-    boolean global=!r.isNull("proposal_id"),center=me.optBoolean("platform");
-    if(active&&global){
-       if(canAppeal())recordAction(row,r,false);
-       if(me.optBoolean("reviewer"))button(row,"登记申诉",false,()->caseForm(r,null,true));
-    }
-    if(active&&!global&&r.isNull("ban_group_id")){
-       if(has("proposal.submit"))button(row,"提交全局封禁",false,()->caseForm(r,null,false));
-       if(has("ban.revoke")||center)button(row,"解封",false,()->{
-          String impact=r.isNull("branch_batch")?"仅解除选中的本服封禁。":"解除当前可同步分服的这一批封禁。其他批次仍会生效。";
-          prompt("解封","请填写解封原因",player(r)+"   "+date(r,"at")+"\n"+impact,reason->()->{
-             String server=s(r,"server_id");
-             JSONObject payload=obj("penaltyId",s(r,"id"),"player",s(r,"player"),"reason",reason);
-             if(center)call("community",payload.put("action","ban.revoke").put("server",server));
-             else call("/api/servers/"+server+"/revoke",payload);
-             return saved();
+ private SpeechPanel speech;
+ private void releaseVoice(){if(speech!=null){speech.close();speech=null;}}
+ private final class SpeechPanel{
+   final V context,labels;
+   final TextView hint,preview;
+   volatile boolean recording,held,closed;
+   boolean speaking;
+   byte[] samples;
+   String mode;
+   android.media.AudioTrack player;
+   SpeechPanel(LinearLayout p,V data){
+      context=data;labels=data.sub("labels");
+      hint=txt(p,"只向已安装接收插件的玩家发送，最长 60 秒。",14,MUTED,false);
+      button(p,labels.s("status"),false,()->check(false));
+      if(labels.has("pushToTalk")){
+          Button hold=button(p,labels.s("pushToTalk"),true,()->message("请按住按钮说话，松开即结束"));
+          hold.setOnTouchListener((v,event)->{
+             int action=event.getActionMasked();
+             if(action==MotionEvent.ACTION_DOWN){
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                v.setPressed(true);begin(true);
+             }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+                v.setPressed(false);held=false;
+             }
+             return true;
           });
-       });
-    }
-    if(center)recordAction(row,r,true);
- }
- private void caseForm(JSONObject record,List<JSONObject> sources,boolean intake){
-    if(busy||editor!=null)return;
-    boolean direct=sources!=null;
-    if(direct&&sources.isEmpty()){toast("暂无可选事发服");return;}
-    String title=intake?"登记申诉":direct?"新增全局封禁":"提交全局封禁";
-    ScrollView pane=new ScrollView(this);LinearLayout form=box(false);pane.addView(form);
-    form.setPadding(dp(20),dp(5),dp(20),dp(16));
-    String[] names=new String[direct?sources.size():0];
-    if(direct)for(int i=0;i<names.length;i++)names[i]=s(sources.get(i),"name")+"  ·  "+s(sources.get(i),"game_kind");
-    if(!direct)txt(form,player(record)+"\n"+s(record,"original"),15,INK,true);
-    Spinner server=direct?choose(form,names,0):null;
-    EditText player=direct?field(form,"玩家 UID 或游戏账号",InputType.TYPE_CLASS_TEXT):null;
-    EditText channel=intake?field(form,"申诉来源，例如 QQ 群",InputType.TYPE_CLASS_TEXT):null;
-    EditText days=intake?null:field(form,"封禁天数（1 至 24855）",InputType.TYPE_CLASS_NUMBER);
-    CheckBox permanent=new CheckBox(this);
-    if(!intake){
-       permanent.setText("永久封禁");permanent.setTextColor(INK);add(form,permanent,4,false);
-       permanent.setOnCheckedChangeListener((v,b)->days.setEnabled(!b));
-    }
-    EditText reason=field(form,intake?"申诉内容":direct?"封禁理由":"提交说明",InputType.TYPE_CLASS_TEXT);
-    reason.setSingleLine(false);reason.setMinLines(2);reason.setMaxLines(6);
-    Evidence evidence=new Evidence(form);editor=evidence;
-    if(!intake)txt(form,"需提供 1 至 10 张截图",13,MUTED,true);
-    TextView hint=txt(form,direct?"确认后立即在该游戏的所有服生效。":"提交后由中心审核。",14,direct?RED:MUTED,false);
-    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(pane)
-       .setPositiveButton("核对信息",null).setNegativeButton("取消",null).create();
-    dialog.setOnDismissListener(d->{if(editor==evidence)editor=null;});
-    dialog.setCanceledOnTouchOutside(false);dialog.show();
-    String request=UUID.randomUUID().toString();
-    dialog.getButton(-1).setOnClickListener(v->{
-       if(busy)return;
-       int idx=server==null?-1:server.getSelectedItemPosition();
-       String source=direct?s(sources.get(idx),"id"):s(record,"server_id");
-       String uid=direct?player.getText().toString().trim():s(record,"player");
-       String text=reason.getText().toString().trim(),origin=intake?channel.getText().toString().trim():"";
-       if(uid.isEmpty()){if(direct)player.setError("请填写玩家 UID");return;}
-       if(intake&&origin.isEmpty()){channel.setError("请填写来源");return;}
-       String amount=intake||permanent.isChecked()?"":days.getText().toString().trim();
-       if(!intake&&!permanent.isChecked()&&(!amount.matches("[1-9][0-9]{0,4}")||Integer.parseInt(amount)>24855)){days.setError("请填写有效天数或勾选永久封禁");return;}
-       if(text.isEmpty()||text.length()>(intake?2000:1000)){reason.setError("请填写有效说明");return;}
-       if(!intake&&evidence.files.isEmpty()){hint.setText("请先添加截图");return;}
-       List<byte[]> files=new ArrayList<>(evidence.files);
-       String message=uid+"\n"+(direct?names[idx]+" 同游戏全部服，立即执行\n":"")+
-          (intake?origin:amount.isEmpty()?"永久封禁":amount+" 天")+"\n"+text+"\n截图 "+files.size()+" 张";
-       new AlertDialog.Builder(this).setTitle("确认"+title+"？").setMessage(message)
-        .setNegativeButton("继续修改",null).setPositiveButton("确认提交",(d,w)->{
-           if(busy)return;
-           hint.setText("正在提交…");dialog.setCancelable(false);dialog.getButton(-2).setEnabled(false);
-           run(()->{
-              try{
-                 JSONObject payload=obj("requestId",request);
-                 if(intake)payload.put("penaltyId",s(record,"id")).put("source",origin).put("body",text);
-                 else{
-                    payload.put("description",text).put("seconds",amount.isEmpty()?JSONObject.NULL:Integer.parseInt(amount)*86400L);
-                    if(direct)payload.put("serverId",source).put("player",uid);else payload.put("localBanId",s(record,"id"));
-                 }
-                 send(intake?"/api/appeals":direct?"/api/platform/global-bans":"/api/servers/"+source+"/proposals",payload,files);
-                 return ()->{dialog.dismiss();toast(direct?"已执行全局封禁":"已提交中心复核");load(true);};
-              }catch(StationApi.Expired expired){ui.post(dialog::dismiss);throw expired;}
-              catch(Exception ex){return ()->{dialog.setCancelable(true);dialog.getButton(-2).setEnabled(true);hint.setText(ex instanceof IOException?"网络异常，请核对记录后重试":ex.getMessage());};}
-           });
-        }).show();
-    });
- }
- private void ticket(LinearLayout row,JSONObject r){
-    if(!me.optBoolean("reviewer")||!"pending".equals(s(r,"status")))return;
-    if(r.optBoolean("conflicted")){txt(row,"需其他审核员复核",13,MUTED,false);return;}
-    for(boolean revoke:new boolean[]{false,true}){
-       if(revoke&&(r.isNull("proposal_id")||!r.isNull("revoked")))continue;
-       String label=revoke?"改判并解封":"维持原处罚";
-       plain(row,label,()->prompt(label,"请填写复核意见",player(r)+"\n"+s(r,"original"),reason->()->{
-          call("/api/appeals/decision",obj("appealId",s(r,"id"),"reason",reason,"outcome",revoke?"revoke":"uphold"));return saved();
-       }));
-    }
- }
- private void review(JSONObject r){
-    LinearLayout row=item(player(r),s(r,"description")+"\n"+date(r,"created"),r.isNull("revoked")?s(r,"status"):"已解除");
-    String id=s(r,"id");
-    button(row,"查看提案",false,()->run(()->{
-       JSONObject data=get("/api/reviews/"+id);
-       return ()->reviewDialog(data);
-    }));
- }
- private void reviewDialog(JSONObject data){
-    String path="/api/reviews/"+s(data,"id");
-    ScrollView pane=new ScrollView(this);LinearLayout box=box(false);pane.addView(box);
-    box.setPadding(dp(20),dp(6),dp(20),dp(10));
-    txt(box,s(data,"server_name")+"   "+s(data,"submitter_name"),14,MUTED,false);
-    txt(box,s(data,"description"),16,INK,false).setTextIsSelectable(true);
-    txt(box,val(data,"final_original",s(data,"reason")),14,MUTED,false);
-    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(player(data)).setView(pane).setNegativeButton("关闭",null).create();
-    if(data.isNull("evidence_removed_at"))for(int i=0;i<Math.min(10,data.optInt("evidence_count",1));i++){
-       final int index=i;
-       plain(box,"查看证据 "+(i+1),()->run(()->{
-          byte[] image=api.evidence(path+"/evidence?index="+index);
-          return ()->{if(dialog.isShowing())preview(image);};
-       }));
-    }
-    if("Pending".equals(s(data,"status"))){
-       if(data.optBoolean("own"))txt(box,"本人提案，需交其他审核员处理",14,MUTED,false);
-       else if(!s(data,"handler").isEmpty()&&!data.optBoolean("mine"))txt(box,s(data,"handler")+" 正在审核",14,MUTED,false);
-       else {
-          boolean mine=data.optBoolean("mine");
-          plain(box,mine?"释放提案":"领取提案",()->{
-             if(busy)return;
-             dialog.dismiss();
-             run(()->{call(path+"/claim",obj("action",mine?"release":"claim"));
-                JSONObject updated=get(path);return ()->reviewDialog(updated);});
-          });
-          plain(box,"驳回提案",()->{
-             dialog.dismiss();
-             prompt("驳回提案","填写审核意见",player(data),reason->()->{
-                call("/api/reviews/decision",obj("action","reject","proposalId",s(data,"id"),"reason",reason,"original",s(data,"description"),"custom",""));
-                return saved();
-             });
-          });
-          plain(box,"批准并封禁",()->{
-             dialog.dismiss();
-             prompt("批准并封禁","填写审核意见",player(data)+"\n"+s(data,"description")+"\n执行建议期限  "+
-                (data.isNull("suggested_seconds")?"永久":s(data,"suggested_seconds")+" 秒")+"，该游戏全部服生效。",reason->()->{
-                call("/api/reviews/decision",obj("action","approve","proposalId",s(data,"id"),"reason",reason,
-                  "original",s(data,"description"),"seconds",data.opt("suggested_seconds"),"custom",""));return saved();
-             });
-          });
-       }
-    }
-    if(!data.isNull("ban_id")&&data.isNull("revoked")){
-       plain(box,"解除全局封禁",()->{
-          dialog.dismiss();
-          prompt("解除全局封禁","填写解除理由",player(data)+"\n仅解除选中的全局封禁。",reason->()->{
-             call("/api/reviews/revoke",obj("banId",s(data,"ban_id"),"reason",reason));return saved();
-          });
-       });
-    }
-    dialog.show();
- }
- private void renderTools(Object result){
-    JSONObject data=result instanceof JSONObject?(JSONObject)result:new JSONObject();
-    List<JSONObject> entries=rows(result);
-    content.removeAllViews();info("更新于 "+clock());
-    switch(page){
-      case TEAM:{
-        List<JSONObject> groups=rows(data.opt("groups"));
-        if(!groups.isEmpty())button(content,"分配成员权限组",true,()->{
-           String[] names=new String[groups.size()];
-           for(int i=0;i<names.length;i++)names[i]=s(groups.get(i),"name");
-           new AlertDialog.Builder(this).setTitle("选择权限组").setItems(names,(dlg,i)->
-              prompt("分配权限组","成员邮箱","目标权限组  "+names[i],mail->()->{
-                 call("member",obj("action","assign","email",mail,"group",s(groups.get(i),"id")));return saved();
-              })).show();
-        });
-        section("管理成员  "+rows(data.opt("members")).size());
-        for(JSONObject r:rows(data.opt("members")))item(s(r,"email"),s(r,"group_name"),"");
-        section("权限组  "+groups.size());
-        for(JSONObject r:groups)item(s(r,"name"),strings(r.optJSONArray("permissions")),"");
-        break;
       }
-      case ALERTS:
-        for(JSONObject r:entries){
-           boolean ack=!r.isNull("acknowledged_at");
-           LinearLayout row=actionRow(val(r,"subject",s(r,"code")),s(r,"code")+"\n"+date(r,"seen"),ack?"已确认":"待处理");
-           if(me.optBoolean("platform")||"owner".equals(s(me,"role"))){
-              String path="alerts/"+s(r,"alert_key")+"/acknowledgment";
-              confirm(row,ack?"恢复待处理":"确认告警",s(r,"subject"),path,()->{
-                 call(path,obj("action",ack?"reopen":"acknowledge","occurrence",s(r,"occurrence")));return saved();
-              });
-           }
-        }break;
-      case BRANCH:
-        for(JSONObject group:rows(data.opt("groups"))){
-           LinearLayout row=item(s(group,"name"),strings(group.optJSONArray("features")),group.optBoolean("enabled")?"正在同步":"已暂停");
-           for(JSONObject r:rows(data.opt("servers")))if(s(group,"id").equals(s(r,"branch_id")))
-              txt(row,(s(group,"leader").equals(s(r,"id"))?"主服    ":"分服    ")+s(r,"name"),15,INK,false);
-        }break;
-      case TITLES_TAB:{
-         JSONObject delivery=data.optJSONObject("delivery");
-         if(delivery!=null)info(delivery.optBoolean("confirmed")?"插件已确认":delivery.optBoolean("issued")?"已下发，待插件确认":"等待节点拉取");
-         titleList(data);break;
+      if(labels.has("recorder"))button(p,labels.s("recorder")+" / 结束",false,()->{if(recording&&!speaking)held=false;else begin(false);});
+      if(labels.has("audioFile"))button(p,labels.s("audioFile"),false,()->{
+          if(blocked())return;
+          Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+          try{startActivityForResult(pick,635);}catch(ActivityNotFoundException e){message("没有可用的音频选择器");}
+      });
+      if(labels.has("synthesizer")){
+         EditText words=field(p,"播报内容，最多 180 字",InputType.TYPE_CLASS_TEXT);
+         words.setFilters(new InputFilter[]{new InputFilter.LengthFilter(180)});
+         button(p,labels.s("synthesizer"),false,()->{
+             String text=words.getText().toString().trim();
+             if(text.length()==0){message("请先输入内容");return;}
+             prepare("speech",new V().put("text",text));
+         });
       }
-      case ACCOUNTS:
-        for(JSONObject r:rows(data.opt("accounts")))item(s(r,"name"),val(r,"email",s(r,"id")),r.isNull("disabled_at")?"启用":"停用");
-        morePages(data);break;
-      case SPACES:
-        for(JSONObject r:rows(data.opt("workspaces")))item(s(r,"name"),"服主  "+s(r,"owner_name")+"\n管理成员  "+r.optInt("members")+" 人","在线 "+r.optInt("connected")+" / "+r.optInt("instances")+" 服");
-        morePages(data);break;
-      case SETTINGS:{
-         JSONObject policy=data.optJSONObject("policy");
-         if(policy==null)break;
-         item(s(policy,"siteName"),s(policy,"siteDescription"),policy.optBoolean("maintenance")?"维护中":"正常运行");
-         for(String key:new String[]{"loginAnnouncement","supportEmail"}){
-            String name=key.equals("loginAnnouncement")?"登录公告":"支持邮箱";
-            LinearLayout box=item(name,val(policy,key,"未填写"),"");
-            plain(box,"修改"+name,()->prompt("修改"+name,"请输入"+name,"当前  "+val(policy,key,"未填写"),value->()->{
-               JSONObject copy=new JSONObject(policy.toString());copy.put(key,value);
-               call("site-settings",obj("revision",data.get("revision"),"policy",copy));return saved();
-            }));
-         }
-         button(content,"查看申诉渠道",false,this::contacts);break;
+      preview=txt(p,"可选用录音、音频文件或文字生成语音，先试听再发送。",14,MUTED,false);
+      if(labels.has("audioFile")||labels.has("synthesizer")||labels.has("recorder")){
+         button(p,labels.s("preview"),false,this::play);
+         button(p,labels.s("submit"),true,this::submit);
       }
-      case GROUPBAN:
-        for(JSONObject group:entries)link(s(group,"name"),"查看本组处罚",()->run(()->{
-           List<JSONObject> penalties=rows(call("ban-groups/"+s(group,"id")+"/penalties",null));
-           return ()->{
-              StringBuilder details=new StringBuilder();
-              for(JSONObject r:penalties)details.append(player(r)).append("   ").append(s(r,"original")).append("\n").append(date(r,"at")).append("\n\n");
-              new AlertDialog.Builder(this).setTitle(s(group,"name")).setMessage(details.length()==0?"本组没有处罚":details).setPositiveButton("关闭",null).show();
-           };
-        }));break;
-      case BOT:
-        item("群助手",entries.isEmpty()?"尚未生成密钥":"密钥尾号  "+s(entries.get(0),"suffix"),entries.isEmpty()?"":date(entries.get(0),"created"));
-        link("复制查询地址",StationApi.SITE+"/bot/v1/query",()->copy(StationApi.SITE+"/bot/v1/query"));break;
-      case HISTORY:
-        for(JSONObject r:rows(data.opt("rows"))){
-          LinearLayout row=actionRow(player(r),"警告 "+r.optInt("warnings")+" 次   封禁 "+r.optInt("bans")+" 次",date(r,"at"));
-          plain(row,"详情",()->run(()->{
-             JSONObject archive=get("player-archive?player="+Uri.encode(s(r,"player"))+"&game="+Uri.encode(s(r,"game_kind")));
-             return ()->{
-                StringBuilder details=new StringBuilder();
-                for(JSONObject record:rows(archive.opt("rows")))details.append(s(record,"server_name")).append("   ").append(date(record,"at")).append("\n")
-                   .append("ban".equals(s(record,"kind"))?"封禁  ":"警告  ").append(s(record,"original")).append("\n\n");
-                new AlertDialog.Builder(this).setTitle(player(r)).setMessage(details.length()==0?"暂无记录":details).setPositiveButton("关闭",null).show();
-             };
-          }));
-        }break;
-      case COMMANDS:{
-        JSONObject snapshot=data.optJSONObject("snapshot");
-        if(has("live.broadcast")&&snapshot!=null&&snapshot.optBoolean("current")){
-           String server=scope;
-           button(content,"发送全服广播",true,()->prompt("发送广播","输入广播内容","当前所选服务器的所有在线玩家都可见。",text->()->{
-              call("/api/servers/"+server+"/live",obj("kind","broadcast","message",text,"requestId",UUID.randomUUID().toString()));return saved();
-           }));
-        }
-        section("最近指令");
-        for(JSONObject r:rows(data.opt("commands")))item(s(r,"kind")+"  "+val(r,"nickname",s(r,"target")),date(r,"created"),s(r,"status"));
-        if(rows(data.opt("commands")).isEmpty())txt(content,"暂无回执",14,MUTED,false);break;
-      }
-      case RULES:
-        for(JSONObject r:rows(data.opt("rules")))item("累计警告 "+s(r,"threshold")+" 次",s(r,"action"),r.optBoolean("enabled")?"已启用":"停用");
-        for(JSONObject r:rows(data.opt("templates")))item(val(r,"tag","处罚模板"),s(r,"body"),"");break;
-    }
-    if(content.getChildCount()==0)txt(content,"暂无记录",15,MUTED,false);
- }
- private String strings(JSONArray list){
-    List<String> values=new ArrayList<>();
-    if(list!=null)for(int i=0;i<list.length();i++)values.add(list.optString(i));
-    return TextUtils.join("、",values);
- }
- private void morePages(JSONObject data){
-    if(offset>0)button(content,"上一页",false,()->{if(!busy){offset--;load(true);}});
-    if(data.optBoolean("hasMore")||data.optBoolean("more"))button(content,"下一页",false,()->{if(!busy){offset++;load(true);}});
- }
- private void titleList(JSONObject data){
-    String[] sources={"members","groups","nativeTitles","inherited"};
-    String[] labels={"个人","身份组","原生","继承"};
-    for(int i=0;i<sources.length;i++)for(JSONObject r:rows(data.opt(sources[i]))){
-       boolean group=i==1;
-       String name=group?s(r,"name"):player(r);
-       Object title=r.opt(group?"title":"effective_title");
-       if(title instanceof String)try{title=new JSONArray((String)title);}catch(JSONException ignored){}
-       StringBuilder value=new StringBuilder();
-       for(JSONObject part:rows(title))value.append(s(part,"text"));
-       if(!match(name+value))continue;
-       LinearLayout row=actionRow(name,value.length()==0?"暂无称号":value.toString(),labels[i]+"  "+s(r,"group_name"));
-       if(i==0&&!r.isNull("revision")){
-          String server=scope;
-          plain(row,"编辑",()->prompt("设置个人称号","填写 1 至 48 字",name+"\n替换为单色称号，权限不变。已开启同步的主服会同步到分服。",text->()->{
-             if(text.codePointCount(0,text.length())>48)throw new Exception("称号最多 48 字");
-             call("/api/servers/"+server+"/identity",obj("action","title.set","mode","personal","uid",s(r,"uid"),"revision",r.get("revision"),
-                "title",new JSONArray().put(obj("text",text,"color","#FFFFFF"))));return saved();
-          }));
-       }
-    }
- }
-
- private String player(JSONObject r){String uid=val(r,"uid",s(r,"player"));return s(r,"nickname").isEmpty()?uid:s(r,"nickname")+"    ·    "+uid;}
-
- private void fleetActions(LinearLayout tile,JSONObject server,JSONObject fleet){
-    String id=s(server,"id"),name=s(server,"name");
-    String actor=s(fleet,"actor");
-    boolean owner="owner".equals(s(me,"role"));
-    boolean center=me.optBoolean("platform");
-    JSONObject plugin=fleet.optJSONObject("plugin"),offer=server.optJSONObject("offer");
-    boolean panel=server.optBoolean("mcsm");
-    if(owner&&offer!=null&&offer.optBoolean("ready")&&plugin!=null&&!server.optBoolean("center_locked")){
-       String version=s(server,"plugin_version")+" → "+s(plugin,"latest");
-       String effect=panel||server.optBoolean("plugin_online")||"running".equals(s(server,"process_status"))?
-          "可能会停止并重启游戏，在线玩家会断开。":"游戏将保持停止，下次启动时核对版本。";
-       String risk=server.optBoolean("panel_http")?"\n面板使用 HTTP，密钥和插件将明文传输。":"";
-       button(tile,"更新插件   "+version,false,()->{
-          if(busy)return;
-          confirmation=true;
-          AlertDialog dialog=new AlertDialog.Builder(this).setTitle("确认更新插件？")
-             .setMessage(name+"   "+version+"\n"+effect+risk).setNegativeButton("取消",null)
-             .setPositiveButton("更新",(d,w)->run(()->{
-                JSONObject request=obj("actor",actor,"current",s(server,"plugin_version"),"digest",plugin.get("digest"),
-                   "revision",server.get("revision"),"credential",server.get("credential_revision"));
-                if(panel)request.put("panelStamp",server.get("panel_stamp")).put("boot",server.opt("plugin_boot"))
-                     .put("resume",server.optBoolean("plugin_online")).put("allowHttp",server.optBoolean("panel_http"));
-                call("v2/fleet/"+id+"/plugin-update",request);return saved();
-             })).create();
-          dialog.setOnDismissListener(d->confirmation=false);dialog.show();
-       });
-    }
-    if(server.optBoolean("center_locked")||server.optBoolean("update_only")||(!owner&&!center)
-       ||!"classified".equals(s(server,"game_kind"))||(!server.optBoolean("issued")&&!panel))return;
-    LinearLayout actions=box(true);strip(tile,actions);
-    plain(actions,"文件管理",()->desk(server,actor,"list","",0));
-    if(center&&server.optBoolean("issued"))plain(actions,"主机进程",()->desk(server,actor,"processes","",0));
-    if(panel)plain(actions,"实例状态",()->desk(server,actor,"info","",0));
- }
- private void desk(JSONObject server,String actor,String action,String path,int index){
-    if(busy)return;
-    String url="v2/fleet/"+s(server,"id")+"/desk";
-    run(()->{
-       JSONObject data=(JSONObject)call(url,obj("actor",actor,"action",action,"page",index,"path",path));
-       return ()->{
-          if(data==null){error("节点没有返回数据");return;}
-          AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(s(server,"name")).setNegativeButton("关闭",null);
-          if(action.equals("info")){
-             dialog.setMessage("实例状态  "+s(data,"status")+"\nPID  "+val(data,"pid","—")+"\n自动启动  "+(data.optBoolean("auto")?"开":"关")+"\n自动重启  "+(data.optBoolean("restart")?"开":"关")).show();
-             return;
-          }
-          String parent=path.contains("/")?path.substring(0,path.lastIndexOf('/')):"";
-          if(action.equals("read")){
-             ScrollView scroller=new ScrollView(this);LinearLayout file=box(false);scroller.addView(file);
-             file.setPadding(dp(16),0,dp(16),dp(8));txt(file,path,14,MUTED,true);
-             EditText edit=field(file,"文本内容",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-             edit.setSingleLine(false);edit.setHorizontallyScrolling(false);edit.setTypeface(Typeface.MONOSPACE);edit.setTextSize(13);
-             String original=s(data,"text");edit.setText(original);
-             boolean writable=!path.toLowerCase(Locale.ROOT).endsWith(".log")&&!s(data,"hash").isEmpty();
-             if(!writable){edit.setKeyListener(null);edit.setTextIsSelectable(true);}
-             dialog.setView(scroller).setNeutralButton("上级目录",(d,w)->desk(server,actor,"list",parent,index));
-             if(writable)dialog.setPositiveButton("保存",null);
-             AlertDialog editor=dialog.show();editor.setCanceledOnTouchOutside(false);
-             if(writable)editor.getButton(-1).setOnClickListener(v->{
-                String text=edit.getText().toString();
-                if(original.equals(text)){toast("文件没有修改");return;}
-                new AlertDialog.Builder(this).setTitle("确认保存？").setMessage("将覆盖 "+s(server,"name")+" 的 "+path)
-                  .setNegativeButton("继续编辑",null).setPositiveButton("保存",(d,w)->{
-                    if(busy)return;
-                    editor.setCancelable(false);editor.getButton(-1).setEnabled(false);editor.getButton(-2).setEnabled(false);editor.getButton(-3).setEnabled(false);
-                    run(()->{
-                       try{
-                         call(url,obj("action","save","actor",actor,"path",path,"text",text,"hash",data.get("hash")));
-                         return ()->{editor.dismiss();toast("已保存");desk(server,actor,"list",parent,index);};
-                       }catch(StationApi.Expired ex){ui.post(editor::dismiss);throw ex;}
-                       catch(Exception ex){return ()->{
-                          editor.setCancelable(true);editor.getButton(-1).setEnabled(true);editor.getButton(-2).setEnabled(true);editor.getButton(-3).setEnabled(true);
-                          toast(ex instanceof IOException?"网络异常，请核对后重试":ex.getMessage());
-                       };}
-                    });
-                  }).show();
-             });
-             return;
-          }
-          boolean processes=action.equals("processes");
-          List<JSONObject> entries=rows(data.opt("items"));
-          String[] names=new String[entries.size()];
-          for(int i=0;i<names.length;i++){
-             JSONObject row=entries.get(i);
-             names[i]=processes?val(row,"pid","—")+"   "+s(row,"name"):
-                  (row.optBoolean("folder")?"目录    ":row.optBoolean("readable")?"文本    ":"文件    ")+s(row,"name");
-          }
-          dialog.setTitle(processes?"主机进程":s(server,"name")+"   /"+path);
-          if(names.length==0)dialog.setMessage("暂无内容");
-          else dialog.setItems(names,(d,i)->{
-             if(processes)return;
-             JSONObject entry=entries.get(i);
-             if(!entry.optBoolean("folder")&&!entry.optBoolean("readable")){toast("此文件不支持文本预览");return;}
-             String file=(path.isEmpty()?"":path+"/")+s(entry,"name");
-             desk(server,actor,entry.optBoolean("folder")?"list":"read",file,entry.optBoolean("folder")?0:index);
-          });
-          if(index>0)dialog.setNeutralButton("上一页",(d,w)->desk(server,actor,action,path,index-1));
-          else if(!path.isEmpty())dialog.setNeutralButton("上级目录",(d,w)->desk(server,actor,action,parent,0));
-          if(!processes&&(index+1)*50<data.optInt("total"))dialog.setPositiveButton("下一页",(d,w)->desk(server,actor,action,path,index+1));
-          dialog.show();
-       };
-    });
- }
- private String round(JSONObject r){
-   if(r.optBoolean("center_locked"))return "中心锁定";
-   if(r.optBoolean("update_only"))return "需更新插件";
-   if(r.optBoolean("maintenance"))return "维护中";
-   if(r.optBoolean("restart_pending"))return "重启中";
-   if(r.has("plugin_online")&&!r.optBoolean("plugin_online"))return r.optBoolean("connected")?"等待插件":"离线";
-   switch(s(r,"round_state")){case "waiting":return "等待开局";case "playing":case "active":case "running":case "started":return "回合中";case "ending":case "ended":return "回合结束";case "unavailable":return "游戏未就绪";default:return val(r,"round_state","暂无回报");}
- }
- private String effect(String label){
-   switch(label){
-     case "同步配置":return "将向节点下发当前服务器配置。";
-     case "启动":return "将请求守护程序启动游戏进程。";
-     case "安全重启":return "空服核验通过后，游戏会短暂停止并重新启动。";
-     case "停服维护":return "停止游戏并进入维护状态。维护结束前不会自动开服。";
-     case "结束维护":return "将退出维护状态，守护程序可按策略恢复运行。";
-     case "撤销会话":return "该设备将需要重新登录，其他设备不受影响。";
-     default:return "操作将提交至管理中心。";
+      if(labels.has("stop"))button(p,labels.s("stop"),false,()->check(true));
    }
- }
- private void confirm(LinearLayout p,String label,String target,String path,Job action){
-   button(p,label,false,()->{if(!busy)new AlertDialog.Builder(this).setTitle(label).setMessage("「"+target+"」\n"+effect(label))
-    .setNegativeButton("取消",null).setPositiveButton(label,(d,w)->run(action)).show();});
- }
- private void control(LinearLayout p,String label,String op,JSONObject r,JSONObject data){
-   String path="v2/fleet/"+s(r,"id");
-   confirm(p,label,s(r,"name"),path,()->{call(path,obj("action",op,"actor",s(data,"actor"),"revision",r.getLong("revision"),"requestId",UUID.randomUUID().toString()));return ()->{Toast.makeText(this,"请求已提交",Toast.LENGTH_SHORT).show();load(false);};});
- }
- private boolean match(String x){return x.toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT));}
- private void render(Object result){
-   JSONObject data=result instanceof JSONObject?(JSONObject)result:null;
-   List<JSONObject> a=rows(data==null?result:data.opt("rows"));
-   content.removeAllViews();int count=0,online=0,total=0;
-   if(page==8&&me.optBoolean("platform"))button(content,"新增全局封禁",true,()->run(()->{
-      List<JSONObject> sources=rows(call("/api/platform/global-bans/sources",null));
-      return ()->caseForm(null,sources,false);
-   }));
-   for(JSONObject r:a){
-     if(page==0){
-       if(!r.isNull("retired_at"))continue;
-       total++;online+=r.optInt("players");
-       if(!match(s(r,"name")+s(r,"workspace")+s(r,"id")))continue;
-       boolean managed="managed".equals(s(r,"process_owner"));
-       String host=managed?"节点守护 "+val(r,"node_version","—"):r.optBoolean("mcsm")?"MCSManager":"外部托管";
-       LinearLayout l=item(s(r,"name"),host+"    插件 "+val(r,"plugin_version","—")+"\n最近回报 "+date(r,"plugin_seen")+(s(r,"startup_hint").isEmpty()?"":"\n"+s(r,"startup_hint")),round(r)+"    ·    "+val(r,"players","—")+" 人");
-       if(!"observer".equals(s(r,"duty")))fleetActions(l,r,data);
-       if(!r.optBoolean("center_locked")&&!r.optBoolean("update_only")&&!"observer".equals(s(r,"duty"))){
-         LinearLayout line=box(true);
-         if(r.optBoolean("issued"))control(line,"同步配置","sync",r,data);
-         if(managed&&r.optBoolean("recent")&&!r.optBoolean("maintenance")&&!r.optBoolean("restart_pending")){
-           if("stopped".equals(s(r,"process_status")))control(line,"启动","start",r,data);
-           if("running".equals(s(r,"process_status"))&&"0".equals(s(r,"players"))){
-             if(r.optBoolean("process_control_v2"))control(line,"安全重启","restart",r,data);
-             control(line,"停服维护","maintain",r,data);
-           }
-         }
-         if(r.optBoolean("maintenance"))control(line,"结束维护","end",r,data);
-         if(line.getChildCount()>0)strip(l,line);
-       }
-     }
-     if(page==3){
-       String state=r.isNull("expires")?"永久":"至 "+date(r,"expires");
-       try{if(java.time.Instant.parse(s(r,"expires")).isBefore(java.time.Instant.now()))state="已到期";}catch(Exception ignored){}
-       LinearLayout row=actionRow(player(r),(r.isNull("proposal_id")?"":"全局  ·  ")+s(r,"original")+"\n"+s(r,"actor_name")+"   "+date(r,"at"),!r.isNull("revoked")?"已解除":state);
-       banActions(row,r,"active".equals(s(r,"state")));
-     }
-     if(page==4){long sec=r.optLong("seconds");item((count+1)+"   "+val(r,"label",val(r,"nickname",s(r,"uid"))),"UID "+s(r,"uid"),sec/3600+" 小时 "+sec%3600/60+" 分 "+sec%60+" 秒");}
-     if(page==5||page==6)item(val(r,"kind",s(r,"operation"))+"    ·    "+val(r,"server_name","中心"),page==5?player(r)+(s(r,"other_player").isEmpty()?"":" → "+val(r,"other_nickname",s(r,"other_player"))):val(r,"actor_name",s(r,"actor"))+"   "+s(r,"reason"),date(r,"at"));
-     if(page==7){
-       LinearLayout l=item(val(r,"client_label","未命名设备"),date(r,"created_at")+" 登录\n"+date(r,"expires")+" 到期",r.optBoolean("current")?"本机":"");
-       if(!r.optBoolean("current")){String url="sessions/"+s(r,"session_id")+"/revoke";confirm(l,"撤销会话",s(r,"client_label"),url,()->{call(url,new JSONObject());return ()->load(false);});}
-     }
-     if(page==9){
-       LinearLayout row=item(player(r),date(r,"created")+"    "+s(r,"body")+"\n"+s(r,"decision"),"pending".equals(s(r,"status"))?"待复核":"已处理");
-       ticket(row,r);
-       if(r.optInt("image_count")>0){
-         LinearLayout line=box(true);strip(row,line);
-         for(int j=0;j<r.optInt("image_count");j++){
-           int index=j;button(line,"截图 "+(j+1),false,()->run(()->{
-             JSONObject response=get("appeal-image/"+s(r,"id")+"/"+index);
-             byte[] bytes=Base64.getDecoder().decode(response.getString("image"));return ()->preview(bytes);
-           }));
-         }
-       }
-     }
-     if(page==8)review(r);
-     count++;
+   boolean blocked(){
+      if(closed)return true;
+      if(recording||busy){message("请先结束当前操作");return true;}
+      return false;
    }
-   if(count==0)txt(content,"暂无符合条件的记录",15,MUTED,false);
-   if(page==3&&data!=null)morePages(data);
-   String now=java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
-   info((page==0?"在用 "+total+" 服    在线 "+online+" 人    ":page==1?"有效名单 "+total+" / "+a.size()+"    在线 "+online+" 人    ":"")+"更新于 "+now);
+   void stopPlayer(){if(player!=null){player.release();player=null;}}
+   void close(){closed=true;held=false;stopPlayer();}
+   void setClip(String source,byte[] value){
+      if(closed)return;
+      stopPlayer();samples=value;mode=source;
+      preview.setText("待发送 · "+String.format(Locale.ROOT,"%.1f",samples.length/16000.0)+" 秒");
+   }
+   void play(){
+      if(blocked())return;
+      if(samples==null){message("请先准备语音");return;}
+      stopPlayer();
+      try{
+          player=new android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC,8000,android.media.AudioFormat.CHANNEL_OUT_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT,samples.length,android.media.AudioTrack.MODE_STATIC);
+          player.write(samples,0,samples.length);player.play();
+      }catch(RuntimeException ex){stopPlayer();message("设备无法播放语音");}
+   }
+   void file(Uri uri){
+      if(blocked())return;
+      clearClip();
+      run(()->{
+          try(InputStream input=getContentResolver().openInputStream(uri)){
+              if(input==null)throw new IOException("无法读取音频");
+              ByteArrayOutputStream out=new ByteArrayOutputStream();
+              byte[] block=new byte[8192];int n;
+              while((n=input.read(block))!=-1){if(out.size()+n>2097152)throw new IOException("音频须小于等于 2 MiB");out.write(block,0,n);}
+              return ()->prepare("file",new V().put("data",Base64.getEncoder().encodeToString(out.toByteArray())));
+          }
+      });
+   }
+   void clearClip(){stopPlayer();samples=null;preview.setText("请准备语音后试听");}
+   void prepare(String source,V body){
+      if(blocked())return;
+      clearClip();
+      request("voice",body.put("server",context.sub("server").s("id")).put("mode",source).put("action","prepare"),false,r->setClip(source,Base64.getDecoder().decode(r.s("data"))));
+   }
+   String names(V target){
+      StringBuilder names=new StringBuilder();
+      for(V s:context.arr("servers"))if(target.sub("servers").contains(s.s("id"))){if(names.length()>0)names.append("、");names.append(s.s("name"));}
+      return names.toString();
+   }
+   void submit(){
+      if(blocked())return;
+      if(samples==null){message("请先准备语音");return;}
+      stopPlayer();V target=NativeDesk.voiceRecipients(context,mode);
+      if(target==null){message("当前范围内没有可接收的授权服，请刷新");return;}
+      confirm("确认广播",names(target)+"\n未安装接收插件的玩家听不到。",()->{
+         if(blocked())return;
+         request("voice",target.put("action","start").put("mode",mode).put("data",Base64.getEncoder().encodeToString(samples)),false,r->{
+            if(!closed)hint.setText("已提交，点击玩家接收情况核对播放回执。");
+         });
+      });
+   }
+   void check(boolean stop){
+      if(blocked())return;
+      V target=NativeDesk.voiceTargets(context);
+      request("voice",target.put("action","status"),false,r->{
+         if(closed)return;
+         hint.setText(NativeDesk.voiceStatus(context,r));
+         if(!stop)return;
+         ArrayList<String> names=new ArrayList<>();ArrayList<V> jobs=new ArrayList<>();
+         for(V row:r.arr("rows"))if(row.b("active"))for(V s:context.arr("servers"))if(s.s("id").equals(row.s("id"))){names.add(s.s("name"));jobs.add(row);}
+         if(jobs.isEmpty()){message("没有正在播放的广播");return;}
+         new AlertDialog.Builder(PlayerActivity.this).setTitle("停止哪台服的广播？").setItems(names.toArray(new String[0]),(d,i)->{
+            V row=jobs.get(i);
+            request("voice",new V().put("server",row.s("id")).put("job",row.s("job")).put("action","stop"),false,x->hint.setText(names.get(i)+" · 已停止"));
+         }).setNegativeButton("取消",null).show();
+      });
+   }
+   V push(V data)throws Exception{
+      if(closed)throw new InterruptedException();
+      return new V(api.call("voice",(JSONObject)data.data));
+   }
+   void begin(boolean live){
+      if(blocked())return;
+      if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+          requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},636);
+          hint.setText("允许麦克风后，请重新按下录音或喊话。");return;
+      }
+      stopPlayer();if(!live)clearClip();
+      V target=live?NativeDesk.voiceRecipients(context,"live"):NativeDesk.voiceTargets(context);
+      if(target==null){message("当前范围内没有可接收的授权服，请刷新");return;}
+      held=true;recording=true;speaking=live;
+      hint.setText(live?"正在连接 · "+names(target):"正在录音，再点一次结束");
+      pool.execute(()->capture(target,live));
+   }
+   void capture(V target,boolean live){
+      android.media.AudioRecord mic=null;
+      String job="";
+      try{
+         final int config=android.media.AudioFormat.CHANNEL_IN_MONO,format=android.media.AudioFormat.ENCODING_PCM_16BIT;
+         int size=android.media.AudioRecord.getMinBufferSize(8000,config,format);
+         if(size<=0)throw new IOException("设备不支持 8 kHz 录音");
+         mic=new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.MIC,8000,config,format,Math.max(32000,size));
+         if(mic.getState()!=android.media.AudioRecord.STATE_INITIALIZED)throw new IOException("麦克风不可用");
+         if(live&&held)job=push(target.put("action","start").put("mode","live")).s("job");
+         if(!held)return;
+         mic.startRecording();
+         if(live)ui.post(()->{if(!closed)hint.setText("正在喊话，松开即结束");});
+         ByteArrayOutputStream audio=new ByteArrayOutputStream();
+         int offset=0;byte[] buffer=new byte[4000];
+         while(held&&offset<480000){
+             int n=mic.read(buffer,0,Math.min(buffer.length,960000-2*offset));
+             if(n<=0)throw new IOException("录音中断");
+             if(live)push(target.put("job",job).put("action","chunk").put("offset",offset).put("data",Base64.getEncoder().encodeToString(Arrays.copyOf(buffer,n))));
+             else audio.write(buffer,0,n);
+             offset+=n/2;
+         }
+         mic.release();mic=null;
+         if(!live&&audio.size()<800)throw new IOException("录音时间过短");
+         ui.post(()->{if(!closed){if(!live)setClip("record",audio.toByteArray());hint.setText(live?"喊话结束，可查询播放回执":"录音完成，可先试听");}});
+      }catch(Exception e){ui.post(()->{if(!closed)hint.setText(e.getMessage()==null?"语音操作未完成":e.getMessage());});}
+      finally{
+         if(mic!=null)mic.release();
+         if(!job.isEmpty()&&!closed)try{push(target.put("action","finish").put("job",job).put("data",null));}catch(Exception e){ui.post(()->{if(!closed)hint.setText("结束回执未收到，请核对状态");});}
+         recording=false;
+      }
+   }
  }
 }

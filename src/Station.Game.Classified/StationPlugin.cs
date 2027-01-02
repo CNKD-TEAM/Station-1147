@@ -9,8 +9,8 @@ using System.Text;
 using UnityEngine;
 using Akequ.Plugins;
 
-[assembly: System.Reflection.AssemblyVersion("0.9.19.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.9.19.0")]
+[assembly: System.Reflection.AssemblyVersion("0.9.20.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.20.0")]
 
 namespace Plugin.Station1147
 {
@@ -19,7 +19,7 @@ namespace Plugin.Station1147
         public override string Name { get { return "Station Governance"; } }
         internal const string PluginId = "com.cnkd.station";
         public override string Id { get { return PluginId; } }
-        internal const string Build = "0.9.19";
+        internal const string Build = "0.9.20";
         public override string Version { get { return Build; } }
         public override ushort BundleVersion { get { return 1; } }
     }

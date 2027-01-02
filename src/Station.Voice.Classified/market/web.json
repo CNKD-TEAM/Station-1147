@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "plugin": "voice",
+  "version": "1.0.0",
+  "platform": "web",
+  "title": "游戏语音广播",
+  "layout": "responsive",
+  "hint": "未加载接收插件的玩家听不到广播。请先核对人数。",
+  "blocks": [
+    {
+      "type": "targets",
+      "permission": "view",
+      "title": "接收范围"
+    },
+    {
+      "type": "status",
+      "permission": "view",
+      "title": "玩家接收情况"
+    },
+    {
+      "permission": "live",
+      "type": "pushToTalk",
+      "title": "按住喊话"
+    },
+    {
+      "permission": "record",
+      "type": "recorder",
+      "title": "录制语音"
+    },
+    {
+      "permission": "file",
+      "type": "audioFile",
+      "title": "选择音频文件"
+    },
+    {
+      "permission": "speech",
+      "type": "synthesizer",
+      "title": "文字转语音"
+    },
+    {
+      "permission": "stop",
+      "type": "stop",
+      "title": "停止广播"
+    },
+    {
+      "type": "preview",
+      "permission": "view",
+      "title": "试听"
+    },
+    {
+      "type": "submit",
+      "permission": "view",
+      "title": "确认广播"
+    }
+  ]
+}

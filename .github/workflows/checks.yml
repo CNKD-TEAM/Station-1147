@@ -28,6 +28,7 @@ jobs:
         run: |
           node tests/update-plan.mjs
           node tests/round-trials.mjs
+          node tests/server-availability.mjs
       - name: Check Android native navigation and browser return
         run: |
           node tests/android-native.mjs
@@ -50,3 +51,4 @@ jobs:
               node "tests/$file.mjs" "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/client" "$RUNNER_TEMP/screens"
             fi
           done
+          node tests/market-ui.mjs "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/screens"

@@ -1328,7 +1328,7 @@ try {
             assert.match(current.headers.get('Cache-Control')||'',/no-store/);
         }
         for(const suffix of ['Windows.exe','Android.apk']){
-            const name='Station-1147-'+(suffix==='Android.apk'?'D.6.5.1':'D.6.4.4')+'-'+suffix;
+            const name='Station-1147-'+'D.6.7.0'+'-'+suffix;
             const legacy=await fetch(base+'/downloads/Station-1147-D.5.13-'+suffix,{method:'HEAD',redirect:'manual'});
             assert.equal(legacy.status,302);
             assert.equal(legacy.headers.get('Location'),'/downloads/'+name);
@@ -1492,6 +1492,10 @@ try {
     await expect(intruder,'/workspace/send-code',{role:'member',entry:a.code,email:staff},403);
     await expect(owner,'/workspace/admin/member',{action:'assign',email:staff,group:id},200);
     await signup(member,staff,password,'member');
+    if(process.env.STATION_TEST_MARKET==='1'){
+        const {testMarket}=await import('./market.mjs');
+        await testMarket({base,owner,other,member,groupId:id,serverId,expect,nodeToken:enrollment.nodeToken});
+    }
     await expect(intruder,'/workspace/login',{email:staff,password,role:'member',entry:b.code},403);
     const wrongRole=await expect(intruder,'/workspace/login',{email:staff,password,role:'owner'},403);
     assert.deepEqual(wrongRole.roles,['member']);
@@ -2181,7 +2185,12 @@ try {
         assert.equal(remote.length,1);
         assert.equal(remote[0].branch_batch,origin.id);
         assert.equal((await bans(nodeRoute))[0].expires,remote[0].expires);
+        for(let poll=0;poll<2;poll++){
+            const policy=await policyText(peerServer,peerEnrollment.nodeToken);
+            assert.equal(policy.split('\n').filter(line=>line.endsWith('\t'+remote[0].id)).length,1,'active branch ban is replayed exactly once in each fresh policy');
+        }
         await expect(owner,peer+'revoke',{player:local.player,penaltyId:remote[0].id},200);
+        assert.ok(!(await policyText(peerServer,peerEnrollment.nodeToken)).includes(remote[0].id),'reconnecting peer must not enforce a revoked ban');
         assert.ok((await bans(nodeRoute))[0].revoked);
         const scope=(await policyText(serverId,enrollment.nodeToken)).split('\n').find(s=>s.startsWith('Q\tstation-native-bans-v1\t')).split('\t')[2];
         assert.equal(scope,id.replaceAll('-','')+'.1');

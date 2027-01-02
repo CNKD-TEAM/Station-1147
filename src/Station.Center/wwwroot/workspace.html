@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <link rel="icon" href="/station-mark.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="/client-update.js?v=6440"></script>
+  <script defer src="/client-update.js?v=6600"></script>
   <link rel="stylesheet" href="/client-update.css?v=6411">
   <script src="/client-runtime.js?v=6411"></script>
   <script src="/appearance.js?v=630"></script>
@@ -17,13 +17,13 @@
   <meta name="referrer" content="no-referrer">
   <title>站点 1147 · 管理平台</title>
   <link rel="stylesheet" href="/workspace.css?v=610">
-  <script defer src="/portal.js?v=6440"></script>
+  <script defer src="/portal.js?v=6700"></script>
   <script src="/title-palette.js?v=514" defer></script>
   <script src="/cap-widget-config.js" defer></script>
   <script src="/vendor/cap/cap.min.js" defer></script>
   <script src="/player-identity.js?v=513" defer></script>
   <script src="/appeal.js?v=6414" defer></script>
-  <script src="/workspace.js?v=6440" defer></script>
+  <script src="/workspace.js?v=6700" defer></script>
   <script src="/native-migration.js?v=6321" defer></script>
   <link rel="stylesheet" href="/native-migration.css?v=610">
   <script src="/workspace-operations.js?v=6321" defer></script>
@@ -34,7 +34,9 @@
   <script defer src="/features/accounts.js?v=6321"></script>
   <script defer src="/features/teams.js?v=6321"></script>
   <script defer src="/features/titles.js?v=6401"></script>
-  <script defer src="/features/live.js?v=6401"></script>
+  <script defer src="/features/live.js?v=6700"></script>
+  <script defer src="/features/market.js?v=6700"></script>
+  <link rel="stylesheet" href="/features/market.css?v=6700">
   <script defer src="/features/cases.js?v=6321"></script>
   <script defer src="/features/appeals.js?v=6414-6321"></script>
   <link rel="stylesheet" href="/features/appeals.css?v=6414">
@@ -68,7 +70,7 @@
     <div class="identity-panel">
       <a class="wordmark" href="/" aria-label="返回官网首页"><img width="36" height="36" src="/station-mark.svg" alt="CNKD"><span data-site-name>站点 1147</span></a>
       <div class="identity-content">
-        <div class="edition-line">STATION　/　CONSOLE　　D.6.4.4</div>
+        <div class="edition-line">STATION　/　CONSOLE　　D.6.7.0</div>
         <h1 id="entryHeading">管理工作台</h1>
         
       </div>
@@ -241,6 +243,7 @@
             <p class="context-help">已有守护程序升级使用。无启动脚本和绑定配置，不会更改部署方式。</p>
           </section>
         </section>
+        <section id="market" hidden aria-labelledby="title"></section>
         <section id="online" hidden>
           <div class="surface">
             <div class="section-toolbar"><h2 id="titleEdit">编辑玩家身份</h2><button id="browseTitles" type="button">返回称号列表</button></div>
@@ -249,6 +252,7 @@
               <label>查找在线玩家<input id="onlineSearch" type="search" maxlength="80" placeholder="昵称、UID 或房间"></label>
               <button id="onlineRefresh">刷新名单</button>
             </div>
+            <button type="button" id="voiceShortcut" class="secondary" hidden>语音广播</button>
             <form id="onlineBroadcast" class="online-header" hidden><label>游戏广播<input id="onlineBroadcastText" maxlength="180" required></label><button type="submit">发送广播</button></form>
             <p id="onlineState" role="status"></p>
             <div id="onlineGameStatePanel" hidden>
