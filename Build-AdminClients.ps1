@@ -18,14 +18,14 @@ if(!$Output){$Output=Join-Path $Root 'outputs'}
 if($Assets){$Assets=(Resolve-Path -LiteralPath $Assets).Path}
 $outputPath=(New-Item -Type Directory -Force -Path $Output).FullName
 $temp=(New-Item -Type Directory -Path (Join-Path $Root ('work/client-'+[guid]::NewGuid().ToString('N')))).FullName
-if(!$Assets){
-    $Assets="$temp/assets"
-    Push-Location "$PSScriptRoot/src/Station.Web"
-    try{ & npm.cmd run build:client -- $Assets; if($LASTEXITCODE){throw 'Web build failed'} }finally{Pop-Location}
-}
-& node.exe "$PSScriptRoot/tests/client-assets.mjs" $Assets
-if($LASTEXITCODE){throw 'Web resources do not match'}
 if(!$AndroidOnly){
+    if(!$Assets){
+        $Assets="$temp/assets"
+        Push-Location "$PSScriptRoot/src/Station.Web"
+        try{ & npm.cmd run build:client -- $Assets; if($LASTEXITCODE){throw 'Web build failed'} }finally{Pop-Location}
+    }
+    & node.exe "$PSScriptRoot/tests/client-assets.mjs" $Assets
+    if($LASTEXITCODE){throw 'Web resources do not match'}
     $fw='C:/Windows/Microsoft.NET/Framework64/v4.0.30319'
     $wv="$Root/work/webview2"
     $windows="$PSScriptRoot/src/Station.Workbench.Windows"
@@ -51,14 +51,15 @@ if(!$AndroidOnly){
 $src="$PSScriptRoot/src/Station.Player.Android"
 $a="$Root/work/android-tools/android-15"
 $android="$Root/work/android-platform/android-35/android.jar"
-$out="$outputPath/Station-1147-D.6.4.4-Android.apk"
+$out="$outputPath/Station-1147-D.6.5.1-Android.apk"
 New-Item -ItemType Directory -Path "$temp/classes","$temp/dex"|Out-Null
-& javac.exe -encoding UTF-8 --release 8 -classpath $android -d "$temp/classes" "$src/LocalActivity.java"
+$sources=(Get-ChildItem -LiteralPath $src -File -Filter '*.java').FullName
+& javac.exe -encoding UTF-8 --release 8 -classpath $android -d "$temp/classes" $sources
 if($LASTEXITCODE){throw 'Java failed'}
 $classes=(Get-ChildItem -LiteralPath "$temp/classes" -File -Recurse -Filter '*.class').FullName
 & java.exe -cp "$a/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib $android --output "$temp/dex" $classes
 if($LASTEXITCODE){throw 'DEX failed'}
-& "$a/aapt.exe" package -f -M "$src/AndroidManifest.xml" -S "$src/res" -I $android -A $Assets -F "$temp/unsigned.apk" "$temp/dex"
+& "$a/aapt.exe" package -f -M "$src/AndroidManifest.xml" -S "$src/res" -I $android -F "$temp/unsigned.apk" "$temp/dex"
 if($LASTEXITCODE){throw 'Packaging failed'}
 & "$a/zipalign.exe" -f 4 "$temp/unsigned.apk" "$temp/aligned.apk"
 if($LASTEXITCODE){throw 'Alignment failed'}

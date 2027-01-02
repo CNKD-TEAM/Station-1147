@@ -27,10 +27,14 @@ sealed class WorkspaceCaptcha(HttpClient client,IConfiguration configuration,IHo
         sendCode=Enabled&&site.CapSendCode,signup=Enabled&&site.CapSignup
     };
 
-    public async Task Verify(bool protectedRoute,JsonElement body,CancellationToken cancellation)
+    public async Task Verify(bool protectedRoute,JsonElement body,CancellationToken cancellation,string? nativePurpose=null)
     {
         if(!Enabled||!protectedRoute)return;
         if(!Configured)throw new Problem(503,"人机验证暂不可用，请联系站点管理员");
+        if(nativePurpose!=null && body.TryGetProperty("verifier",out _)){
+            NativeSessions.Consume(body,nativePurpose);
+            return;
+        }
         var responseToken=Input.Text(body,"capToken",2048,false).Trim();
         if(responseToken.Length==0)throw new Problem(400,"请先勾选人机验证");
         try{

@@ -9,21 +9,29 @@ using static Store;
 static class NativeSessions
 {
     internal const int Hours = 30 * 24;
-    static readonly ConcurrentDictionary<string,DateTime> proofs = new();
+    sealed record Proof(string Purpose, DateTime Expiry);
+    static readonly ConcurrentDictionary<string,Proof> proofs = new();
 
     internal static void Map(RouteGroupBuilder auth)
     {
         auth.MapPost("/native/proof", async (WorkspaceCaptcha cap, JsonElement b, HttpContext h) => {
             var challenge = Hex(b,"challenge");
+            var purpose = Input.Text(b,"purpose",32,false);
+            if (string.IsNullOrEmpty(purpose)) purpose = "login"; // Clients before D.6.5.1
+            if (purpose is not ("login" or "sendCode" or "signup" or "recoverySend" or "recoveryReset"))
+                throw new Problem(400,"不支持的验证用途");
+            if (!cap.Configured) throw new Problem(503,"人机验证暂不可用");
             await cap.Verify(true,b,h.RequestAborted);
             foreach (var item in proofs)
-                if (item.Value <= DateTime.UtcNow) proofs.TryRemove(item);
+                if (item.Value.Expiry <= DateTime.UtcNow) proofs.TryRemove(item);
             if (proofs.Count >= 4096) throw new Problem(503,"验证服务繁忙，请稍后再试");
-            proofs[challenge] = DateTime.UtcNow.AddMinutes(3);
+            proofs[challenge] = new Proof(purpose,DateTime.UtcNow.AddMinutes(3));
             return Results.NoContent();
         }).RequireRateLimiting("workspace-address");
-        auth.MapPost("/native/status", (JsonElement b) =>
-            Results.Ok(new { ready=proofs.TryGetValue(Digest(Hex(b,"verifier")),out var expiry) && expiry>DateTime.UtcNow }));
+        auth.MapPost("/native/status", (JsonElement b, HttpContext h) => {
+            h.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { ready=proofs.TryGetValue(Digest(Hex(b,"verifier")),out var proof) && proof.Expiry>DateTime.UtcNow });
+        });
     }
 
     static string Hex(JsonElement body,string name)
@@ -33,9 +41,9 @@ static class NativeSessions
         return s;
     }
 
-    internal static void Consume(JsonElement body)
+    internal static void Consume(JsonElement body, string purpose="login")
     {
-        if (!proofs.TryRemove(Digest(Hex(body,"verifier")),out var expiry) || expiry<=DateTime.UtcNow)
+        if (!proofs.TryRemove(Digest(Hex(body,"verifier")),out var proof) || proof.Expiry<=DateTime.UtcNow || proof.Purpose!=purpose)
             throw new Problem(400,"请重新完成人机验证");
     }
 

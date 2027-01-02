@@ -1328,7 +1328,7 @@ try {
             assert.match(current.headers.get('Cache-Control')||'',/no-store/);
         }
         for(const suffix of ['Windows.exe','Android.apk']){
-            const name='Station-1147-D.6.4.4-'+suffix;
+            const name='Station-1147-'+(suffix==='Android.apk'?'D.6.5.1':'D.6.4.4')+'-'+suffix;
             const legacy=await fetch(base+'/downloads/Station-1147-D.5.13-'+suffix,{method:'HEAD',redirect:'manual'});
             assert.equal(legacy.status,302);
             assert.equal(legacy.headers.get('Location'),'/downloads/'+name);
@@ -2352,8 +2352,15 @@ try {
 async function nativeSessions(entry,login,token){
  const browser=client(), app=client(), renew='/workspace/admin/native-renew';
  const email=login.email;
- const v=await expect(browser,'/workspace/send-code',{...entry,capToken:token()},202);
- await expect(browser,'/workspace/signup',{...login,challenge:v.challenge,name:'Native test',code:mail.get(email),capToken:token()},200);
+ async function proof(purpose){
+    const verifier=createHash('sha256').update(randomUUID()).digest('hex').toUpperCase();
+    const challenge=createHash('sha256').update(verifier).digest('hex').toUpperCase();
+    await expect(browser,'/workspace/native/proof',{challenge,purpose,capToken:token()},204);
+    return verifier;
+ }
+ const v=await expect(browser,'/workspace/send-code',{...entry,verifier:await proof('sendCode')},202);
+ await expect(browser,'/workspace/signup',{...login,challenge:v.challenge,name:'Native test',code:mail.get(email),verifier:await proof('signup')},200);
+ await expect(app,'/workspace/native/login',{...login,verifier:await proof('recoverySend')},400);
  await expect(browser,renew,{},401);
  const bundled=client();
  await expect(bundled,"/workspace/client-login",{...login,remember:true},400);
@@ -2382,8 +2389,8 @@ async function nativeSessions(entry,login,token){
  const short=client();await start(short,false);await expect(short,renew,{},401);
  await start(app,true);await expect(app,'/workspace/logout',{},204);await expect(app,renew,{},401);
  await start(app,true);
- await expect(browser,'/workspace/recovery/send',{...entry,capToken:token()},202);
- await expect(browser,'/workspace/recovery/reset',{email,password:'Native-test99',token:mail.get(email),capToken:token()},200);
+ await expect(browser,'/workspace/recovery/send',{...entry,verifier:await proof('recoverySend')},202);
+ await expect(browser,'/workspace/recovery/reset',{email,password:'Native-test99',token:mail.get(email),verifier:await proof('recoveryReset')},200);
  await expect(app,renew,{},401);
  console.log('PASS native proof, replay, 30 days, browser isolation, opt-out, revoke, logout, password reset');
 }

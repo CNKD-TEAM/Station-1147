@@ -74,7 +74,7 @@ static class WorkspaceAuth
         var role=Role(b);
         var site=await SiteSettings.Policy(c);
         CheckRegistration(site,role);
-        await captcha.Verify(site.CapSendCode,b,h.RequestAborted);
+        await captcha.Verify(site.CapSendCode,b,h.RequestAborted,"sendCode");
         await AllowedToRegister(c,role,email,Entry(b));
         var id=Guid.NewGuid();
         var code=Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
@@ -114,7 +114,7 @@ static class WorkspaceAuth
         var site=await SiteSettings.Policy(c);
         CheckRegistration(site,role);
         if (password.Length<site.PasswordMinimum) throw new Problem(400,$"密码至少需要 {site.PasswordMinimum} 个字符");
-        await captcha.Verify(site.CapSignup,b,h.RequestAborted);
+        await captcha.Verify(site.CapSignup,b,h.RequestAborted,"signup");
         var result=await Query(c,"""
             UPDATE station_workspace_verification SET attempts=attempts+1
             WHERE id=@p0 AND scope=@p1 AND email=@p2 AND expires>now() AND attempts<@p3

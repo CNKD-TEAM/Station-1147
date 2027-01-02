@@ -13,11 +13,11 @@ const paths=new Set(manifest.files.map(f=>'/'+f.path))
 const root='https://station.test'
 const browser=await chromium.launch({executablePath:edge,headless:true})
 try{
-  for(const [platform,role,width] of [['Android','member',360],['Windows','owner',1360]]){
+  for(const [platform,role,width] of [['Windows','member',360],['Windows','owner',1360]]){
     const ctx=await browser.newContext({viewport:{width,height:820},userAgent:'StationLocal/'+platform,serviceWorkers:'block'})
     const page=await ctx.newPage()
     page.setDefaultTimeout(10000)
-    const wrapper=platform==='Android'?'Station.Player.Android/LocalActivity.java':'Station.Workbench.Windows/LocalClient.cs'
+    const wrapper='Station.Workbench.Windows/LocalClient.cs'
     const source=await readFile(new URL('../src/'+wrapper,import.meta.url),'utf8')
     const origin=source.match(/(?:CAP_ORIGIN|CapOrigin)="([^"]+)"/)[1]
     const policy=source.match(/default-src 'self';[^\n]+base-uri 'none'/)[0].replace(/"\+(CAP_ORIGIN|CapOrigin)\+"/,origin)
@@ -78,7 +78,7 @@ try{
       await page.locator('#quickGrid button').filter({hasText:'玩家目录'}).click()
       await page.locator('#directory-search').waitFor()
       assert.equal(new URL(page.url()).hash,'#/players')
-      if(platform==='Android')await page.locator('.quick-dock [data-destination=live]').click()
+      if(width===360)await page.locator('.quick-dock [data-destination=live]').click()
       else{
         const link=page.locator('#module-nav [data-route=live]')
         await link.waitFor({state:'attached'})
@@ -89,7 +89,7 @@ try{
       await page.goBack()
       await page.locator('#directory-search').waitFor()
       await page.goBack()
-      if(platform==='Android')await page.locator('.quick-dock [data-destination=live]').click()
+      if(width===360)await page.locator('.quick-dock [data-destination=live]').click()
       else{
         const link=nav.locator('[data-route=live]')
         await link.waitFor({state:'attached'})

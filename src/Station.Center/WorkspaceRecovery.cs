@@ -19,7 +19,7 @@ static class WorkspaceRecovery
         var email=WorkspaceAuth.Email(Input.Text(body,"email",254));
         await using var c=await db.OpenConnectionAsync();
         var site=await SiteSettings.Policy(c);
-        await captcha.Verify(site.CapLogin,body,h.RequestAborted);
+        await captcha.Verify(site.CapLogin,body,h.RequestAborted,"recoverySend");
         WorkspaceMail.RequireConfiguration(config);
         var account=await Find(c,email);
         if(account.HasValue)
@@ -56,7 +56,7 @@ static class WorkspaceRecovery
         await using var c=await db.OpenConnectionAsync();
         var site=await SiteSettings.Policy(c);
         if(password.Length<site.PasswordMinimum)throw new Problem(400,$"密码至少需要 {site.PasswordMinimum} 个字符");
-        await captcha.Verify(site.CapLogin,body,h.RequestAborted);
+        await captcha.Verify(site.CapLogin,body,h.RequestAborted,"recoveryReset");
         var kind=token.Length==64?"operator":"email";
         if(token.Length is not (12 or 64)||!token.All(Uri.IsHexDigit))throw InvalidCode();
         var account=await Find(c,email);

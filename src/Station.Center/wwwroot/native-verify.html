@@ -1,9 +1,34 @@
-<!DOCTYPE html>
+<!doctype html>
 <!-- SPDX-FileCopyrightText: 2026 CNKD -->
 <!-- SPDX-License-Identifier: FSL-1.1-MIT -->
-<html lang="zh-CN"><meta charset="utf-8">
-  <script src="/appearance.js?v=630"></script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>登录验证 · 站点 1147</title>
-<style>body{background:var(--boot-bg);color:var(--boot-ink);font:16px/1.6 system-ui;margin:0}main{margin:12vh auto;padding:28px;max-width:380px;border:1px solid #8899c633;border-radius:24px;box-shadow:0 12px 60px #577add20}strong{color:#526fff}p{color:inherit}#state{color:var(--boot-ink)}</style>
-<main><strong>站点 1147　/　设备登录</strong><h1>确认本人操作</h1><p>请仅在你刚刚登录管理客户端时完成验证。此处无需输入账号或密码。</p><div id="widget"></div><p id="state" role="status">正在加载验证服务…</p></main>
-<script defer src="/cap-widget-config.js"></script><script defer src="/vendor/cap/cap.min.js"></script><script defer src="/native-verify.js"></script></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>人机验证 · 站点 1147</title>
+  <script src="/appearance.js?v=630"></script>
+  <style>
+    body{margin:0;background:var(--boot-bg);color:var(--boot-ink);font:16px/1.65 system-ui,sans-serif}
+    main{max-width:390px;margin:clamp(24px,12vh,128px) auto;padding:24px}
+    strong{font-size:14px;letter-spacing:.04em}
+    h1{font-size:28px;margin:16px 0 8px}
+    p{margin:0 0 22px;overflow-wrap:anywhere}
+    #widget:not(:empty){margin-bottom:16px}
+    #returnApp:not([hidden]){display:block;padding:13px 12px;text-align:center;background:#075fbe;color:#fff;font-weight:600;text-decoration:none;border-radius:14px}
+  </style>
+  <script defer src="/cap-widget-config.js"></script>
+  <script defer src="/vendor/cap/cap.min.js"></script>
+  <script defer src="/native-verify.js?v=651"></script>
+</head>
+<body>
+  <main>
+    <strong>站点 1147 · <span id="purpose">设备登录</span></strong>
+    <h1 id="title">确认本人操作</h1>
+    <p id="hint">仅当你刚刚在管理客户端发起此操作时才继续。此处无需填写账号和密码。</p>
+    <div id="widget"></div>
+    <p id="state" role="status">正在加载验证服务…</p>
+    <a id="returnApp" href="station1147://verification/return" hidden>返回站点 1147</a>
+  </main>
+</body>
+</html>

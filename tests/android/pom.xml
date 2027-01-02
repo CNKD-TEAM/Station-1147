@@ -1,0 +1,40 @@
+<!-- SPDX-FileCopyrightText: 2027 CNKD -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+ <modelVersion>4.0.0</modelVersion>
+ <groupId>com.station1147</groupId><artifactId>native-ui-tests</artifactId><version>1</version>
+ <properties><maven.compiler.release>11</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
+ <repositories>
+  <repository><id>central</id><url>https://repo.maven.apache.org/maven2</url></repository>
+  <repository><id>google</id><url>https://dl.google.com/dl/android/maven2/</url></repository>
+ </repositories>
+ <dependencies>
+  <dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.14.1</version><scope>test</scope></dependency>
+  <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+  <dependency><groupId>android</groupId><artifactId>android</artifactId><version>35</version><scope>system</scope><systemPath>${android.jar}</systemPath></dependency>
+ </dependencies>
+ <build>
+  <sourceDirectory>${project.basedir}/../../src/Station.Player.Android</sourceDirectory>
+  <testSourceDirectory>${project.basedir}/java</testSourceDirectory>
+  <plugins>
+   <plugin>
+    <artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version>
+    <configuration>
+     <systemPropertyVariables>
+       <robolectric.dependency.repo.url>https://repo.maven.apache.org/maven2</robolectric.dependency.repo.url>
+     </systemPropertyVariables>
+     <additionalClasspathElements>
+       <additionalClasspathElement>${project.build.directory}/monitor/classes.jar</additionalClasspathElement>
+       <additionalClasspathElement>${project.build.directory}/espresso/classes.jar</additionalClasspathElement>
+     </additionalClasspathElements>
+    </configuration>
+   </plugin>
+   <plugin><artifactId>maven-antrun-plugin</artifactId><version>3.1.0</version><executions><execution>
+    <phase>process-test-classes</phase><goals><goal>run</goal></goals><configuration><target>
+     <unzip src="${androidx.test:monitor:aar}" dest="${project.build.directory}/monitor" />
+     <unzip src="${androidx.test.espresso:espresso-idling-resource:aar}" dest="${project.build.directory}/espresso" />
+    </target></configuration>
+   </execution></executions></plugin>
+  </plugins>
+ </build>
+</project>

@@ -14,6 +14,7 @@ function walk(p){
  const st=fs.lstatSync(abs);
  if(st.isSymbolicLink()){blocked.push(p);return;}
  if(st.isDirectory()){
+   if(p==='tests/android/target')return;
    if(/(^|\/)(?:bin|obj|node_modules|__pycache__|secrets|\.git|\.vs|Backups)$|^src\/Station\.Center\/wwwroot\/v2$/i.test(p))return;
    for(const name of fs.readdirSync(abs))walk(p+'/'+name);
    return;

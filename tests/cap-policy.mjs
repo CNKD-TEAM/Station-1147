@@ -15,10 +15,11 @@ assert.equal(html.split(tag).length,2)
 assert.ok(html.indexOf(tag)<html.indexOf('/vendor/cap/cap.min.js'))
 const browser=await chromium.launch({executablePath:edge,headless:true})
 try{
-  for(const file of ['Station.Player.Android/LocalActivity.java','Station.Workbench.Windows/LocalClient.cs']){
+  {
+    const file='Station.Workbench.Windows/LocalClient.cs'
     const native=await readFile(new URL('../src/'+file,import.meta.url),'utf8')
-    const origin=native.match(/(?:CAP_ORIGIN|CapOrigin)="([^"]+)"/)[1]
-    const policy=native.match(/default-src 'self';[^\n]+base-uri 'none'/)[0].replace(/"\+(CAP_ORIGIN|CapOrigin)\+"/,origin)
+    const origin=native.match(/CapOrigin="([^"]+)"/)[1]
+    const policy=native.match(/default-src '(?:self|none)';[^\n]+base-uri 'none'/)[0].replace(/"\+CapOrigin\+"/,origin).replace(" 'nonce-\"+nonce+\"'","")
     assert.match(native,/SecureRandom|RandomNumberGenerator/)
     assert.ok(native.includes(tag.replaceAll('"','\\"')))
     assert.ok(native.includes("'wasm-unsafe-eval' 'nonce-\"+nonce+\"'"))

@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 CNKD -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.station1147.player" android:versionCode="16" android:versionName="D.6.4.4">
+    package="com.station1147.player" android:versionCode="17" android:versionName="D.6.5.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -10,11 +10,17 @@
         <provider android:name=".LocalActivity$UpdateProvider"
             android:authorities="com.station1147.player.updates"
             android:exported="false" android:grantUriPermissions="true" />
-        <activity android:name=".LocalActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+        <activity android:name=".LocalActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="station1147" android:host="verification" android:path="/return"/>
             </intent-filter>
         </activity>
     </application>

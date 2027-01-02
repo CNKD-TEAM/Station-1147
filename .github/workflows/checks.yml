@@ -28,6 +28,10 @@ jobs:
         run: |
           node tests/update-plan.mjs
           node tests/round-trials.mjs
+      - name: Check Android native navigation and browser return
+        run: |
+          node tests/android-native.mjs
+          node tests/browser-return.mjs
       - name: Build local client assets
         run: |
           npm --prefix src/Station.Web ci

@@ -19,26 +19,27 @@ const installed=tag.slice(2)+(tag.split('.').length===3?'.0':'')
 assert.ok(releases.includes('const string Version = "'+installed+'"'))
 assert.ok((await readFile(join(root,'client-update.js'),'utf8')).includes("const installed='"+installed+"'"))
 const config=await readFile(new URL('../src/Station.Player.Android/AndroidManifest.xml',import.meta.url),'utf8')
-assert.ok(config.includes('android:versionName="'+tag+'"'))
+const androidTag=releases.match(/const string AndroidTag = "(D\.\d+\.\d+\.\d+)"/)?.[1]
+assert.ok(androidTag&&config.includes('android:versionName="'+androidTag+'"'))
+assert.ok(releases.includes('const string AndroidVersion = "'+androidTag.slice(2)+'"'))
 assert.ok(config.includes('android.permission.REQUEST_INSTALL_PACKAGES'))
 assert.match(config,/<provider[^>]*android:exported="false"[^>]*android:grantUriPermissions="true"/)
-// A widget can render correctly while its API is blocked by either native network filter.
+// Windows still packages a widget. Android opens the dedicated verification page.
 const login=await readFile(join(root,'workspace.js'),'utf8')
-const android=await readFile(new URL('../src/Station.Player.Android/LocalActivity.java',import.meta.url),'utf8')
+const android=await readFile(new URL('../src/Station.Player.Android/BrowserVerification.java',import.meta.url),'utf8')
+assert.ok(android.includes('"/native-verify.html"'))
 const windows=await readFile(new URL('../src/Station.Workbench.Windows/LocalClient.cs',import.meta.url),'utf8')
-const capOrigin=android.match(/CAP_ORIGIN="([^"]+)"/)?.[1]
+const capOrigin=windows.match(/CapOrigin="([^"]+)"/)?.[1]
 assert.equal(new URL(capOrigin).origin,capOrigin)
 assert.equal(new URL(capOrigin).protocol,'https:')
-assert.ok(login.includes("'"+capOrigin+"'") && windows.includes('CapOrigin="'+capOrigin+'"'))
-for (const [source,symbol] of [[android,'CAP_ORIGIN'],[windows,'CapOrigin']]) {
-  assert.ok(source.includes("connect-src 'self' blob: \"+"+symbol+'+";'))
-  assert.ok(source.includes('/(challenge|redeem)'))
-}
+assert.ok(login.includes("'"+capOrigin+"'"))
+assert.ok(windows.includes("connect-src 'self' blob: \"+CapOrigin+\";"))
+assert.ok(windows.includes('/(challenge|redeem)'))
 assert.ok((await readFile(new URL('../src/Station.Workbench.Windows/LocalClient.cs',import.meta.url),'utf8')).includes(tag))
 const builder=await readFile(new URL('../Build-AdminClients.ps1',import.meta.url),'utf8')
 const catalog=await readFile(join(www,'downloads/index.html'),'utf8')
 for(const suffix of ['Windows.exe','Android.apk']){
-  const name='Station-1147-'+tag+'-'+suffix
+  const name='Station-1147-'+(suffix==='Android.apk'?androidTag:tag)+'-'+suffix
   assert.ok(builder.includes(name)&&catalog.includes('/downloads/'+name),name)
 }
 const {version,...manifest}=JSON.parse(await readFile(join(root,'client-manifest.json'),'utf8'))
