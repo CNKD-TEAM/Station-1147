@@ -15,7 +15,7 @@ const paths=entries(portal.split('const paths=')[1].split('};')[0])
 const screens=Object.fromEntries([...portal.split('const screens =')[1].split('};')[0].matchAll(/(\w+):\['([^']+)','([^']*)'\]/g)].map(m=>[m[1],[m[2],m[3]]]))
 const groups=[...portal.split('const groups=')[1].split('];')[0].matchAll(/\['([^']+)',\[([^\]]+)\]\]/g)]
 const rows=groups.flatMap(m=>[...m[2].matchAll(/'(\w+)'/g)].map(([,key])=>[m[1],key,labels[key]||screens[key]?.[0],screens[key]?.[1]||'',paths[key]]))
-assert.equal(rows.length,31)
+assert.equal(rows.length,32)
 assert.equal(new Set(rows.map(r=>r[1])).size,rows.length)
 assert.ok(rows.every(r=>r[2]&&r[4]))
 const destination=resolve(process.argv[2])

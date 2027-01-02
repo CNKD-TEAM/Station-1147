@@ -52,3 +52,4 @@ jobs:
             fi
           done
           node tests/market-ui.mjs "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/screens"
+          node tests/developer-ui.mjs "$RUNNER_TEMP/browser/node_modules/playwright-core" "$(command -v google-chrome)" "$RUNNER_TEMP/screens"

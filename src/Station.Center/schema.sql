@@ -890,3 +890,75 @@ $detach$;
 CREATE OR REPLACE TRIGGER station_extension_detach
 AFTER UPDATE OF workspace_id,server_id OR DELETE ON station_workspace_server
 FOR EACH ROW EXECUTE FUNCTION station_detach_extension();
+
+-- Pricing is evaluated on the server. Every order snapshots its scope and amount.
+CREATE TABLE IF NOT EXISTS station_market_settings (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ enabled boolean NOT NULL DEFAULT false, method text NOT NULL DEFAULT 'alipay',
+ note text NOT NULL DEFAULT '', revision integer NOT NULL DEFAULT 1
+);
+INSERT INTO station_market_settings(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS station_market_listing (
+ plugin text PRIMARY KEY, name text NOT NULL, version text NOT NULL, description text NOT NULL,
+ author uuid REFERENCES station_account, cents integer NOT NULL CHECK(cents BETWEEN 0 AND 99999999),
+ license text NOT NULL CHECK(license IN ('server','branch','owner','custom')),
+ seats integer NOT NULL CHECK(seats BETWEEN 1 AND 100),
+ revision integer NOT NULL DEFAULT 1, published boolean NOT NULL DEFAULT true,
+ assembly_data bytea, views jsonb, digest text
+);
+INSERT INTO station_market_listing(plugin,name,version,description,cents,license,seats)
+ VALUES('voice','游戏语音广播','1.0.0','游戏内实时喊话、录音、音频文件和文字播报',0,'server',1)
+ ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS station_market_submission (
+ id uuid PRIMARY KEY, author uuid NOT NULL REFERENCES station_account, plugin text NOT NULL,
+ name text NOT NULL, version text NOT NULL, description text NOT NULL,
+ cents integer NOT NULL, license text NOT NULL, seats integer NOT NULL,
+ archive bytea NOT NULL, digest text NOT NULL, status text NOT NULL DEFAULT 'pending',
+ created timestamptz NOT NULL DEFAULT now(), reviewed timestamptz, reviewer uuid REFERENCES station_account,
+ note text NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS market_pending_plugin ON station_market_submission(plugin) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS station_market_order (
+ id uuid PRIMARY KEY, buyer uuid NOT NULL REFERENCES station_account, plugin text NOT NULL REFERENCES station_market_listing,
+ name text NOT NULL, cents integer NOT NULL CHECK(cents>0), license text NOT NULL, targets uuid[] NOT NULL,
+ branch uuid, label text NOT NULL, method text NOT NULL, merchant text NOT NULL,
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','active','revoked','refunded','frozen')),
+ created timestamptz NOT NULL DEFAULT now(), paid timestamptz, decided timestamptz, actor uuid REFERENCES station_account,
+ trade text UNIQUE, note text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS market_buyer ON station_market_order(buyer,plugin,status);
+CREATE OR REPLACE FUNCTION station_market_allowed(sid uuid, product text)
+RETURNS boolean LANGUAGE SQL STABLE AS $allow$
+ SELECT EXISTS(
+  SELECT FROM station_market_listing p JOIN station_workspace_server ws ON ws.server_id=sid
+  JOIN station_workspace w ON w.id=ws.workspace_id
+  WHERE p.plugin=product AND (p.cents=0 OR EXISTS(
+   SELECT FROM station_market_order o WHERE o.buyer=w.owner_id AND o.plugin=product AND o.status='active'
+    AND (o.license='owner' OR (o.license IN ('server','custom') AND sid=ANY(o.targets))
+      OR (o.license='branch' AND EXISTS(SELECT FROM station_branch_active b
+           WHERE b.id=o.branch AND b.workspace_id=w.id AND b.server_id=sid))))));
+$allow$;
+
+ALTER TABLE station_market_settings ADD COLUMN IF NOT EXISTS credentials bytea;
+ALTER TABLE station_market_submission ADD COLUMN IF NOT EXISTS views jsonb;
+ALTER TABLE station_market_listing ADD COLUMN IF NOT EXISTS downloads bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS station_developer (
+ account_id uuid PRIMARY KEY REFERENCES station_account, display_name text NOT NULL, summary text NOT NULL,
+ state text NOT NULL CHECK (state IN ('pending','approved','rejected')), note text NOT NULL DEFAULT '',
+ submitted timestamptz NOT NULL DEFAULT now(), reviewer uuid REFERENCES station_account
+);
+ALTER TABLE station_market_listing ADD COLUMN IF NOT EXISTS recommended boolean NOT NULL DEFAULT false;
+ALTER TABLE station_market_listing ADD COLUMN IF NOT EXISTS position integer NOT NULL DEFAULT 100;
+ALTER TABLE station_market_submission ADD COLUMN IF NOT EXISTS ai_report text NOT NULL DEFAULT '';
+ALTER TABLE station_market_submission ADD COLUMN IF NOT EXISTS ai_state text NOT NULL DEFAULT 'manual';
+CREATE TABLE IF NOT EXISTS station_market_ai (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), enabled boolean NOT NULL DEFAULT false,
+ provider text NOT NULL DEFAULT 'qwen', model text NOT NULL DEFAULT 'qwen-plus',
+ timeout_seconds integer NOT NULL DEFAULT 15, prompt text NOT NULL DEFAULT '',
+ auto_reject boolean NOT NULL DEFAULT false, credential bytea, revision integer NOT NULL DEFAULT 1
+);
+INSERT INTO station_market_ai(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS station_market_skip (
+ kind text NOT NULL CHECK(kind IN ('author','plugin')), value text NOT NULL,
+ reason text NOT NULL, actor uuid NOT NULL, PRIMARY KEY(kind,value)
+);

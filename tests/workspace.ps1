@@ -43,6 +43,26 @@ try{
         Workspace__PublicOrigin=$(if($env:STATION_SETUP_TEST){'https://station.example.org'}else{$origin})
         NODE_EXTRA_CA_CERTS=$pem
     }
+    if($env:STATION_TEST_MARKET -eq '1'){
+        $settings.Station__PanelKeys=(New-Item -ItemType Directory "$tmp/keyring").FullName
+        $sample=(New-Item -ItemType Directory "$tmp/example").FullName
+        $settings.STATION_SAMPLE_PATH=$tmp
+        Set-Content "$sample/plugin.json" '{"id":"roles","game":"classified","version":"1.0.0","management":false}' -Encoding ascii
+        Set-Content "$sample/Role.cs" 'public class Role { }' -Encoding ascii
+        Set-Content "$sample/Test.csproj" '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><AssemblyName>Station.Addon.roles</AssemblyName><Version>1.0.0</Version></PropertyGroup></Project>' -Encoding ascii
+        Compress-Archive -Path "$sample/*" -DestinationPath "$tmp/roles.zip"
+        & $Dotnet build "$sample/Test.csproj" -o "$tmp/compiled" -p:NuGetAudit=false
+        if($LASTEXITCODE){throw 'Example plugin build failed'}
+        $views=(New-Item -ItemType Directory "$tmp/ui").FullName
+        Set-Content "$views/plugin.json" '{"id":"roles","game":"classified","version":"1.0.1","permissions":[{"id":"view","name":"View"},{"id":"extra","name":"Extra"}]}' -Encoding ascii
+        foreach($platform in @('web','windows','android')){
+            Set-Content "$views/$platform.json" ('{"plugin":"roles","version":"1.0.1","platform":"'+$platform+'","title":"Guide","schema":1,"blocks":[{"type":"text","title":"User","permission":"view","text":"read"},{"type":"text","title":"Staff","permission":"extra","text":"staff"}]}') -Encoding ascii
+        }
+        Copy-Item "$sample/Role.cs" "$views/Role.cs"
+        Compress-Archive -Path "$views/*" -DestinationPath "$tmp/ui.zip"
+        & $Dotnet build "$sample/Test.csproj" -o "$tmp/next" -p:Version=1.0.1 -p:NuGetAudit=false
+        if($LASTEXITCODE){throw 'Example UI plugin build failed'}
+    }
     if($MockCap){
         $settings.Workspace__Cap__ApiEndpoint='http://127.0.0.1:25174/test/'
         $settings.Workspace__Cap__Secret=[Guid]::NewGuid().ToString('N')

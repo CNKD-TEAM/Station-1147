@@ -15,6 +15,7 @@ interface Port {
     void confirm(String title, String detail, Runnable yes);
     void message(String text);
     void copy(String text);
+
     void logout();
     void updates();
     void theme();
@@ -116,6 +117,7 @@ final class NativeDesk {
         if(one(id,"branches","team"))return owner();
         if(one(id,"titleList","titles"))return owner()&&classified();
         if(eq(id,"gameLogs"))return center()||reviewer()||classified()&&can("audit.read");
+        if(eq(id,"developer"))return center()||eq(me.s("role"),"owner");
         if(eq(id,"market"))return !center()&&classified();
         if(eq(id,"live"))return !center()&&servers&&can("live.read");
         if(eq(id,"directory"))return allowed("live")&&can("penalty.read");
@@ -226,6 +228,7 @@ final class NativeDesk {
             f.put("checked",true);get("overview",info->{me=info;if(allowed(page))refresh();else open("home");});return;
         }
         if(eq(page,"home")){if(center())get("/api/platform/overview",r->home(r));else get("overview",r->{me=r;home(r);});return;}
+        if(eq(page,"developer")){developer();return;}
         if(eq(page,"market")){market();return;}
         if(one(page,"live","directory")){players();return;}
         if(one(page,"fleet","processDesk","fileDesk","servers","platform")){fleet();return;}
@@ -1400,15 +1403,119 @@ final class NativeDesk {
             }present(d);
         });
     }
+    private static String offerPrice(V p){
+        int cents=p.n("cents");
+        String scope=opts("server","单服","branch","分服组","owner","名下全部服","custom","自选 "+p.n("seats")+" 服").s(p.s("license"));
+        return cents==0?"免费":"¥"+(cents/100)+"."+(cents%100<10?"0":"")+(cents%100)+" · "+scope;
+    }
+    private void developer(){
+        get("developer",d->{
+            Block screen=start();
+            Block intro=screen.group(center()?"授权与审核":"我的订单");
+            intro.line("提示",center()?"上架文件、AI 审核和收款密钥请在管理中心网页配置。":"由中心统一收款。到账后由中心管理员确认开通。");
+            if(d.arr("orders").length==0)intro.line("订单","暂无订单");
+            for(V o:d.arr("orders")){
+                String id=o.s("id"),state=o.s("status");
+                Block item=screen.group(o.s("name")+" · "+offerPrice(o));
+                item.line("范围",o.s("label"));
+                item.line("订单号",id.replace("-",""));
+                item.line("状态",opts("pending","待支付","paid","已到账 · 待开通","active","已授权","revoked","已撤销","refunded","已退款","frozen","待核对").s(state,state));
+                if(!center()&&eq(state,"pending"))item.button("复制付款链接","primary",()->post("developer",obj("action","checkout","id",id),r->ui.copy(r.s("url"))));
+                if(center()){
+                    item.line("交易号",o.s("trade","尚未到账"));
+                    item.button("核对交易",()->save("developer",obj("action","check","id",id)));
+                    if(eq(state,"paid"))item.button("确认开通","primary",()->ui.confirm("确认到账",o.s("name")+" · "+o.s("label")+" · "+offerPrice(o),()->save("developer",obj("action","activate","id",id))));
+                }
+            }
+            if(!center()&&allowed("market"))intro.button("插件市场",()->open("market"));
+            if(!center()&&d.arr("devs").length==0){
+                V draft=new V();Block form=screen.group("申请开发者身份");
+                form.input(draft,"name","团队或开发者名称");form.input(draft,"summary","开发方向与作品介绍");
+                form.button("提交申请",()->save("developer",draft.put("action","apply")));
+            }
+            for(V dev:d.arr("devs")){
+                Block row=screen.group(dev.s("display_name"));
+                row.line("开发者",opts("pending","待审核","approved","已开通","rejected","已退回").s(dev.s("state")));
+                row.line("申请说明",dev.s("summary"));if(!empty(dev.s("note")))row.line("意见",dev.s("note"));
+                if(center()&&eq(dev.s("state"),"pending"))row.button("通过申请",()->ui.confirm("开通开发者身份",dev.s("display_name"),()->save("developer",obj("action","reviewDeveloper","id",dev.s("account_id"),"approve",true))));
+            }
+            for(V s:d.arr("submissions")){
+                Block card=screen.group(s.s("name")+" · "+s.s("version"));
+                card.line("审核状态",opts("approved","已上架","pending","待审核","withdrawn","已撤回","rejected","已退回").s(s.s("status")));
+                if(!empty(s.s("note")))card.line("审核意见",s.s("note"));
+                if(!empty(s.s("ai_report")))card.line("AI 初审",s.s("ai_report"));
+            }
+            for(V p:d.arr("products")){
+                Block card=screen.group(p.s("name")+" · "+p.s("version"));
+                card.line("定价",offerPrice(p));card.line("状态",p.b("published")?(p.b("recommended")?"已推荐":"已上架"):"已下架");
+                card.line("统计",p.n("downloads")+" 次分发 · "+p.n("activated")+" 笔授权");
+            }
+            show(screen);
+        });
+    }
+    private void purchase(Block card,V catalog,V product,V server){
+        V store=catalog.sub("store"),methods=new V();
+        for(String k:new String[]{"alipay","wxpay","qqpay"})if(!eq(store.s("method"),store.s("method").replace(k,"")))methods.put(k,opts("alipay","支付宝","wxpay","微信支付","qqpay","QQ 钱包").s(k));
+        if(methods.keys().length==0){card.line("提示","中心暂未开放该渠道");return;}
+        V order=obj("action","order","plugin",product.s("plugin"),"server",server.s("id"),"revision",product.n("revision"));
+        if(!empty(store.s("note")))card.line("付款说明",store.s("note"));
+        card.pick(order,"method","支付方式",methods);
+        V options=new V();
+        if(eq(product.s("license"),"custom")){
+            for(V s:catalog.arr("servers"))if(!eq(s.s("id"),server.s("id"))&&!product.sub("allowed").contains(s.s("id")))options.put(s.s("id"),s.s("name"));
+            card.line("自选服","含本服，再选择 "+(product.n("seats")-1)+" 服");
+        }
+        V selected=checks(card,V.array(),options);
+        card.button("创建订单","primary",()->ui.confirm("中心收款 · 人工开通",product.s("name")+" · "+offerPrice(product)+" · "+server.s("name"),()->post("developer",order.put("servers",select(selected,options)),r->open("developer"))));
+    }
+    private void extension(Block screen,V catalog,V product){
+        Block head=screen.group((product.b("recommended")?"推荐 · ":"")+product.s("name")+" "+product.s("version"));
+        head.line("说明",product.s("description"));head.line("授权",offerPrice(product));
+        if(!product.b("management"))head.line("使用","无需管理后台，停服解压后重启加载。");
+        for(V server:catalog.arr("servers")){
+            String id=server.s("id"),plugin=product.s("plugin");
+            Block row=head.group(server.s("name"));
+            if(!product.sub("allowed").contains(id)){purchase(row,catalog,product,server);continue;}
+            row.button("下载安装包",()->ui.download("developer",obj("action","package","plugin",plugin,"server",id),"Station-"+plugin+"-"+id+".zip"));
+            if(product.b("management"))row.button("打开管理页",()->post("developer",obj("action","page","plugin",plugin,"server",id,"platform",V.platform()),r->{
+                Block panel=start();V view=r.sub("page");Block body=panel.group(view.s("title"));
+                for(V section:view.arr("blocks"))body.line(section.s("title"),section.s("text"));
+                for(V group:r.arr("groups")){
+                    Block form=panel.group(group.s("name"));V permissions=new V();
+                    for(V perm:r.arr("permissions"))permissions.put(perm.s("id"),perm.s("name"));
+                    V sets=checks(form,group.sub("permissions"),permissions);
+                    form.button("保存权限",()->save("developer",obj("action","permissions","plugin",plugin,"server",id,"group",group.s("id"),"permissions",select(sets,permissions))));
+                }
+                body.button("返回市场",()->open("market"));show(panel);
+            }));
+        }
+    }
     private void market(){
         get("market",catalog->{
             Block screen=start();
-            if(catalog.arr("plugins").length==0){
+            for(V entry:catalog.arr("pages")){
+                Block card=screen.group(entry.s("name")+" · "+entry.s("server"));
+                V view=entry.sub("pages").sub(V.platform());
+                card.line("管理页",view.s("title"));
+                for(V section:view.arr("blocks"))card.line(section.s("title"),section.s("text"));
+            }
+            if(catalog.arr("pages").length>0&&catalog.arr("servers").length==0){show(screen);return;}
+            if(catalog.arr("plugins").length==0&&catalog.arr("offers").length==0){
                 screen.text="暂无通过校验的插件";show(screen);return;
             }
+            V voice=new V();boolean after=false;
+            if(catalog.b("owner")){
+                screen.button("我的订单",()->open("developer"));
+                for(V offer:catalog.arr("offers")){
+                    if(eq(offer.s("plugin"),"voice")){voice=offer;after=true;}
+                    else if(!after)extension(screen,catalog,offer);
+                }
+            }
+            if(catalog.arr("plugins").length>0&&(!catalog.has("visible")||catalog.b("visible")||!catalog.b("owner"))){
             V plugin=catalog.arr("plugins")[0];
             Block head=screen.group(plugin.s("name")+"  "+plugin.s("version"));
             head.line("说明",plugin.s("description"));
+            if(voice.has("plugin"))head.line("授权",(voice.b("recommended")?"推荐 · ":"")+offerPrice(voice));
             boolean manage=catalog.b("owner");
             if(catalog.arr("servers").length==0)screen.group("暂无获授权的插件").line("联系服主","请确认游戏服已安装插件，并为你的管理组开启查看权限。");
             for(V server:catalog.arr("servers")){
@@ -1420,14 +1527,22 @@ final class NativeDesk {
                 if(server.b("pending"))state=eq(server.s("operation"),"uninstall")?"等待卸载回执":"等待安装回执";
                 row.line("状态",state);
                 if(server.b("pending"))continue;
-                if(installed)row.button("打开管理页","primary",()->get("market/voice/"+id+"/"+V.platform(),r->marketPage(catalog,server,r)));
+                boolean permitted=!server.has("allowed")||server.b("allowed");
+                if(manage&&!permitted)purchase(row,catalog,voice,server);
+                if(installed&&permitted)row.button("打开管理页","primary",()->get("market/voice/"+id+"/"+V.platform(),r->marketPage(catalog,server,r)));
                 if(manage){
                     boolean auto=server.b("automatic");
-                    if(auto&&!active&&!eq(server.s("result"),"written"))row.button("自动安装",()->ui.confirm("安装到 "+name,"写入游戏服和接收插件文件。下次重启游戏服后加载。",()->save("market",obj("plugin","voice","server",id,"action","install"))));
-                    if(!auto||!active)row.button("下载安装包",()->ui.confirm("下载 "+name+" 专用包","仅解压到这台游戏服根目录。请在 24 小时内完成接入，不要把含凭据的压缩包发给玩家。",()->ui.download("market",obj("action","download","plugin","voice","server",id),"Station-Voice-"+id+".zip")));
+                    if(permitted&&auto&&!active&&!eq(server.s("result"),"written"))row.button("自动安装",()->ui.confirm("安装到 "+name,"写入游戏服和接收插件文件。下次重启游戏服后加载。",()->save("market",obj("plugin","voice","server",id,"action","install"))));
+                    if(permitted&&(!auto||!active))row.button("下载安装包",()->ui.confirm("下载 "+name+" 专用包","仅解压到这台游戏服根目录。请在 24 小时内完成接入，不要把含凭据的压缩包发给玩家。",()->ui.download("market",obj("action","download","plugin","voice","server",id),"Station-Voice-"+id+".zip")));
                     if(auto&&(server.b("present")||installed))row.button("卸载","danger",()->ui.confirm("卸载 "+name+" 的插件","将删除此服插件文件并清空授权，重启游戏服后完成卸载。",()->save("market",obj("action","uninstall","plugin","voice","server",id))));
                     else if(installed||eq(server.s("result"),"downloaded"))row.button("停用","danger",()->ui.confirm("停用 "+name+" 的插件","立即撤销授权。无写入权限时需在游戏服手动移除文件。",()->save("market",obj("action","disable","plugin","voice","server",id))));
                 }
+            }
+            }
+            after=false;
+            if(catalog.b("owner"))for(V offer:catalog.arr("offers")){
+                if(eq(offer.s("plugin"),"voice"))after=true;
+                else if(after)extension(screen,catalog,offer);
             }
             show(screen);
         });

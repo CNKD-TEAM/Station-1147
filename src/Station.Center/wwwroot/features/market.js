@@ -32,7 +32,15 @@ window.StationMarket=(()=>{
     async function open(){
         close();const current=epoch;
         const model=await call('market');if(current!==epoch)return;
-        const plugin=model.plugins[0];
+        for(const entry of model.pages||[]){
+            const card=row(root,'surface market-section');
+            add(card,'h3',entry.name+' · '+entry.server);
+            const info=add(card,'details');add(info,'summary','打开管理页');
+            add(info,'h4',entry.pages.web.title);
+            for(const block of entry.pages.web.blocks){add(info,'strong',block.title);add(info,'p',block.text)}
+        }
+        if(model.pages?.length&&!model.servers.length)return;
+        const plugin=model.plugins[0]||(model.offers?.length?{name:'',version:''}:null);
         if(!plugin){add(root,'p','暂无通过服务端、权限和三端界面校验的插件。','surface');return;}
         const owner=model.owner;
         const list=model.servers.sort((a,b)=>Number(b.connected)-Number(a.connected)||Number(b.online!==null)-Number(a.online!==null));
@@ -42,20 +50,38 @@ window.StationMarket=(()=>{
         const picker=select(bar,'游戏服',list.map(s=>[s.id,s.name+' · '+phase(s)]));picker.value=chosen;
         picker.onchange=()=>{chosen=picker.value;target='';open().catch(e=>msg(e.message));};
         button(bar,'刷新',open);
+        const offer=model.offers?.find(o=>o.plugin==='voice');
+        const paid=offer?.cents>0&&!server.allowed;
+        if(owner&&model.offers){
+            button(bar,'我的订单',()=>openScreen('developer'));
+            if(server.installed&&!server.pending&&!paid)button(bar,'管理已安装的语音',()=>manage());
+        }
         const item=row(root,'surface market-section');
+        if(owner&&model.offers){
+            for(const p of model.offers){
+                if(p.plugin==='voice')root.append(item);
+                else StationDeveloper.offer(root,p,server,model);
+            }
+            if(!model.plugins.length||!offer&&!server.installed&&!server.present)item.hidden=true;
+        }
         const summary=row(item,'market-item'),mark=row(summary,'market-wave');mark.setAttribute('aria-hidden','true');
         for(let i=0;i<5;i++)add(mark,'i');
         const main=row(summary,'market-main');add(main,'div',plugin.name+'  ·  '+plugin.version,'market-title');
         add(main,'p',phase(server),'market-note');
+        if(offer)add(main,'span',(offer.recommended?'推荐 · ':'')+StationDeveloper.describe(offer),'dev-tag');
         const actions=row(summary,'market-actions');
-        if(server.installed&&!server.pending)button(actions,'打开管理页',manage,'primary');
+        add(item,'p',plugin.description,'market-description');
+        if(server.installed&&!server.pending&&!paid)button(actions,'打开管理页',manage,'primary');
         if(owner){
+            if(paid&&offer.published)StationDeveloper.buy(item,offer,server,model);
+            if(!paid&&offer?.published!==false&&model.visible!==false){
             if(server.automatic&&!server.connected&&!server.pending&&server.result!=='written')button(actions,server.present?'重新安装':'自动安装',()=>change('install'),'primary');
             button(actions,'下载安装包',()=>change('download'),server.automatic||server.installed?'secondary':'primary').disabled=server.pending;
         }
-        add(item,'p',plugin.description);
+        }
+
         if(owner){
-            if(!server.automatic)add(item,'p','当前没有可写入的安装代理。下载后停服，解压到游戏根目录并重启。整包含本服配置，请勿发给玩家。','market-note');
+            if(!paid&&!server.automatic)add(item,'p','当前没有可写入的安装代理。下载后停服，解压到游戏根目录并重启。整包含本服配置，请勿发给玩家。','market-note');
             if(server.installed||server.present||server.result==='disabled'){
                 const tools=add(item,'details');add(tools,'summary','停用与卸载');
                 add(tools,'p','只处理本服的 Plugins/Station.Voice.Classified.dll 和 Station/voice.txt。');
@@ -68,7 +94,7 @@ window.StationMarket=(()=>{
         }
         const pane=row(root);
         if(server.pending)poll=setInterval(()=>open().catch(e=>msg(e.message)),3500);
-        if(target&&server.installed){target='';await manage();}
+        if(target&&server.installed&&!paid){target='';await manage();}
         async function change(action){
             const question={uninstall:'卸载本服语音插件并撤销所有管理组授权？完成后需要重启游戏服。',disable:'立即停用本服语音并撤销授权？',install:'写入本服语音插件和配置？不会自动重启。',download:'生成仅供本服使用的安装包？新的待激活配置将替换上一次未使用的配置，24 小时内首次启用。'};
             if(!confirm(server.name+' · '+question[action]))return;
@@ -88,6 +114,7 @@ window.StationMarket=(()=>{
             if(view.schema!==1||digest!==model.hashes.web||view.plugin!==plugin.id||view.version!==plugin.version||view.platform!=='web')throw Error('插件界面版本或校验不匹配，请刷新插件市场');
             if(current!==epoch)return;
             release();clearInterval(poll);pane.replaceChildren();item.hidden=true;
+            for(const child of [...root.children])if(child!==bar&&child!==pane)child.hidden=true;
             const area=row(pane,'surface market-section'),top=row(area,'market-item');
             add(top,'h2',view.title);button(top,'返回市场',open);
             const tabs=row(area,'market-tabs'),content=row(area);

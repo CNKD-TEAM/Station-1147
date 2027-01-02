@@ -67,7 +67,7 @@ function client(){
 async function expect(request,path,body,status,flags){
     let result=await request(path,body,flags);
     // Browser and API coverage share the loopback address and its one-minute window.
-    if(result.status===429&&status===200&&path==='/workspace/login'&&exe){
+    if(result.status===429&&status===200&&path==='/workspace/login'&&(exe||process.env.STATION_TEST_MARKET==='1')){
         await sleep(61000);
         result=await request(path,body,flags);
     }
@@ -1328,7 +1328,7 @@ try {
             assert.match(current.headers.get('Cache-Control')||'',/no-store/);
         }
         for(const suffix of ['Windows.exe','Android.apk']){
-            const name='Station-1147-'+'D.6.7.0'+'-'+suffix;
+            const name='Station-1147-'+'D.6.8.0'+'-'+suffix;
             const legacy=await fetch(base+'/downloads/Station-1147-D.5.13-'+suffix,{method:'HEAD',redirect:'manual'});
             assert.equal(legacy.status,302);
             assert.equal(legacy.headers.get('Location'),'/downloads/'+name);
@@ -1495,6 +1495,12 @@ try {
     if(process.env.STATION_TEST_MARKET==='1'){
         const {testMarket}=await import('./market.mjs');
         await testMarket({base,owner,other,member,groupId:id,serverId,expect,nodeToken:enrollment.nodeToken});
+        const {testDeveloper}=await import('./developer.mjs');
+        const admin=client(),email='reviewer-market-'+nonce+'@example.test';
+        await signup(admin,email,password);
+        execFileSync(dotnet,[dll,'workspace-admin',email],{windowsHide:true});
+        await expect(admin,'/workspace/login',{email,password,role:'platform'},200);
+        await testDeveloper({base,owner,other,member,admin,server:serverId,group:id,expect});
     }
     await expect(intruder,'/workspace/login',{email:staff,password,role:'member',entry:b.code},403);
     const wrongRole=await expect(intruder,'/workspace/login',{email:staff,password,role:'owner'},403);

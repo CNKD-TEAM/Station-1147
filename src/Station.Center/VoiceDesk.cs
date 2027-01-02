@@ -55,7 +55,7 @@ static class VoiceDesk
             }
         }
         if(ids.Count>32)throw new Problem(400,"一次最多选择 32 服");
-        var rows=(await Scope(h)).Where(r=>ids.Contains((Guid)r["id"]!)&&r["installed"] is true).ToArray();
+        var rows=(await Scope(h)).Where(r=>ids.Contains((Guid)r["id"]!)&&r["allowed"] is true&&r["installed"] is true).ToArray();
         string mode=action is "chunk" or "finish"?"live":action is "status"?"view":action=="stop"?"stop":Input.Text(b,"mode",12);
         if(action is not ("prepare" or "start" or "chunk" or "finish" or "status" or "stop")||
             (action is "prepare" or "start")&&mode is not ("file" or "speech" or "record" or "live"))
@@ -130,7 +130,7 @@ static class VoiceDesk
         var ok=await Query(c,"""
             UPDATE station_extension e SET version=@p2,heartbeat=now(),listeners=@p3,
               token_hash=@p1,staged_hash=CASE WHEN staged_hash=@p1 THEN NULL ELSE staged_hash END
-            WHERE server_id=@p0 AND plugin='voice' AND station_operable(@p0)
+            WHERE server_id=@p0 AND plugin='voice' AND station_operable(@p0) AND station_market_allowed(@p0,'voice')
               AND EXISTS(SELECT FROM station_server s WHERE s.id=@p0 AND s.retired_at IS NULL AND s.game_kind='classified')
               AND (token_hash=@p1 OR (staged_hash=@p1 AND staged_until>now()))
               AND NOT EXISTS(SELECT FROM station_plugin_requirement q WHERE q.server_id=@p0 AND q.verified IS NULL AND q.source<>'owner')

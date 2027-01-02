@@ -79,10 +79,10 @@ partial class Workbench {
             var data=await a.Get("/downloads/client-update/windows");
             string version=data.S("version"),tag=data.S("tag"),name="Station-1147-"+tag+"-Windows.exe";
             if(!Version.TryParse(version,out var v)||tag!="D."+version||data.S("platform")!="windows"||data.S("url")!="/downloads/"+name)throw new IOException("更新信息无效");
-            var latest=v<=new Version("6.7.0");
+            var latest=v<=new Version("6.8.0");
             if(!IsLoaded||!manual&&latest)return;
-            if(latest){MessageBox.Show(this,"当前版本 D.6.7.0 已是最新版。","检查更新");return;}
-            if(MessageBox.Show(this,"当前版本 D.6.7.0\n可用版本 "+tag+"\n"+data.S("notes")+"\n\n立即下载并启动新版本？","客户端更新",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+            if(latest){MessageBox.Show(this,"当前版本 D.6.8.0 已是最新版。","检查更新");return;}
+            if(MessageBox.Show(this,"当前版本 D.6.8.0\n可用版本 "+tag+"\n"+data.S("notes")+"\n\n立即下载并启动新版本？","客户端更新",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             var bytes=await a.Binary(data.S("url"),null,100663296);
             using(var h=SHA256.Create())if(!string.Equals(Data.Hex(h.ComputeHash(bytes)),data.S("sha256"),StringComparison.OrdinalIgnoreCase)||bytes.Length!=Convert.ToInt32(data.Get("size")))throw new IOException("文件校验失败，已取消更新。");
             var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Station1147","Updates",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);

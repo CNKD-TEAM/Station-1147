@@ -48,6 +48,7 @@ sealed class NativeScreens:Port {
             case "v2/players/10934":reply=new{summary=new{warnings=1,bans=0}};break;
             case "player-archive":Require(identity.b("platform")||path.Contains("server=s1"),path);reply=new{rows=new[]{new{original="测试警告"}}};break;
             case "player-directory":Require(identity.b("platform")||path.Contains("server=s1"),path);reply=new{rows=new[]{new{nickname="Luna",player="10934",game_kind="classified"}}};break;
+            case "developer":reply=new {devs=new object[0],orders=new object[0],products=new object[0],submissions=new object[0]};break;
             case "market":reply=new{plugins=new[]{new{name="游戏语音广播",version="1.0.0"}},servers=new[]{new{id="s1",name="北辰 01",connected=true,installed=true}},hashes=new{windows=V.hash(voice)}};break;
             case "market/voice/s1/windows":reply=new{raw=voice,grants=new[]{"view","live","record","speech","file","stop"}};break;
             case "community":
@@ -104,8 +105,8 @@ sealed class NativeScreens:Port {
             var t=new NativeScreens{dir=args.Length>0?args[0]:null,window=new Workbench()};
             foreach(var role in new[]{"owner","member","platform"})t.RenderRole(role);
             t.compact=true;t.window.UseDark();t.RenderRole("member");
-            Require(t.visited.Count==33,"Expected 31 management pages, menu and search. Missing "+string.Join(",",PortalData.pages.Select(x=>x[1]).Except(t.visited)));
-            Console.WriteLine("PASS WPF 31 pages, menu/search, three roles, archive, appeal, deployment and titles. Renders "+t.renders);
+            Require(t.visited.Count==34,"Expected 32 management pages, menu and search. Missing "+string.Join(",",PortalData.pages.Select(x=>x[1]).Except(t.visited)));
+            Console.WriteLine("PASS WPF 32 pages, menu/search, three roles, archive, appeal, deployment and titles. Renders "+t.renders);
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }

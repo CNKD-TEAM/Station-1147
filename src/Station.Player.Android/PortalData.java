@@ -14,6 +14,7 @@ final class PortalData {
         new String[]{"服务器","fileDesk","文件管理","","M3 5h7l2 3h9v12H3z"},
         new String[]{"服务器","servers","接入与下载","查看授权范围内的游戏服与节点连接。","M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5"},
         new String[]{"服务器","market","插件市场","管理游戏服扩展、客户端界面和管理组权限。","M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M17 14v6 M14 17h6"},
+        new String[]{"服务器","developer","开发者中心","管理插件版本、审核进度和购买授权。","M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"},
         new String[]{"服务器","operations","规则与运维","警告规则、理由模板、合作关系和节点运维。","M3 7h5m4 0h9 M8 5h4v4H8z M3 17h10m4 0h4 M13 15h4v4h-4z"},
         new String[]{"服务器","branches","分服同步组","同一社区的多个逻辑服共享管理设置。每个服只能加入一个分服组。","M3 3h7v5H3z M14 16h7v5h-7z M3 16h7v5H3z M6 8v8m0-4h11v4"},
         new String[]{"服务器","titleList","称号管理","查看玩家的称号、来源和同步状态。可单独修改显示，保留原有权限。","M4 5h2 M10 5h10 M4 12h2 M10 12h10 M4 19h2 M10 19h10"},

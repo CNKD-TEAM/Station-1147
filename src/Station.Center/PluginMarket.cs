@@ -26,7 +26,7 @@ static class PluginMarket
         var a=User(h);
         if(a.Role is not ("member" or "owner"))throw new Problem(403,"请用服主或管理成员身份进入");
         var rows=await Query(Db(h),"""
-            SELECT s.id,s.name,b.id AS branch,b.name AS branch_name,e.version,e.heartbeat,e.result,
+            SELECT s.id,s.name,station_market_allowed(s.id,'voice') AS allowed,b.id AS branch,b.name AS branch_name,e.version,e.heartbeat,e.result,
             COALESCE(e.heartbeat>now()-interval '7 seconds',false) AS connected,
             COALESCE(e.agent_seen>now()-interval '30 seconds',false) AS reporting,
             COALESCE(e.agent_seen>now()-interval '30 seconds' AND e.writable AND e.agent_build=@p4,false) AS automatic,
@@ -49,22 +49,54 @@ static class PluginMarket
                 SELECT FROM station_workspace_member m JOIN station_workspace_group g ON g.id=m.group_id AND g.workspace_id=m.workspace_id
                 JOIN station_effective_group_server gs ON gs.group_id=g.id AND gs.workspace_id=w.id AND gs.server_id=s.id
                 WHERE m.email=@p3 AND m.workspace_id=w.id AND EXISTS(SELECT FROM station_extension_grant x WHERE x.group_id=g.id AND x.server_id=s.id AND x.plugin='voice' AND 'view'=ANY(x.permissions))
-                AND e.token_hash IS NOT NULL)))
+                AND station_market_allowed(s.id,'voice') AND e.token_hash IS NOT NULL)))
             ORDER BY connected DESC,online DESC NULLS LAST,s.name,s.id
-            """,a.Role,a.Id,a.Scope,a.Email,Version,Catalog.Permissions);
+            """,a.Role,a.Id,a.Scope,a.Email,Version,PluginDescriptor.Voice?.Permissions??Array.Empty<string>());
         return rows;
+    }
+    internal static async Task<List<object>> MemberPages(HttpContext h){
+        var a=User(h);var result=new List<object>();
+        if(a.Role!="member")return result;
+        var rows=await Query(Db(h),"""
+            SELECT p.plugin,p.name,p.version,p.views,s.name AS server,g.permissions
+            FROM station_workspace_member m
+            JOIN station_effective_group_server gs ON gs.workspace_id=m.workspace_id AND gs.group_id=m.group_id
+            JOIN station_extension_grant g ON g.group_id=m.group_id AND g.server_id=gs.server_id
+            JOIN station_market_listing p ON p.plugin=g.plugin AND p.views IS NOT NULL
+            JOIN station_server s ON s.id=gs.server_id
+            WHERE m.workspace_id=@p0 AND m.email=@p1 AND 'view'=ANY(g.permissions)
+            AND station_operable(s.id) AND s.game_kind='classified' AND station_market_allowed(s.id,p.plugin)
+            AND NOT EXISTS(SELECT FROM station_plugin_requirement q WHERE q.server_id=s.id AND q.verified IS NULL AND q.source<>'owner')
+            ORDER BY p.recommended DESC,p.position,p.name,s.name
+            """,a.Scope,a.Email);
+        foreach(var row in rows){
+            var views=JsonSerializer.Deserialize<JsonElement>((string)row["views"]!).GetProperty("pages");
+            var allowed=(string[])row["permissions"]!;
+            var pages=new Dictionary<string,object>();
+            foreach(var platform in new[]{"web","windows","android"}){
+                var v=views.GetProperty(platform);
+                pages[platform]=new{title=v.GetProperty("title").GetString(),blocks=v.GetProperty("blocks").EnumerateArray()
+                    .Where(x=>allowed.Contains(x.GetProperty("permission").GetString())).ToArray()};
+            }
+            result.Add(new{name=row["name"],version=row["version"],server=row["server"],pages});
+        }
+        return result;
     }
     static async Task<IResult> Index(HttpContext h)
     {
-        if(PluginDescriptor.Voice==null)return Results.Ok(new{plugins=Array.Empty<object>(),servers=Array.Empty<object>()});
+        var pages=await MemberPages(h);
         var rows=await Scope(h);
         var owner=User(h).Role=="owner";
-        return Results.Ok(new {owner,binaryHash=Catalog.Digest,plugins=new[]{Catalog.Manifest},hashes=Catalog.Hashes,servers=rows});
+        var offers=owner?await DeveloperDesk.CatalogRows(Db(h),User(h).Id):null;
+        var store=(await Query(Db(h),"SELECT method,note FROM station_market_settings WHERE enabled AND credentials IS NOT NULL")).FirstOrDefault();
+        if(PluginDescriptor.Voice==null)offers?.RemoveAll(p=>Equals(p["plugin"],Voice));
+        var visible=PluginDescriptor.Voice!=null&&(!owner||(offers??[]).Any(p=>Equals(p["plugin"],Voice)));
+        return Results.Ok(new {owner,pages,offers,store,visible,binaryHash=PluginDescriptor.Voice?.Digest,plugins=PluginDescriptor.Voice==null?Array.Empty<JsonElement>():new[]{Catalog.Manifest},hashes=PluginDescriptor.Voice?.Hashes,servers=rows});
     }
     static async Task<IResult> View(HttpContext h,string plugin,Guid server,string platform)
     {
         if(plugin!=Voice||!Catalog.Views.TryGetValue(platform,out var raw))throw new Problem(404,"无此插件页面");
-        var s=(await Scope(h)).FirstOrDefault(x=>Equals(x["id"],server)&&x["installed"] is true)
+        var s=(await Scope(h)).FirstOrDefault(x=>Equals(x["id"],server)&&x["allowed"] is true&&x["installed"] is true)
             ??throw new Problem(403,"插件尚未连接或当前账号未获授权");
         var groups=User(h).Role=="owner"?await Query(Db(h),"""
             SELECT g.id,g.name,coalesce(x.permissions,'{}'::text[]) AS permissions
@@ -107,6 +139,12 @@ static class PluginMarket
         await using var tx=await c.BeginTransactionAsync();
         await Query(c,"SELECT pg_advisory_xact_lock(11471001)");
         var row=(await Scope(h)).FirstOrDefault(x=>Equals(x["id"],id))??throw new Problem(403,"该服务器不在操作范围内");
+        if(action is "install" or "download" or "grant"){
+            if(row["allowed"] is not true)throw new Problem(403,"请先购买并等待中心开通该服授权");
+            if(action!="grant"&&(await Query(c,"SELECT 1 FROM station_market_listing WHERE plugin='voice' AND published")).Count==0)
+                throw new Problem(409,"该插件已下架");
+            if(action!="grant")await Query(c,"UPDATE station_market_listing SET downloads=downloads+1 WHERE plugin='voice'");
+        }
         if(row["pending"] is true &&action!="disable")throw new Problem(409,"已有任务，等待回执或超时后重试");
         if(action=="grant"){
             var group=Input.Id(body,"group");
@@ -196,6 +234,8 @@ static class PluginMarket
                 if(removed)await Query(c,"DELETE FROM station_extension_grant WHERE server_id=@p0 AND plugin='voice'",id);
             }else if(row["valid"] is not true){
                 await Query(c,"UPDATE station_extension SET result='timeout',operation=NULL WHERE server_id=@p0 AND plugin='voice'",id);
+            }else if(op=="install"&&(await Query(c,"SELECT 1 WHERE station_market_allowed(@p0,'voice')",id)).Count==0){
+                await Query(c,"UPDATE station_extension SET result='failed',operation=NULL WHERE server_id=@p0 AND plugin='voice'",id);
             }else if(same&&Flag("writable")&&row["result"] is "queued"){
                 var secret=op=="install"?Key():"";
                 reply=op+"|"+job+"|"+(op=="install"?Origin(settings):"")+"|"+id+"|"+secret;

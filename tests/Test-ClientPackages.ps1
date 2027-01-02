@@ -20,7 +20,7 @@ $zip=[IO.Compression.ZipFile]::OpenRead($apk)
 try{
     if(!$zip.GetEntry('AndroidManifest.xml') -or !$zip.GetEntry('classes.dex')){throw 'Missing Android application'}
     if($zip.Entries | Where-Object {$_.FullName -match '^assets/|\.(html|js|css)$'}){throw 'Unexpected web content'}
-    if(@($zip.Entries | Where-Object {$_.FullName -like 'res/drawable/nav_*.xml'}).Count -ne 31){throw 'Native icon catalogue is incomplete'}
+    if(@($zip.Entries | Where-Object {$_.FullName -like 'res/drawable/nav_*.xml'}).Count -ne 32){throw 'Native icon catalogue is incomplete'}
 }finally{$zip.Dispose()}
 & node.exe "$PSScriptRoot/android-native.mjs" $apk
 if($LASTEXITCODE){throw 'Android native contract failed'}

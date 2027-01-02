@@ -23,7 +23,7 @@ if($LASTEXITCODE){throw 'Native catalogue generation failed'}
 if(!$AndroidOnly){
     $fw='C:/Windows/Microsoft.NET/Framework64/v4.0.30319'
     $refs=@('mscorlib','System','System.Core','System.Net.Http','System.Security','System.Web.Extensions','System.Xaml','System.Xml','WPF/WindowsBase','WPF/PresentationCore','WPF/PresentationFramework')|ForEach-Object {"/reference:$fw/$_.dll"}
-    $exe="$outputPath/Station-1147-D.6.7.0-Windows.exe"
+    $exe="$outputPath/Station-1147-D.6.8.0-Windows.exe"
     & "$Root/work/sdk/dotnet.exe" "$Root/work/sdk/sdk/10.0.404/Roslyn/bincore/csc.dll" /nologo /nostdlib /platform:x64 /target:winexe /optimize+ /codepage:65001 /deterministic+ $refs "/win32icon:$windows/CNKD.ico" "/out:$exe" "$windows/Workbench.cs" "$windows/LocalClient.cs" "$windows/V.cs" "$temp/generated/NativeDesk.cs"
     if($LASTEXITCODE){throw 'Windows build failed'}
     Get-Item -LiteralPath $exe|Select-Object Name,Length
@@ -32,7 +32,7 @@ if(!$AndroidOnly){
 $src="$PSScriptRoot/src/Station.Player.Android"
 $a="$Root/work/android-tools/android-15"
 $android="$Root/work/android-platform/android-35/android.jar"
-$out="$outputPath/Station-1147-D.6.7.0-Android.apk"
+$out="$outputPath/Station-1147-D.6.8.0-Android.apk"
 New-Item -ItemType Directory -Path "$temp/classes","$temp/dex"|Out-Null
 $sources=(Get-ChildItem -LiteralPath $src -File -Filter '*.java').FullName
 & javac.exe -encoding UTF-8 --release 8 -classpath $android -d "$temp/classes" $sources

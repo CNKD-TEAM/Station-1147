@@ -41,7 +41,7 @@ let capToken=null;
 let recoveryToken=null;
 
 async function api(path,data,signal) {
-    const timeout=AbortSignal.timeout(data?.screenshots?120000:15000);
+    const timeout=AbortSignal.timeout(data?.screenshots||data?.action==='submit'||data?.action==='runAI'||data?.action==='testAI'?120000:15000);
     const response=await fetch(path,{
         method:data===undefined?'GET':'POST',credentials:'same-origin',
         headers:{'X-Station-Workspace':'1','Content-Type':'application/json'},
@@ -449,6 +449,7 @@ el('contextChoice').addEventListener('change',async()=>{
     catch(error){set('status',error.message);}
 });
 function showScreen(id){
+    if(state.active==='developer'&&id!=='developer')StationDeveloper.close();
     if(state.active==='market'&&id!=='market')StationMarket.close();
     if(id!=='botKeys')clearBotKey();
     if(id!=='servers'&&!el('nativeMigration').hidden)closeNativeMigration();
@@ -496,6 +497,7 @@ async function loadScreen(){
     }
     if(['bans','staffRank','botKeys'].includes(state.active))await loadCommunity(state.active);
     if(state.active==='home')await loadHome();
+    if(state.active==='developer')await StationDeveloper.open();
     if(state.active==='market')await StationMarket.open();
     if(state.active==='online')await refreshOnline();
     if(state.active==='titleList')await loadTitleList();

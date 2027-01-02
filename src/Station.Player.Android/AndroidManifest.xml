@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 CNKD -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.station1147.player" android:versionCode="19" android:versionName="D.6.7.0">
+    package="com.station1147.player" android:versionCode="20" android:versionName="D.6.8.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>

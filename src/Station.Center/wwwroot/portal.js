@@ -5,6 +5,7 @@ window.StationPortal=(()=>{
 const screens = {
     home:['工作台','处理当前身份可访问的管理任务。'],
     servers:['游戏服','查看授权范围内的游戏服与节点连接。'],
+    developer:['开发者中心','管理插件版本、审核进度和购买授权。'],
     market:['插件市场','管理游戏服扩展、客户端界面和管理组权限。'],
     online:['在线玩家','查看本服在线名单、当前位置和操作回执。'],
     titleList:['称号管理','查看玩家的称号、来源和同步状态。可单独修改显示，保留原有权限。'],
@@ -32,7 +33,7 @@ const screens = {
 
 const groups=[
     ['总览',['home','platform','alerts']],
-    ['服务器',['fleet','processDesk','fileDesk','servers','market','operations','branches','titleList','titles','gameLogs']],
+    ['服务器',['fleet','processDesk','fileDesk','servers','market','developer','operations','branches','titleList','titles','gameLogs']],
     ['玩家',['live','directory','online','tools','playerHistory']],
     ['封禁与申诉',['bans','review','appeals','banGroups']],
     ['平台管理',['workspaces','accounts','siteSettings']],
@@ -56,6 +57,7 @@ const paths={
     gameLogs:'M5 3h14v18H5z M8 8h8m-8 4h8m-8 4h5',
     live:'M2 12h5l3-8 4 16 3-8h5',
     directory:'M4 4h16v16H4z M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M7 17q5-7 10 0',
+    developer:'M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',
     market:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M17 14v6 M14 17h6',
     online:'M3 4h18v16H3z M7 9l3 3-3 3m6 0h4',
     tools:'M12 2l9 17H3z M12 9v4m0 3v.1',
@@ -86,7 +88,7 @@ function available(model){
     const onlineEnabled=has('live.read')&&model.servers.length>0;
     const titleServers=owns?model.servers.filter(server=>server.game_kind==='classified'):[];
     const canGovern=has('penalty.read','warning.issue','ban.issue','warning.read');
-    const items=['home',...(model.platform||owns||model.servers.length&&has('penalty.read','appeal.submit')?['bans']:[]),
+    const items=['home',...(model.platform||model.role==='owner'?['developer']:[]),...(model.platform||owns||model.servers.length&&has('penalty.read','appeal.submit')?['bans']:[]),
         ...(owns&&model.role==='owner'?['botKeys']:[]),...(model.platform||titleServers.length?['staffRank']:model.role==='member'&&model.servers.some(s=>s.game_kind==='classified')?['staffRank']:[]),...(space?['servers']:[]),...(space&&model.servers.some(s=>s.game_kind==='classified')?['market']:[]),...(onlineEnabled?['online']:[]),...(owns?['team','branches']:[]),...(titleServers.length?['titleList','titles']:[]),...(canGovern&&model.servers.length?['tools']:[]),
         ...(model.servers.length&&(owns||has('rule.read','rule.edit','template.edit','proposal.read','proposal.submit','audit.read'))?['operations']:[]),
         ...(model.platform||model.reviewer||model.servers.length&&has('penalty.read')?['playerHistory']:[]),

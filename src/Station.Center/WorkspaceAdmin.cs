@@ -58,6 +58,7 @@ static partial class WorkspaceAdmin
         });
         workspace.MapGet("/overview",Overview);
         PluginMarket.Map(app,workspace);
+        DeveloperDesk.Map(app,workspace);
         VoiceDesk.Map(app,workspace);
         workspace.MapPost("/native-renew",(Delegate)NativeSessions.Renew);
         MapCommunity(app,workspace);

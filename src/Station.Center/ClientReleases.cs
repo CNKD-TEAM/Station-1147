@@ -5,16 +5,16 @@ using System.Security.Cryptography;
 // Only these two explicitly published files are eligible. Other files may contain server credentials.
 internal static class ClientReleases
 {
-    internal const string Version = "6.7.0";
-    internal const string Tag = "D.6.7.0";
-    internal const string AndroidVersion = "6.7.0";
-    internal const string AndroidTag = "D.6.7.0";
+    internal const string Version = "6.8.0";
+    internal const string Tag = "D.6.8.0";
+    internal const string AndroidVersion = "6.8.0";
+    internal const string AndroidTag = "D.6.8.0";
     internal static void Map(WebApplication app)
     {
-        const string notes="Windows 原生工作台，新增插件市场、游戏语音和管理组授权，支持游戏悬浮窗、玩家目录、封禁与申诉、服务器接入和版本管理。人机验证在系统浏览器中完成。";
+        const string notes="新增开发者中心、推荐插件、授权订单和收款确认。支持无需管理后台的插件。";
         Register(app, "windows", "Windows.exe", "application/octet-stream",notes);
         Register(app, "android", "Android.apk", "application/vnd.android.package-archive",
-            "安卓原生工作台，修正处罚档案授权范围，支持在应用内查看实时玩家、管理称号、提交带截图的申诉和配置接入方式。");
+            "新增开发者中心、推荐插件、自选多服授权和订单跟踪。");
     }
     static void Register(WebApplication app,string platform,string suffix,string mime,string notes)
     {

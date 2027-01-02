@@ -20,7 +20,7 @@ using System.Windows.Threading;
 using System.Runtime.InteropServices;
 using System.Reflection;
 using Row=System.Collections.Generic.Dictionary<string,object>;
-[assembly: AssemblyVersion("6.7.0.0")]
+[assembly: AssemblyVersion("6.8.0.0")]
 [assembly: AssemblyProduct("站点 1147 管理中心")]
 static class Data {
  public static object Get(this Row r,string k)=>r!=null&&r.ContainsKey(k)?r[k]:null;
@@ -179,7 +179,7 @@ partial class Workbench:Window,Port {
    app.Run(new Workbench());
  }
  public Workbench(){
-   Title="站点 1147  ·  管理中心   D.6.7.0";Width=1280;Height=850;MinWidth=820;MinHeight=570;WindowStartupLocation=WindowStartupLocation.CenterScreen;
+   Title="站点 1147  ·  管理中心   D.6.8.0";Width=1280;Height=850;MinWidth=820;MinHeight=570;WindowStartupLocation=WindowStartupLocation.CenterScreen;
    MaxHeight=SystemParameters.WorkArea.Height;MaxWidth=SystemParameters.WorkArea.Width;
    FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=14;UseLayoutRounding=true;Palette(read("theme")=="dark");
    Loaded+=(s,e)=>{Login(true);Check(false,Api.Last);};
